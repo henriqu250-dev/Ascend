@@ -1,0 +1,72 @@
+.week-bars {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+}
+.week-bars__plot {
+  height: 160px;
+}
+.week-bars__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.week-bars__bar {
+  fill: var(--linha-forte);
+}
+.week-bars__bar.is-today {
+  fill: var(--lume);
+}
+.week-bars__ref {
+  stroke: var(--osso);
+  stroke-width: 2;
+}
+.week-bars__goal {
+  stroke: var(--aco);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+.week-bars__labels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.week-bars__labels .is-today {
+  color: var(--text);
+  font-weight: 500;
+}
+.week-bars__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.week-bars__key {
+  display: inline-block;
+  width: 14px;
+  margin-left: var(--space-2);
+}
+.week-bars__key:first-child {
+  margin-left: 0;
+}
+.week-bars__key--bar {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--linha-forte);
+}
+.week-bars__key--ref {
+  height: 2px;
+  background: var(--osso);
+}
+.week-bars__key--goal {
+  height: 0;
+  border-top: 1px dashed var(--aco);
+}

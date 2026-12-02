@@ -1,9 +1,12 @@
 export { Button, IconButton, IconLink, LinkButton, type ButtonVariant } from "./components/Button.tsx";
-export { TextField, SegmentedControl } from "./components/Field.tsx";
-export { ScreenHeader, Section, Surface, Skeleton, LoadingRegion } from "./components/Layout.tsx";
+export { TextField, NumberField, TimeField, SearchField, SegmentedControl } from "./components/Field.tsx";
+export { ScreenHeader, Section, SectionTabs, Surface, Skeleton, LoadingRegion } from "./components/Layout.tsx";
 export { GroupedList, ListRow, ProgressLine } from "./components/GroupedList.tsx";
 export { EmptyState } from "./components/EmptyState.tsx";
-export { BottomSheet } from "./components/BottomSheet.tsx";
+export { BottomSheet, ConfirmSheet } from "./components/BottomSheet.tsx";
+export { Chip, ChoiceGrid, WeekdayPicker, type Choice } from "./components/Pickers.tsx";
+export { DayNavigator } from "./components/DayNavigator.tsx";
+export { WeekBars, type WeekBar } from "./components/WeekBars.tsx";
 export { TabBar, type TabItem } from "./components/TabBar.tsx";
 export { Sigil } from "./components/Sigil.tsx";
 export { ToastViewport } from "./toast/ToastViewport.tsx";

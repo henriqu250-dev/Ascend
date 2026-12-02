@@ -227,6 +227,8 @@ export namespace JSX {
     dt: HTMLProps<HTMLElement>;
     em: HTMLProps<HTMLElement>;
     fieldset: WithRef<FieldsetHTMLAttributes<HTMLFieldSetElement>, HTMLFieldSetElement>;
+    figure: HTMLProps<HTMLElement>;
+    figcaption: HTMLProps<HTMLElement>;
     footer: HTMLProps<HTMLElement>;
     form: WithRef<FormHTMLAttributes<HTMLFormElement>, HTMLFormElement>;
     h1: HTMLProps<HTMLHeadingElement>;

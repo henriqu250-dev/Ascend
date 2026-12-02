@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { documentTitle, hrefFor, parseHash, tabFor, TAB_ROUTES } from "../../src/app/router.ts";
+import { documentTitle, hrefFor, nutritionHref, parseHash, parseLocation, tabFor, TAB_ROUTES } from "../../src/app/router.ts";
 import { nextStep } from "../../src/features/home/nextStep.ts";
 import { CLASSES, regionForLevel } from "../../src/domain/lore/valcinza.ts";
 import { formatTime } from "../../src/domain/time/dates.ts";
@@ -49,4 +49,18 @@ test("Valcinza: região por nível e as três classes aprovadas", () => {
 
 test("hora curta no fuso local", () => {
   assert.equal(formatTime(new Date("2026-12-02T00:05:00Z"), "America/Sao_Paulo"), "21:05");
+});
+
+test("sub-rotas da Alimentação e parâmetros", () => {
+  assert.deepEqual(parseLocation("#/alimentacao"), { route: "alimentacao", section: "dia", params: {} });
+  assert.deepEqual(parseLocation("#/alimentacao?dia=2026-12-01"), { route: "alimentacao", section: "dia", params: { dia: "2026-12-01" } });
+  assert.deepEqual(parseLocation("#/alimentacao/plano?nova=1"), { route: "alimentacao", section: "plano", params: { nova: "1" } });
+  assert.equal(parseLocation("#/alimentacao/inexistente").route, "nao-encontrado");
+  assert.equal(parseLocation("#/alimentacao/plano/extra").route, "nao-encontrado");
+  assert.equal(parseLocation("#/treino/plano").route, "nao-encontrado");
+  assert.equal(parseHash("#/alimentacao/historico"), "alimentacao");
+  assert.equal(nutritionHref(), "#/alimentacao");
+  assert.equal(nutritionHref("dia", { dia: "2026-12-01" }), "#/alimentacao?dia=2026-12-01");
+  assert.equal(nutritionHref("alimentos"), "#/alimentacao/alimentos");
+  assert.equal(nutritionHref("plano", { nova: undefined }), "#/alimentacao/plano");
 });

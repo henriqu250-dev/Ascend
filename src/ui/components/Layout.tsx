@@ -86,3 +86,22 @@ export function LoadingRegion({ label, children }: { label: string; children: Re
     </div>
   );
 }
+
+interface SectionTabsProps {
+  label: string;
+  tabs: ReadonlyArray<{ id: string; label: string; href: string }>;
+  activeId: string;
+}
+
+/** Abas de seção dentro de uma tela (links; a seção atual tem aria-current). */
+export function SectionTabs({ label, tabs, activeId }: SectionTabsProps) {
+  return (
+    <nav className="section-tabs" aria-label={label}>
+      {tabs.map((t) => (
+        <a key={t.id} href={t.href} className={cx("section-tabs__tab", t.id === activeId && "is-active")} aria-current={t.id === activeId ? "page" : undefined}>
+          {t.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
