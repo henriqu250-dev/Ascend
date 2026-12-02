@@ -13,7 +13,7 @@ import {
   type ReadBackupResult,
   type StoreValidator,
 } from "./format.ts";
-import { STORE_VALIDATORS } from "./validators.ts";
+import { crossCheck, STORE_VALIDATORS } from "./validators.ts";
 
 export function checksumOf(schemaVersion: number, data: BackupData): Promise<string> {
   return sha256Hex(canonicalJson({ schemaVersion, data }));
@@ -50,6 +50,7 @@ export interface ReadOptions {
   knownStores?: readonly string[];
   validators?: Record<string, StoreValidator>;
   upgrade?: (data: BackupData, fromVersion: number) => BackupData;
+  crossCheck?: (data: BackupData) => string | null;
   maxBytes?: number;
 }
 
@@ -151,6 +152,8 @@ export async function readBackupFile(text: string, options: ReadOptions = {}): P
     if (problem) return fail("invalid-data", "O backup contém registros inválidos e não foi importado.", problem);
     complete[store] = records;
   }
+  const crossProblem = (options.crossCheck ?? crossCheck)(complete);
+  if (crossProblem) return fail("invalid-data", "O backup contém dados inconsistentes e não foi importado.", crossProblem);
 
   return {
     ok: true,

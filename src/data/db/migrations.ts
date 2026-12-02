@@ -51,6 +51,22 @@ export const MIGRATIONS: readonly Migration[] = [
     },
     upgradeBackupData: (data) => ({ ...data, settings: (data.settings ?? []).map(settingsV1toV2) }),
   },
+  {
+    version: 3,
+    description: "Cria as stores da alimentação: alimentos, plano de refeições, registros do dia, metas e dias encerrados.",
+    upgrade(db) {
+      const foods = db.createObjectStore("foods", { keyPath: "id" });
+      foods.createIndex("by_searchKey", "searchKey");
+      foods.createIndex("by_lastUsedAt", "lastUsedAt");
+      db.createObjectStore("mealPlan", { keyPath: "id" });
+      const dayMeals = db.createObjectStore("dayMeals", { keyPath: "id" });
+      dayMeals.createIndex("by_day", "dayKey");
+      db.createObjectStore("nutritionGoals", { keyPath: "id" });
+      db.createObjectStore("nutritionDays", { keyPath: "dayKey" });
+    },
+    // Backups v2 não têm dados de alimentação: as stores ausentes são tratadas como vazias.
+    upgradeBackupData: (data) => data,
+  },
 ];
 
 export const LATEST_VERSION: number = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

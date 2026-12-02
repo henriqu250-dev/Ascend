@@ -9,6 +9,12 @@ export const STORES = {
   settings: "settings",
   /** Histórico de exportações e importações deste aparelho. Não entra no backup. */
   backupLog: "backupLog",
+  /** Alimentação (v3). */
+  foods: "foods",
+  mealPlan: "mealPlan",
+  dayMeals: "dayMeals",
+  nutritionGoals: "nutritionGoals",
+  nutritionDays: "nutritionDays",
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -17,7 +23,14 @@ export type StoreName = (typeof STORES)[keyof typeof STORES];
  * Stores que fazem parte do backup, na ordem em que são gravadas na importação.
  * Cada nova fase acrescenta aqui as stores de dados do usuário.
  */
-export const BACKUP_STORES = [STORES.settings] as const;
+export const BACKUP_STORES = [
+  STORES.settings,
+  STORES.foods,
+  STORES.mealPlan,
+  STORES.dayMeals,
+  STORES.nutritionGoals,
+  STORES.nutritionDays,
+] as const;
 export type BackupStoreName = (typeof BACKUP_STORES)[number];
 
 /** Dados de um backup: registros por store. */

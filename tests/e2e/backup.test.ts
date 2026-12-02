@@ -64,9 +64,9 @@ describe("Exportação", () => {
     assert.match(file.name, /^ascend-backup-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
     const parsed = JSON.parse(file.text) as { format: string; schemaVersion: number; checksum: { algorithm: string }; counts: unknown };
     assert.equal(parsed.format, "ascend-backup");
-    assert.equal(parsed.schemaVersion, 2);
+    assert.equal(parsed.schemaVersion, 3);
     assert.equal(parsed.checksum.algorithm, "SHA-256");
-    assert.deepEqual(parsed.counts, { settings: 1 });
+    assert.deepEqual(parsed.counts, { settings: 1, foods: 0, mealPlan: 0, dayMeals: 0, nutritionGoals: 0, nutritionDays: 0 });
     // O arquivo é conferido fora do navegador, com o mesmo leitor usado na importação.
     const read = await readBackupFile(file.text);
     assert.ok(read.ok, "o arquivo exportado é válido");
