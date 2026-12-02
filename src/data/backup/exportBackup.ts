@@ -1,0 +1,15 @@
+import type { Database } from "../db/database.ts";
+import { requestToPromise } from "../db/idb.ts";
+import { BACKUP_STORES, type BackupData } from "../db/schema.ts";
+import { createBackupFile } from "./backupFile.ts";
+import type { BackupFile } from "./format.ts";
+
+/** Lê todas as stores do backup em uma única transação (retrato consistente) e monta o arquivo. */
+export async function exportBackup(db: Database, options: { appVersion: string; now: Date }): Promise<BackupFile> {
+  const data = await db.transaction([...BACKUP_STORES], "readonly", async (tx) => {
+    const out: BackupData = {};
+    for (const store of BACKUP_STORES) out[store] = (await requestToPromise(tx.objectStore(store).getAll())) as unknown[];
+    return out;
+  });
+  return createBackupFile({ data, schemaVersion: db.version, appVersion: options.appVersion, now: options.now });
+}
