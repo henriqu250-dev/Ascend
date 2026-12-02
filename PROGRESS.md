@@ -8,6 +8,8 @@
 
 A Fase 0 (Fundação) está concluída no branch `fase-0/fundacao`. Você autorizou avançar, então ela é tratada como aprovada. O merge na `main` continua dependendo da sua autorização explícita. O planejamento da Fase 1 está no branch `fase-1/alimentacao`, criado a partir da Fase 0. Nada foi publicado: não houve push, merge nem deploy.
 
+**Prévia para teste (02/12/2026):** o build da Fase 0 (`be241952bcbd`) foi publicado como artefato privado no Claude, visível só para você. Ali o frame bloqueia service worker e downloads, então instalação, uso offline e o arquivo da exportação do backup só podem ser testados num endereço próprio (prévia na Netlify, que depende da sua autorização).
+
 O app hoje abre, navega pelas cinco abas, grava e lê dados no IndexedDB, exporta e importa backup com verificação SHA-256, é instalável segundo os critérios do Chrome e funciona offline depois do primeiro carregamento.
 
 ### Como rodar
