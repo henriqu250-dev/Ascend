@@ -1,0 +1,419 @@
+# ASCEND — PROGRESS
+
+Última atualização: 01/12/2026
+
+## Estado atual
+
+Etapa 1 (auditoria e planejamento) **concluída**. Aguardando sua aprovação para iniciar a Fase 0.
+
+Nenhum código de produto foi escrito. Existem apenas:
+
+- `spikes/stack-check/` — prova de conceito descartável que validou a stack no navegador (com evidência) e gerou a prévia visual `docs/identidade-previa.png`.
+- `tools/xp-sim.mjs` — simulador da economia de XP e atributos usado para calibrar as fórmulas (resultado em `tools/xp-sim-resultado.txt`).
+
+## Sumário
+
+1. Auditoria do ambiente
+2. Decisões arquiteturais
+3. Estrutura dos módulos e modelo de dados
+4. Identidade visual
+5. Sistema RPG
+6. Funcionalidades planejadas
+7. Riscos técnicos
+8. Plano de implementação em fases
+9. Etapas concluídas
+10. Testes realizados
+11. Pendências e decisões que dependem de você
+12. Próxima etapa recomendada
+
+---
+
+## 1. Auditoria do ambiente
+
+O diretório de trabalho estava vazio: o ASCEND começa do zero.
+
+| Encontrado | Consequência para o projeto |
+| --- | --- |
+| Node 22.23, npm 10.9 | Scripts e testes de domínio com `node:test` (nativo) |
+| Bun 1.4.4 | Bundler e transpilação de TS/TSX sem instalar nada |
+| TypeScript 6.0.3 (`tsc`) | Checagem de tipos em todo o código |
+| React 19.2.8 + react-dom | Interface por componentes reutilizáveis |
+| react-icons 5.7 (Lucide, Game Icons, Tabler…) | Ícones de interface (Lucide, licença ISC) e de RPG (Game Icons, CC BY 3.0, exige crédito) |
+| Playwright 1.63 + Chrome for Testing 158 | Testes ponta a ponta reais: navegação, responsividade, offline, capturas de tela |
+| Python 3.13, fonttools, Pillow, pytest; sharp (Node) | Subset de fontes; geração dos ícones PNG do PWA a partir de SVG |
+| Fontes OFL locais: Cardo, Fira Sans, Inter, Crimson Text, Lora… | Fontes auto-hospedadas, sem CDN e funcionando offline |
+| **Sem rede para instalar pacotes** (npm/pip bloqueados) | Nada de Vite, Tailwind, Workbox, idb, Zustand ou bibliotecas de gráfico: as peças pequenas (roteador, store, IndexedDB, service worker, gráficos SVG) serão escritas à mão e testadas |
+| Sem módulo brotli | Fontes em WOFF (não WOFF2): 21–41 KB cada, aceitável |
+| Conectores Netlify e Vercel disponíveis | Hospedagem estática do PWA |
+
+**Prova de viabilidade (spike):** um app React empacotado pelo Bun foi aberto no Chrome em viewport de celular (390×844) e passou nas 7 verificações da seção 10, incluindo recarregar offline e manter dados no IndexedDB. Bundle React + ícones: 194 KB (61 KB com gzip).
+
+## 2. Decisões arquiteturais
+
+**D1. PWA mobile-first em React 19 + TypeScript, empacotado com Bun.** Instalável na tela inicial do Android, funciona offline. Alternativas descartadas: JavaScript puro (trabalho manual demais para uma interface deste tamanho) e arquivo HTML único (sem offline real e com armazenamento frágil no celular).
+
+**D2. Dados locais em IndexedDB**, com camada própria fina (repositórios por módulo), schema versionado e migrações. O app pede `navigator.storage.persist()` para o navegador não apagar os dados sob pressão de espaço. Não há servidor.
+
+**D3. Progressão derivada dos registros.** XP, nível, atributos e progresso de missões são *calculados* de forma determinística a partir de refeições, atividades e tarefas, nunca somados incrementalmente. Editar ou excluir um registro recalcula tudo, sem divergência possível. Cada ponto de XP tem origem rastreável (histórico "de onde veio este XP").
+Conquistas, títulos e itens são **permanentes** depois de obtidos: corrigir um registro não retira recompensas.
+
+**D4. Domínio puro separado da interface.** `src/domain/*` não importa React nem DOM; roda igual no navegador e no Node, o que permite testar cálculos nutricionais, XP e missões sem navegador.
+
+**D5. Estado e navegação sem bibliotecas.** Store próprio com `useSyncExternalStore`; roteador por hash (funciona em hospedagem estática e offline).
+
+**D6. Gráficos em SVG próprios** (evolução de carga, barras semanais, histórico nutricional), leves e no estilo da identidade.
+
+**D7. Service worker escrito à mão:** cache do app com versão por build; quando há versão nova, aviso discreto "Nova versão disponível" com botão "Atualizar".
+
+**D8. Backup.** Exportação em JSON versionado com checksum SHA-256; importação com validação, prévia do conteúdo e confirmação (substituir tudo ou cancelar). Opção de backup criptografado com senha (AES-GCM + PBKDF2, nativos do navegador). Lembrete semanal de backup dentro do app.
+
+**D9. Hospedagem: repositório privado no GitHub + deploy no Netlify** (mesmo fluxo do Nutriva). Só o código estático vai para a nuvem; os dados ficam no aparelho. Nenhum deploy sem sua autorização.
+
+**D10. Datas** no fuso local (America/Sao_Paulo), chaves `AAAA-MM-DD`, semana começando na segunda-feira (configurável).
+
+**D11. Privacidade por padrão:** sem login, sem analytics, sem nenhuma chamada externa em tempo de execução, sem compartilhamento público. Content Security Policy restrita.
+
+**D12. Valores nutricionais** armazenados por porção de referência (ex.: 100 g, 1 unidade) e calculados proporcionalmente à quantidade; exibidos com "≈" e o rótulo "estimativa"; kcal inteiras e macros com uma casa decimal.
+
+## 3. Estrutura dos módulos e modelo de dados
+
+```text
+ascend/
+  index.html, manifest.webmanifest
+  src/
+    app/          shell, roteador, navegação, avisos, atualização do PWA
+    ui/           tokens.css e componentes (botão, campo, folha inferior,
+                  lista agrupada, linha de progresso, estado vazio, skeleton, toast)
+    domain/
+      nutrition/    cálculo de nutrientes, estados de refeição, totais do dia/semana
+      training/     atividades, cargas, detecção de progressão, carga máxima estimada
+      routine/      tarefas, recorrência, conclusão, metas semanais
+      progression/  regras de XP, limites, níveis, atributos, missões, conquistas
+      lore/         universo como dados: regiões, criaturas, itens, títulos, crônicas
+    data/         IndexedDB, repositórios, migrações, backup e criptografia
+    features/     dashboard, nutrition, training, routine, journey, settings
+  tests/          unit/ (node:test)  e2e/ (Playwright + Chrome)
+  tools/          build, simulador de XP, fontes, ícones
+  docs/           universo, prévias visuais
+  PROGRESS.md
+```
+
+**Como os módulos se integram:** cada módulo grava seus registros; o motor de progressão (`domain/progression`) lê os registros de todos os módulos e produz XP, atributos, missões e desbloqueios. O Início só lê resumos. Assim, alimentação, treino e rotina funcionam sozinhos, mas alimentam uma única jornada.
+
+### Entidades principais
+
+| Entidade | Campos essenciais |
+| --- | --- |
+| Alimento | nome, unidade (g, ml, unidade), porção de referência, kcal, proteínas, carboidratos, gorduras, observações, arquivado |
+| Refeição do plano | nome, categoria, horário, ordem, dias da semana, itens (alimento + quantidade) |
+| Refeição do dia | data, refeição de origem, horário, estado (pendente, consumida, não consumida, ignorada), itens com cópia dos valores nutricionais |
+| Metas nutricionais | kcal, proteínas, carboidratos, gorduras; todas opcionais |
+| Atividade | data, tipo (musculação, cardio, alongamento, mobilidade, recuperação, descanso), intensidade opcional, duração opcional, rótulo opcional (ex.: Push, Pull, Legs, Upper, Lower), observações, esforço 1–10, disposição 1–5, pump 1–5 |
+| Exercício / registro de carga | exercício, data, carga anterior (preenchida sozinha), carga atual, repetições, observações |
+| Tarefa ou hábito | título, tipo, dias da semana, horário opcional, lembrete opcional, atributo vinculado (Disciplina, Vitalidade ou nenhum) |
+| Conclusão de tarefa | tarefa, data, concluída, hora |
+| Meta semanal | métrica (treinos, descansos, tarefas…), alvo, semana |
+| Personagem | nome, classe, aparência, equipamentos, título ativo |
+| Conquistado | conquistas, títulos, itens, criaturas purificadas, desbloqueios já vistos |
+| Ajustes | início da semana, metas, preferências de lembrete, último backup |
+
+As refeições do dia guardam uma cópia dos valores nutricionais: editar um alimento depois não reescreve o histórico.
+
+## 4. Identidade visual
+
+Prévia renderizada no Chrome com as fontes reais: `docs/identidade-previa.png`.
+
+**Conceito: o Lume na Cinza.** A interface é um instrumento de metal escuro e forjado. A luz azul (Lume) marca progresso e foco. O ouro velho aparece **somente** quando algo foi conquistado, nunca como decoração, para que continue significando recompensa.
+
+**Elemento memorável: o Sigilo do Portador.** No topo do Início, um emblema circular gravado: o anel de XP é um filamento de luz, a região atual aparece inscrita ao redor e o nível fica no centro em tipografia clássica. A cada chefe derrotado o sigilo ganha uma nova gravação, então ele registra visualmente a jornada. Todo o resto da interface é silencioso e disciplinado para que o sigilo seja o destaque.
+
+**Paleta** (contraste medido conforme WCAG)
+
+| Nome | Hex | Uso | Contraste |
+| --- | --- | --- | --- |
+| Breu | `#06070A` | fundo | — |
+| Grafite | `#14161B` | superfícies (elevada: `#1C1F26`; bordas: `#2A2E37`) | — |
+| Aço | `#8E95A3` | texto secundário, ícones, metal | 6,0:1 sobre Grafite |
+| Osso | `#E9E5DB` | texto principal (branco levemente quente, de pergaminho) | 14,4:1 sobre Grafite |
+| Lume | `#4A86FF` | progresso, foco, seleção | 5,3:1 sobre Grafite |
+| Ouro velho | `#B8975A` (claro `#DCC08A`) | somente recompensas e itens lendários | 6,7:1 no fundo de recompensa |
+| Rubro | `#B4475A` (texto de erro `#E07A8A`) | chefes, itens épicos, bordas de erro | 3,4:1 (só bordas e ícones); texto de erro 6,3:1 |
+
+Não há verde nem vermelho de "certo e errado": nos números de alimentação, a cor é sempre neutra (Lume), inclusive acima do planejado.
+
+### Tipografia
+
+- **Cardo** (serifa clássica, de códice antigo): títulos, nomes, numeral do nível, textos do universo.
+- **Fira Sans** (sem serifa humanista, muito legível): interface, corpo e números (algarismos tabulares nas tabelas e totais).
+- Escala: 14, 16, 18, 21, 24, 30, 34 e 64 px. Corpo mínimo de 16 px; textos secundários com no mínimo 14 px (13 px apenas nos rótulos da barra de navegação).
+- Frases em caixa normal; sem rótulos em caixa alta. Versaletes só na inscrição do sigilo.
+
+### Forma e estrutura
+
+- Profundidade por camadas de grafite e bordas de 1 px, sem sombras genéricas e com apenas um brilho radial sutil atrás do sigilo.
+- Itens relacionados ficam agrupados em uma superfície com divisórias, em vez de um card por item.
+- Raios: 10 px em superfícies, 6 px em controles. A borda esquerda em Rubro identifica chefes e provas.
+
+### Movimento
+
+- Um único momento orquestrado: subir de nível (o anel se completa, o numeral troca, brilho breve em ouro).
+- Fora isso, só movimento que responde à ação: marcar refeição ou tarefa (150–200 ms) e transição de tela (200 ms).
+- `prefers-reduced-motion` respeitado.
+
+**Ícones e ilustrações:** Lucide para a interface; Game Icons para elementos de RPG (com crédito); sigilos e silhuetas originais em SVG para criaturas, chefes e itens.
+
+**Linguagem:** pt-BR, voz direta. Os termos do universo ficam na Jornada; nas áreas práticas os nomes são simples: Alimentação, Treino, Rotina, Missões.
+
+## 5. Sistema RPG
+
+### 5.1 Universo: Valcinza
+
+> Em Valcinza, toda força nascia do Lume, uma chama que se alimentava da constância das pessoas: não de grandes feitos, mas do que era feito todos os dias. Quando os reinos passaram a buscar poder sem pausa, o Lume se esgotou e o Eclipse Cinzento cobriu a terra; as criaturas tocadas pela Cinza perderam a forma. Você é um Portador do Lume: alguém que reacende a chama pela disciplina cotidiana e que sabe que ela também precisa de descanso para não se consumir. Subir o Pináculo do Alvorecer é reacender o mundo, degrau por degrau.
+
+A própria história justifica as regras do sistema: o mundo caiu por excesso, então descanso é parte da jornada e treinar além do limite não é heroico.
+
+#### Regiões, chefes e marcos
+
+| Níveis | Região | Chefe (marco) |
+| --- | --- | --- |
+| 1–4 | O Limiar: ruínas na borda do mundo (prólogo) | Nível 5: O Guardião do Limiar, uma armadura oca que só cede a quem volta |
+| 5–9 | Charco de Cinzalume: pântano onde caem fragmentos de luz apagada | Nível 10: A Matriarca do Lodo |
+| 10–19 | Floresta de Ferrocasca: árvores de casca metálica que rangem ao vento | Nível 20: O Cervo de Ferrugem |
+| 20–29 | Ulthen, a Cidadela Submersa: reino afundado em águas paradas | Nível 30: O Rei Sem Coroa |
+| 30–39 | Agulhas de Vidro Negro: picos de obsidiana | Nível 40: A Serafim de Vidro Negro |
+| 40–49 | Pináculo do Alvorecer | Nível 50: O Eclipse Cinzento |
+| 50+ | Ascensões: novos ciclos com custo de nível fixo e cosméticos exclusivos | — |
+
+**Facções** (cada uma oferece missões ligadas a um pilar)
+
+- **Vigília do Lume**, guardiões da constância: rotina e Disciplina.
+- **Forja Fria**, ferreiros que medem o metal pelo peso que ele suporta: cargas, Força e Técnica.
+- **Errantes da Névoa**, batedores das longas travessias: cardio e Resistência.
+- **Círculo das Brasas Brandas**, curandeiros que guardam a chama baixa: descanso, recuperação, alimentação e Vitalidade.
+
+**Artefatos** (relíquias de cada região): Lanterna do Vigia, Anel de Ferrocasca, Coroa Partida de Ulthen, Estilha de Vidro Negro e Brasa do Alvorecer.
+
+**Progressão narrativa:** cada região tem uma crônica em 3 a 4 fragmentos, liberados ao entrar na região, ao purificar criaturas e ao vencer o chefe. As crônicas ficam na Jornada para reler.
+
+### 5.2 Personagem e classes
+
+O personagem tem nome, retrato (SVG original em camadas: silhueta, armadura, manto, emblema e aura, que mudam com o equipamento), classe, nível, XP, título ativo, equipamentos e inventário.
+
+| Classe | Afinidade (identidade, não vantagem) | Evolução nos níveis 20 e 40 |
+| --- | --- | --- |
+| Sentinela | Força e Disciplina | Bastião → Muralha do Alvorecer |
+| Andarilho | Resistência e Vitalidade | Batedor da Névoa → Passo do Alvorecer |
+| Tecelão do Lume | Técnica e Vitalidade | Guardião das Brasas → Voz do Lume |
+
+A classe muda aparência, equipamento inicial, títulos e a ordem do painel de atributos. **Não altera ganho de XP**, para não favorecer nenhum estilo de treino. Pode ser trocada a qualquer momento.
+
+### 5.3 Atributos
+
+Os pontos vêm dos registros e o nível do atributo segue `nível = 1 + ⌊√(pontos ÷ 4)⌋`. Ele cresce rápido no começo e devagar depois, **nunca diminui** e obedece aos mesmos limites anti-excesso do XP.
+
+| Atributo | Fontes de pontos |
+| --- | --- |
+| Força | musculação (+3); progressão de carga detectada (+5, até 3 por dia e 6 por semana) |
+| Resistência | cardio (+4, qualquer intensidade); semana com 2 ou mais sessões de cardio (+6) |
+| Vitalidade | alongamento, mobilidade e recuperação (+3); dia de descanso registrado (+2); semana com descanso e sem excesso (+6); tarefa "dormir no horário" (+1) |
+| Disciplina | tarefa marcada como Disciplina (+1, até 6 por dia); dia de rotina completo (+3); diário alimentar completo (+2); missão diária (+1) |
+| Técnica | percepção ou observação registrada no treino (+2); registro de carga (+1 por exercício, até 6 por dia); semana com registros em 3 ou mais dias (+4) |
+
+No app aparece a frase: "Atributos contam sua jornada no ASCEND. Não são medidas do seu corpo."
+
+### 5.4 Experiência e níveis
+
+#### Fontes de XP
+
+| Registro | XP | Limite |
+| --- | --- | --- |
+| Musculação | 60 | ver regras de saúde abaixo |
+| Cardio moderado ou intenso | 50 | ver regras de saúde abaixo |
+| Alongamento, mobilidade, recuperação, cardio leve | 20 | até 2 por dia |
+| Dia de descanso registrado | 15 | dias sem sessão intensa |
+| Percepção ou observação do treino | 10 | 1 por dia |
+| Progressão de carga | 15 | 3 por dia, 6 por semana, 1 por exercício a cada 7 dias |
+| Tarefa ou hábito concluído | 5 | até 50 por dia |
+| Dia de rotina completo | +20 | — |
+| Refeição registrada (qualquer estado) | 4 | até 32 por dia |
+| Diário alimentar do dia completo | +15 | — |
+| Missão diária | 15 | 3 por dia, +10 ao completar as três |
+| Missão semanal | 100 | 3 por semana |
+| Chefes e marcos | 250–400 + item | — |
+
+#### Regras de saúde do sistema
+
+- XP nunca cresce com duração, volume, calorias ingeridas ou peso corporal.
+- Alimentação rende XP por **registrar com honestidade** (consumida, não consumida ou ignorada valem o mesmo). Nada recompensa comer menos, ficar abaixo da meta ou "compensar" com exercício.
+- Sessão intensa: a 1ª do dia vale 100%, a 2ª vale 50% e a 3ª em diante não rende. Até 6 sessões intensas por semana contam. O 7º dia seguido sem descanso não rende XP, e o app lembra que o descanso também conta.
+- Nada se perde por faltar: sem perda de XP, nível, itens ou sequências. As sequências são **semanais** (meta da semana cumprida), não diárias, e existe a "semana de pausa" (viagem, doença) que congela metas sem quebrar nada.
+- Sem sorteios ou loot boxes: toda recompensa é determinística e o requisito fica visível antes.
+
+**Curva de níveis:** XP para passar do nível L ao seguinte = `300 + 30 × (L − 1)^1,25`, arredondado para dezenas. A partir do nível 50 o custo congela (4.190 XP por nível) e começam as Ascensões.
+
+| Do nível | 1→2 | 5→6 | 10→11 | 20→21 | 30→31 | 40→41 | 49→50 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| XP | 300 | 470 | 770 | 1.490 | 2.320 | 3.220 | 4.090 |
+
+**Ritmo simulado** (`tools/xp-sim.mjs`, 3 perfis):
+
+| Perfil | XP/semana | Nível 10 | Nível 20 | Nível 30 | Nível 50 | Duração de um nível |
+| --- | --- | --- | --- | --- | --- | --- |
+| Regular (5 treinos, 2 descansos, registros quase completos) | ~1.530 | 3 semanas | 10 semanas | 5 meses | 15 meses | 2 dias no início → 18 dias no 49 |
+| Leve (3 treinos, registros parciais) | ~550 | 8 semanas | 6,5 meses | 14 meses | — | 4 → 29 dias |
+| Excesso (7 dias, sessões duplas e triplas) | ~1.480 | 3,4 semanas | 12 semanas | 6 meses | 18 meses | — |
+
+O perfil de excesso ganha **menos** XP que o regular e termina o ano com menos Força (20 contra 22), Resistência (9 contra 13) e Vitalidade (10 contra 17). Atributos do perfil regular após um ano: Força 22, Resistência 13, Vitalidade 17, Disciplina 29 e Técnica 23.
+
+### 5.5 Bestiário e chefes
+
+As batalhas são **purificações**: as criaturas tocadas pela Cinza são libertadas, não mortas. Sem violência realista.
+
+- Cada região tem 5 criaturas (2 comuns, 2 raras, 1 épica) e 1 chefe lendário.
+- Cada criatura tem uma condição de purificação ligada a um pilar, contada a partir do momento em que aparece.
+- Ficha da criatura: nome, ilustração (sigilo SVG), história, raridade, nível, atributos fictícios (Ferocidade, Astúcia, Resiliência), região e recompensas.
+
+Exemplo, Charco de Cinzalume:
+
+| Criatura | Raridade | Nível | Purificação | Pilar |
+| --- | --- | --- | --- | --- |
+| Lodoso Errante | comum | 5 | 3 dias de rotina completos | Disciplina |
+| Vagalume Cinzento | comum | 6 | 2 sessões de recuperação ou mobilidade | Vitalidade |
+| Garça de Junco Morto | rara | 7 | 4 sessões de cardio, qualquer intensidade | Resistência |
+| Cágado de Pedra-Lodo | rara | 8 | 3 progressões de carga | Força |
+| O Coro Afogado | épica | 9 | percepção registrada em 5 treinos | Técnica |
+
+**Chefes e provas:** ao chegar ao nível-marco, abre-se a Prova do chefe, um objetivo de **consistência** de uma semana. Exemplo para a Matriarca do Lodo: cumprir sua meta semanal de treinos, ter ao menos 1 dia de descanso, completar o diário alimentar em 4 dias e a rotina em 4 dias. Se a semana não fechar, o progresso parcial fica guardado e a prova continua na semana seguinte, sem falha nem punição. Recompensa: título, relíquia, fragmento de crônica e uma nova gravação no sigilo. O nível nunca fica bloqueado esperando o chefe.
+
+### 5.6 Missões
+
+- **Diárias:** 3 por dia, escolhidas de forma determinística pela data a partir das missões que você deixou ativas. Missões de treino só aparecem em dias de treino planejados; em dias de descanso aparecem missões de recuperação. Dá para trocar uma por dia.
+- **Semanais:** 3 por semana. Exemplos: cumprir a meta de treinos que você definiu (máximo 6), registrar 1 dia de descanso, completar a rotina em 4 dias, registrar o diário alimentar em 5 dias.
+- **Especiais:** provas de chefe e marcos de região.
+- **Conquistas permanentes:** cerca de 40. Exemplos: primeiro registro, 10 progressões de carga, 4 semanas com descanso, 100 refeições registradas.
+- **Desafios de consistência:** selos por semanas com a meta cumprida (4, 12, 26 e 52 semanas, não precisam ser seguidas).
+- **Personalização:** criar missões próprias (conclusão manual ou ligada a um tipo de registro), ajustar metas, desativar qualquer missão.
+- **Histórico:** missões concluídas por semana e recompensas obtidas.
+- **Nunca entram no sorteio:** "treine duas vezes hoje", "treine todos os dias", metas de calorias ou de comer menos.
+
+### 5.7 Equipamentos e inventário
+
+- **Espaços:** arma, armadura, acessório, relíquia, manto (cosmético) e aura (cosmética).
+- **Raridades:** comum (Aço), rara (Lume), épica (Rubro) e lendária (Ouro velho).
+- **Cada item tem:** nome, descrição com história curta, raridade, origem visível antes de obter (marco de nível, criatura, chefe, conquista ou selo de consistência) e valores fictícios de poder apenas como sabor. **Nenhum item aumenta ganho de XP**, para não criar pressão por treinar mais.
+- **Inventário:** grade visual; equipar muda o retrato do personagem. Títulos: um ativo por vez, exibido abaixo do nome.
+
+## 6. Funcionalidades planejadas
+
+### Início (dashboard)
+
+- Saudação conforme o horário e data atual.
+- Sigilo com nível, barra de XP e próximo objetivo.
+- Resumo de hoje em uma única superfície: alimentação (kcal e macros), treino, rotina e missões.
+- Acesso direto às três áreas pela navegação inferior: Início, Alimentação, Treino, Rotina, Jornada.
+
+### Alimentação
+
+- Plano de refeições: as 8 categorias padrão, editáveis (adicionar, remover, renomear, horário, reordenar, dias da semana).
+- Biblioteca de alimentos: cadastro manual por porção de referência, busca, favoritos, reaproveitamento, arquivamento.
+- Registro do dia: os 4 estados por refeição; marcar quais alimentos foram comidos de fato e ajustar quantidades ou trocar itens do dia sem mexer no plano; recálculo automático ao marcar, desmarcar ou editar.
+- Painel: kcal consumidas e planejadas, proteínas, carboidratos e gorduras, refeições concluídas, histórico diário e semanal.
+- Metas opcionais, sempre definidas por você.
+
+### Treino
+
+- Registro rápido: tipo, data, duração e intensidade opcionais, rótulo opcional (Push, Pull, Legs, Upper e Lower já sugeridos e editáveis), observações.
+- Percepções opcionais (esforço, disposição, pump), identificadas como subjetivas.
+- Editar e excluir registros anteriores, com recálculo do XP.
+- Evolução de cargas: catálogo de exercícios; carga anterior preenchida automaticamente; progressão detectada quando a carga sobe com repetições iguais ou maiores, ou quando as repetições sobem com a mesma carga.
+- Gráfico por exercício: carga e carga máxima estimada, rotulada como estimativa.
+- Visão da semana com treinos e descansos. O ASCEND não substitui seu app de treino; ele só recebe o registro.
+
+### Rotina
+
+- Tarefas e hábitos com recorrência por dia da semana, horário opcional e atributo vinculado.
+- Rotinas diferentes por dia da semana e dias de descanso.
+- Lista do dia com conclusão, calendário mensal com histórico e metas semanais.
+- Lembretes opcionais (ver risco R3).
+
+### Jornada
+
+- Personagem, classe, atributos e títulos.
+- Mapa das regiões, bestiário, chefes e provas, crônicas.
+- Missões e conquistas.
+- Inventário e equipamentos.
+- Histórico de XP.
+
+### Ajustes
+
+- Perfil, metas, início da semana, classe.
+- Backup: exportar, importar, criptografar.
+- Status do armazenamento persistente.
+- Créditos e licenças.
+
+## 7. Riscos técnicos
+
+| # | Risco | Mitigação |
+| --- | --- | --- |
+| R1 | Sem rede para instalar pacotes | Usar só o que já está instalado (validado no spike); escrever à mão as peças pequenas, com testes |
+| R2 | Perda de dados do navegador (limpeza do Chrome, desinstalação) | `storage.persist()`, backup exportável com lembrete semanal, status visível em Ajustes, importação validada. Sincronização em nuvem como fase futura opcional |
+| R3 | PWA sem servidor não agenda notificações confiáveis em segundo plano | v1 com lembretes dentro do app e notificação local enquanto o app está aberto. Lembrete real em segundo plano exigiria push com servidor (opcional futuro) |
+| R4 | Mudar regras de XP altera o progresso já calculado | Regras versionadas por data: cada registro usa a versão vigente no dia em que foi feito; recompensas permanentes |
+| R5 | Ilustrações: sem gerador de imagens nem rede | Sigilos e silhuetas vetoriais originais e coerentes com a identidade. Cada criatura aponta para um arquivo, então a arte pode ser trocada depois sem mexer no código |
+| R6 | Datas (meia-noite, fuso, virada de semana) | Datas locais e testes de borda específicos |
+| R7 | Escopo grande | Fases verticais, cada uma utilizável sozinha; conteúdo do universo em ondas (região 1 completa antes das demais) |
+| R8 | Desempenho do recálculo derivado | Memoização por versão dos dados; teste com 3 anos de dados sintéticos e meta de menos de 50 ms |
+| R9 | iPhone (uso ocasional por outras pessoas) | Safari limita armazenamento de sites não instalados; orientar a instalar na tela inicial. Foco no Android |
+| R10 | Licenças de terceiros | Fontes OFL, Lucide ISC, Game Icons CC BY 3.0: tela de créditos |
+
+## 8. Plano de implementação em fases
+
+Cada fase termina com resultados e evidências apresentados a você antes de começar a próxima.
+
+| Fase | Entrega | Critério de pronto |
+| --- | --- | --- |
+| 0. Fundação | Estrutura do projeto, build, tokens e componentes base, navegação com 5 abas e estados vazios, IndexedDB com migrações, PWA (manifest, ícones, service worker), backup básico, testes unitários e E2E configurados | App instalável, abre offline, exportação e importação idênticas na volta (teste automatizado) |
+| 1. Alimentação | Biblioteca, plano, registro do dia, estados, totais, painel, histórico | Testes de cálculo e de alteração de refeições passando; fluxo completo no Chrome mobile |
+| 2. Treino | Registro de atividades, edição, cargas, progressão, gráficos, percepções | Testes de registro, edição e detecção de progressão |
+| 3. Rotina | Tarefas e hábitos, recorrência, rotinas por dia, calendário, metas semanais, lembretes no app | Testes de recorrência, conclusão e histórico |
+| 4. Progressão e Início | Motor de XP derivado com limites, níveis, atributos, histórico de XP; Início completo com o Sigilo | Testes de distribuição de XP, limites e níveis; regras validadas contra o simulador |
+| 5. Jornada (região 1) | Personagem, classes, missões (diárias, semanais, especiais e personalizadas), conquistas, títulos, itens e inventário; Limiar e Charco completos com criaturas, chefes e crônicas | Testes de missões e desbloqueios; animação de subir de nível |
+| 6. Conteúdo | Regiões 2 a 5, chefes, artefatos, Ascensões | Conteúdo validado (sem nomes repetidos, todas as recompensas alcançáveis) |
+| 7. Revisão e acabamento (Etapa 3) | Interface, acessibilidade, desempenho, responsividade de 360 a 1280 px, segurança, offline, backup criptografado, integração entre módulos | Relatório com evidências dos testes; deploy com sua autorização |
+
+## 9. Etapas concluídas
+
+- [x] Etapa 1: auditoria do ambiente, arquitetura, riscos, identidade visual, sistema RPG e plano em fases (01/12/2026)
+
+## 10. Testes realizados
+
+**Spike da stack** (`node spikes/stack-check/run.mjs`, Chrome 158, viewport 390×844):
+
+| Verificação | Resultado |
+| --- | --- |
+| App React empacotado pelo Bun renderiza | Passou |
+| Service worker registrado e pronto | Passou |
+| IndexedDB persiste entre recargas | Passou (visitas 1 → 2) |
+| Página controlada pelo service worker | Passou |
+| Fontes locais (Cardo, Fira Sans) carregadas | Passou |
+| Recarrega offline e lê o IndexedDB | Passou (visitas 2 → 3) |
+| Nenhum erro de JavaScript | Passou |
+
+**Simulação da economia** (`node tools/xp-sim.mjs 300 30 1.25`): resultado completo em `tools/xp-sim-resultado.txt`. Confirma o ritmo da seção 5.4 e que o excesso de treino não compensa.
+
+**Contraste da paleta** (fórmula WCAG): todos os pares de texto ficam acima de 4,5:1. O Rubro puro (3,4:1) fica restrito a bordas e ícones.
+
+Ainda não há testes de produto: eles começam na Fase 0.
+
+## 11. Pendências e decisões que dependem de você
+
+1. Aprovar o plano: arquitetura, identidade visual e sistema RPG.
+2. Hospedagem: confirmar GitHub privado + Netlify e o nome do site (sugestão: `ascend`).
+3. Universo: aprovar Valcinza, regiões e nomes, ou pedir outro tom.
+4. Classes: as três propostas atendem?
+5. Lembretes: aceita na v1 lembretes dentro do app, sem notificação em segundo plano?
+6. Opcional: quer começar com metas nutricionais ou com o plano de refeições já preenchido? Posso cadastrar a partir de uma lista sua.
+
+## 12. Próxima etapa recomendada
+
+**Fase 0 — Fundação**, assim que o plano for aprovado. O spike será descartado e o projeto real será criado do zero com a estrutura da seção 3.
