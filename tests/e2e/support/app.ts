@@ -1,0 +1,47 @@
+// Utilitários dos testes ponta a ponta do app (build real de produção).
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import type { Page } from "playwright";
+import { ROOT } from "./browser.ts";
+
+/** Gera um build de produção isolado para o arquivo de teste (sempre a partir do código atual). */
+export function buildApp(name: string, label = ""): { dir: string; buildId: string } {
+  const dir = path.join(ROOT, ".tmp/builds", name);
+  execFileSync("bun", ["tools/build.ts", "--out", dir, ...(label ? ["--label", label] : [])], { cwd: ROOT, stdio: "pipe" });
+  const info = JSON.parse(readFileSync(path.join(dir, "build-info.json"), "utf8")) as { buildId: string };
+  return { dir, buildId: info.buildId };
+}
+
+export async function openRoute(page: Page, baseUrl: string, route = "inicio"): Promise<void> {
+  await page.goto(`${baseUrl}/#/${route}`);
+  await page.waitForSelector(`[data-route="${route}"]`);
+}
+
+/** Navega trocando o hash (como um link interno) e espera a tela aparecer. */
+export async function goToRoute(page: Page, route: string): Promise<void> {
+  await page.evaluate((r) => (window.location.hash = `#/${r}`), route);
+  await page.waitForSelector(`[data-route="${route}"]`);
+}
+
+export async function waitForServiceWorkerControl(page: Page): Promise<void> {
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15_000 });
+}
+
+export async function screenTitle(page: Page): Promise<string> {
+  return (await page.locator("[data-screen-title]").first().textContent())?.trim() ?? "";
+}
+
+/** Grava o nome da saudação pela tela de Ajustes. */
+export async function saveDisplayName(page: Page, baseUrl: string, name: string): Promise<void> {
+  await openRoute(page, baseUrl, "ajustes");
+  await page.getByLabel("Como quer ser chamado").fill(name);
+  await page.getByRole("button", { name: "Salvar ajustes" }).click();
+  await page.getByText("Ajustes salvos.").waitFor();
+}
+
+export function tempProfileDir(): { dir: string; remove: () => void } {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "ascend-perfil-"));
+  return { dir, remove: () => rmSync(dir, { recursive: true, force: true }) };
+}

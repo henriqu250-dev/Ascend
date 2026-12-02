@@ -18,6 +18,7 @@ const MIME: Record<string, string> = {
   ".woff": "font/woff",
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
+  ".ico": "image/x-icon",
 };
 
 export interface StaticServer {

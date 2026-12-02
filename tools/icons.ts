@@ -43,3 +43,20 @@ for (const [name, svg, size] of targets) {
   await sharp(Buffer.from(svg)).resize(size, size).png({ compressionLevel: 9 }).toFile(path.join(outDir, name));
   console.log(`gerado ${name} (${size}×${size})`);
 }
+
+// favicon.ico na raiz (navegadores e ferramentas pedem esse endereço por padrão): contêiner ICO com um PNG 32×32.
+const png = await sharp(Buffer.from(emblem(1, true))).resize(32, 32).png().toBuffer();
+const header = Buffer.alloc(22);
+header.writeUInt16LE(0, 0); // reservado
+header.writeUInt16LE(1, 2); // tipo: ícone
+header.writeUInt16LE(1, 4); // quantidade de imagens
+header.writeUInt8(32, 6); // largura
+header.writeUInt8(32, 7); // altura
+header.writeUInt8(0, 8); // paleta
+header.writeUInt8(0, 9); // reservado
+header.writeUInt16LE(1, 10); // planos
+header.writeUInt16LE(32, 12); // bits por pixel
+header.writeUInt32LE(png.length, 14); // tamanho dos dados
+header.writeUInt32LE(22, 18); // deslocamento dos dados
+await fs.writeFile(path.join(root, "public/favicon.ico"), Buffer.concat([header, png]));
+console.log("gerado favicon.ico (32×32)");
