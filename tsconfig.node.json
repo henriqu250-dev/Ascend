@@ -2,7 +2,12 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "react": ["./types/react/index.d.ts"],
+      "react/jsx-runtime": ["./types/react/jsx-runtime.d.ts"],
+      "react-dom/client": ["./types/react-dom/client.d.ts"]
+    }
   },
   "include": ["tests", "tools/*.ts"]
 }

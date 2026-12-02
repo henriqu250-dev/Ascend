@@ -19,7 +19,8 @@ let sequence = 0;
 export function showToast(input: Omit<Toast, "id"> & { durationMs?: number }): number {
   const id = ++sequence;
   const { durationMs, ...toast } = input;
-  toastStore.set((list) => [...list, { ...toast, id }].slice(-MAX_VISIBLE));
+  // Uma mensagem repetida substitui a anterior em vez de empilhar avisos iguais.
+  toastStore.set((list) => [...list.filter((t) => t.message !== toast.message), { ...toast, id }].slice(-MAX_VISIBLE));
   if (!toast.persistent) {
     const ms = durationMs ?? (toast.tone === "error" ? 6000 : 4000);
     setTimeout(() => dismissToast(id), ms);

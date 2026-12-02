@@ -1,0 +1,764 @@
+
+> ascend@0.1.0 test
+> npm run typecheck && npm run test:unit && npm run build && npm run test:e2e
+
+
+> ascend@0.1.0 typecheck
+> tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.node.json
+
+
+> ascend@0.1.0 test:unit
+> node --test "tests/unit/**/*.test.ts"
+
+TAP version 13
+# Subtest: rotas: hash vazio abre o Início; rotas conhecidas e desconhecidas
+ok 1 - rotas: hash vazio abre o Início; rotas conhecidas e desconhecidas
+  ---
+  duration_ms: 0.710067
+  type: 'test'
+  ...
+# Subtest: cinco abas na ordem aprovada, cada uma com endereço próprio
+ok 2 - cinco abas na ordem aprovada, cada uma com endereço próprio
+  ---
+  duration_ms: 0.546456
+  type: 'test'
+  ...
+# Subtest: título da janela por rota
+ok 3 - título da janela por rota
+  ---
+  duration_ms: 0.112444
+  type: 'test'
+  ...
+# Subtest: próximo passo: primeiro o nome, depois o primeiro backup, depois nada
+ok 4 - próximo passo: primeiro o nome, depois o primeiro backup, depois nada
+  ---
+  duration_ms: 0.144121
+  type: 'test'
+  ...
+# Subtest: Valcinza: região por nível e as três classes aprovadas
+ok 5 - Valcinza: região por nível e as três classes aprovadas
+  ---
+  duration_ms: 0.124476
+  type: 'test'
+  ...
+# Subtest: hora curta no fuso local
+ok 6 - hora curta no fuso local
+  ---
+  duration_ms: 12.740266
+  type: 'test'
+  ...
+# Subtest: JSON canônico ordena chaves e ignora undefined
+ok 7 - JSON canônico ordena chaves e ignora undefined
+  ---
+  duration_ms: 0.915249
+  type: 'test'
+  ...
+# Subtest: JSON canônico rejeita valores que não sobrevivem ao JSON
+ok 8 - JSON canônico rejeita valores que não sobrevivem ao JSON
+  ---
+  duration_ms: 0.431031
+  type: 'test'
+  ...
+# Subtest: SHA-256 confere com o vetor de teste conhecido
+ok 9 - SHA-256 confere com o vetor de teste conhecido
+  ---
+  duration_ms: 5.671162
+  type: 'test'
+  ...
+# Subtest: ida e volta: criar, serializar e ler o backup
+ok 10 - ida e volta: criar, serializar e ler o backup
+  ---
+  duration_ms: 2.912129
+  type: 'test'
+  ...
+# Subtest: reordenar campos no arquivo não invalida o checksum
+ok 11 - reordenar campos no arquivo não invalida o checksum
+  ---
+  duration_ms: 1.798517
+  type: 'test'
+  ...
+# Subtest: qualquer alteração nos dados é detectada pelo checksum
+ok 12 - qualquer alteração nos dados é detectada pelo checksum
+  ---
+  duration_ms: 0.803204
+  type: 'test'
+  ...
+# Subtest: arquivos que não são backup são rejeitados com motivo claro
+ok 13 - arquivos que não são backup são rejeitados com motivo claro
+  ---
+  duration_ms: 0.797186
+  type: 'test'
+  ...
+# Subtest: backup criptografado é reconhecido, mas ainda não suportado
+ok 14 - backup criptografado é reconhecido, mas ainda não suportado
+  ---
+  duration_ms: 0.669571
+  type: 'test'
+  ...
+# Subtest: arquivo grande demais é recusado antes de ser interpretado
+ok 15 - arquivo grande demais é recusado antes de ser interpretado
+  ---
+  duration_ms: 0.264925
+  type: 'test'
+  ...
+# Subtest: store desconhecida, contagem divergente ou registro inválido são rejeitados
+ok 16 - store desconhecida, contagem divergente ou registro inválido são rejeitados
+  ---
+  duration_ms: 2.411798
+  type: 'test'
+  ...
+# Subtest: backup da versão 1 é convertido para a versão atual na leitura
+ok 17 - backup da versão 1 é convertido para a versão atual na leitura
+  ---
+  duration_ms: 0.745638
+  type: 'test'
+  ...
+# Subtest: store ausente no backup é tratada como vazia
+ok 18 - store ausente no backup é tratada como vazia
+  ---
+  duration_ms: 0.612456
+  type: 'test'
+  ...
+# Subtest: checksum depende da versão do schema e dos dados
+ok 19 - checksum depende da versão do schema e dos dados
+  ---
+  duration_ms: 0.640178
+  type: 'test'
+  ...
+# Subtest: nome do arquivo de backup
+ok 20 - nome do arquivo de backup
+  ---
+  duration_ms: 0.109618
+  type: 'test'
+  ...
+# Subtest: migrações começam em 1, são contíguas e a última define a versão atual
+ok 21 - migrações começam em 1, são contíguas e a última define a versão atual
+  ---
+  duration_ms: 0.894392
+  type: 'test'
+  ...
+# Subtest: backup v1 é levado à v2: ajustes ganham início da semana
+ok 22 - backup v1 é levado à v2: ajustes ganham início da semana
+  ---
+  duration_ms: 0.557202
+  type: 'test'
+  ...
+# Subtest: migração v2 preserva um início de semana válido já existente
+ok 23 - migração v2 preserva um início de semana válido já existente
+  ---
+  duration_ms: 0.076355
+  type: 'test'
+  ...
+# Subtest: backup já na versão atual não é alterado
+ok 24 - backup já na versão atual não é alterado
+  ---
+  duration_ms: 0.063056
+  type: 'test'
+  ...
+# Subtest: erros do IndexedDB viram códigos estáveis com mensagem em português
+ok 25 - erros do IndexedDB viram códigos estáveis com mensagem em português
+  ---
+  duration_ms: 0.26226
+  type: 'test'
+  ...
+# Subtest: estado do armazenamento com a API completa
+ok 26 - estado do armazenamento com a API completa
+  ---
+  duration_ms: 0.18999
+  type: 'test'
+  ...
+# Subtest: estado do armazenamento sem suporte ou com falhas
+ok 27 - estado do armazenamento sem suporte ou com falhas
+  ---
+  duration_ms: 0.28513
+  type: 'test'
+  ...
+# Subtest: pedido de armazenamento persistente
+ok 28 - pedido de armazenamento persistente
+  ---
+  duration_ms: 0.155151
+  type: 'test'
+  ...
+# Subtest: formatação de tamanhos e plurais em pt-BR
+ok 29 - formatação de tamanhos e plurais em pt-BR
+  ---
+  duration_ms: 10.03562
+  type: 'test'
+  ...
+# Subtest: dayKey usa o fuso local, não UTC
+ok 30 - dayKey usa o fuso local, não UTC
+  ---
+  duration_ms: 12.993865
+  type: 'test'
+  ...
+# Subtest: saudação muda nos limites de horário
+ok 31 - saudação muda nos limites de horário
+  ---
+  duration_ms: 0.236574
+  type: 'test'
+  ...
+# Subtest: data por extenso em português
+ok 32 - data por extenso em português
+  ---
+  duration_ms: 0.725192
+  type: 'test'
+  ...
+# Subtest: data e hora curtas
+ok 33 - data e hora curtas
+  ---
+  duration_ms: 0.141686
+  type: 'test'
+  ...
+# Subtest: dias de calendário entre datas e rótulo relativo
+ok 34 - dias de calendário entre datas e rótulo relativo
+  ---
+  duration_ms: 0.295886
+  type: 'test'
+  ...
+# Subtest: semana começando na segunda e no domingo
+ok 35 - semana começando na segunda e no domingo
+  ---
+  duration_ms: 0.790902
+  type: 'test'
+  ...
+# Subtest: semana atravessando a virada do ano
+ok 36 - semana atravessando a virada do ano
+  ---
+  duration_ms: 0.133317
+  type: 'test'
+  ...
+# Subtest: padrões: sem nome e semana começando na segunda
+ok 37 - padrões: sem nome e semana começando na segunda
+  ---
+  duration_ms: 1.095546
+  type: 'test'
+  ...
+# Subtest: nome é limpo: espaços extras e caracteres de controle
+ok 38 - nome é limpo: espaços extras e caracteres de controle
+  ---
+  duration_ms: 0.621371
+  type: 'test'
+  ...
+# Subtest: nome longo demais e início de semana inválido são rejeitados
+ok 39 - nome longo demais e início de semana inválido são rejeitados
+  ---
+  duration_ms: 0.186928
+  type: 'test'
+  ...
+# Subtest: nome vazio é permitido (saudação sem nome)
+ok 40 - nome vazio é permitido (saudação sem nome)
+  ---
+  duration_ms: 0.083715
+  type: 'test'
+  ...
+# Subtest: aplicar alterações atualiza a data de modificação
+ok 41 - aplicar alterações atualiza a data de modificação
+  ---
+  duration_ms: 0.21711
+  type: 'test'
+  ...
+# Subtest: registro com campo extra, tipo errado ou data inválida não passa na validação
+ok 42 - registro com campo extra, tipo errado ou data inválida não passa na validação
+  ---
+  duration_ms: 0.104495
+  type: 'test'
+  ...
+# Subtest: avisos: mensagem repetida substitui a anterior, máximo de 3 visíveis, persistente só sai ao dispensar
+ok 43 - avisos: mensagem repetida substitui a anterior, máximo de 3 visíveis, persistente só sai ao dispensar
+  ---
+  duration_ms: 1.076663
+  type: 'test'
+  ...
+# Subtest: avisos temporários somem sozinhos
+ok 44 - avisos temporários somem sozinhos
+  ---
+  duration_ms: 60.974656
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 60583.353647
+
+> ascend@0.1.0 build
+> bun tools/build.ts
+
+ASCEND 0.1.0 — build 3e8be284fab9 em dist/
+  assets/main-xe331k4n.js                     232.4 KB  gzip  74.0 KB
+  assets/main-zrmanqz1.css                     20.0 KB  gzip   4.7 KB
+  favicon.ico                                   0.9 KB  gzip   1.0 KB
+  fonts/cardo-400-italic.woff                  22.2 KB  gzip  22.2 KB
+  fonts/cardo-400.woff                         23.1 KB  gzip  23.1 KB
+  fonts/cardo-700.woff                         21.2 KB  gzip  21.2 KB
+  fonts/fira-sans-400.woff                     31.9 KB  gzip  31.8 KB
+  fonts/fira-sans-500.woff                     32.1 KB  gzip  32.1 KB
+  fonts/fira-sans-600.woff                     33.4 KB  gzip  33.4 KB
+  icons/apple-touch-icon.png                    4.0 KB  gzip   3.9 KB
+  icons/favicon-32.png                          0.9 KB  gzip   0.9 KB
+  icons/favicon.svg                             0.5 KB  gzip   0.3 KB
+  icons/icon-192.png                            5.4 KB  gzip   5.3 KB
+  icons/icon-512.png                           16.2 KB  gzip  15.3 KB
+  icons/icon-maskable-192.png                   4.3 KB  gzip   4.1 KB
+  icons/icon-maskable-512.png                  13.5 KB  gzip  12.3 KB
+  index.html                                    1.6 KB  gzip   0.7 KB
+  licenses/Cardo-OFL.txt                        4.3 KB  gzip   1.9 KB
+  licenses/FiraSans-OFL.txt                     4.3 KB  gzip   1.9 KB
+  manifest.webmanifest                          0.8 KB  gzip   0.3 KB
+  sw.js                                         1.4 KB  gzip   0.6 KB
+  total transferido (gzip): 291.2 KB
+
+> ascend@0.1.0 test:e2e
+> node --test --test-concurrency=1 "tests/e2e/**/*.test.ts"
+
+TAP version 13
+# Subtest: Inicialização
+    # Subtest: o app abre no Início com saudação, data, sigilo e resumo de hoje
+    ok 1 - o app abre no Início com saudação, data, sigilo e resumo de hoje
+      ---
+      duration_ms: 415.805744
+      type: 'test'
+      ...
+    # Subtest: todas as requisições são do próprio app (nenhuma CDN ou serviço externo)
+    ok 2 - todas as requisições são do próprio app (nenhuma CDN ou serviço externo)
+      ---
+      duration_ms: 336.970527
+      type: 'test'
+      ...
+    1..2
+ok 1 - Inicialização
+  ---
+  duration_ms: 933.406332
+  type: 'suite'
+  ...
+# Subtest: Navegação
+    # Subtest: as cinco abas funcionam pela navegação inferior e marcam a aba atual
+    ok 1 - as cinco abas funcionam pela navegação inferior e marcam a aba atual
+      ---
+      duration_ms: 838.725392
+      type: 'test'
+      ...
+    # Subtest: voltar e avançar do navegador seguem o histórico de telas
+    ok 2 - voltar e avançar do navegador seguem o histórico de telas
+      ---
+      duration_ms: 385.706386
+      type: 'test'
+      ...
+    # Subtest: ao trocar de tela, o foco vai para o título (acessibilidade)
+    ok 3 - ao trocar de tela, o foco vai para o título (acessibilidade)
+      ---
+      duration_ms: 456.735262
+      type: 'test'
+      ...
+    # Subtest: endereço direto abre a tela; endereço inexistente mostra aviso e volta ao início
+    ok 4 - endereço direto abre a tela; endereço inexistente mostra aviso e volta ao início
+      ---
+      duration_ms: 650.392547
+      type: 'test'
+      ...
+    # Subtest: Ajustes abre pelo ícone do Início e volta pelo link
+    ok 5 - Ajustes abre pelo ícone do Início e volta pelo link
+      ---
+      duration_ms: 860.13193
+      type: 'test'
+      ...
+    1..5
+ok 2 - Navegação
+  ---
+  duration_ms: 3201.758488
+  type: 'suite'
+  ...
+# Subtest: Ajustes e persistência
+    # Subtest: nome e início da semana são salvos no IndexedDB e sobrevivem à recarga
+    ok 1 - nome e início da semana são salvos no IndexedDB e sobrevivem à recarga
+      ---
+      duration_ms: 831.315224
+      type: 'test'
+      ...
+    # Subtest: os dados continuam lá depois de fechar e reabrir o navegador
+    ok 2 - os dados continuam lá depois de fechar e reabrir o navegador
+      ---
+      duration_ms: 1379.837778
+      type: 'test'
+      ...
+    # Subtest: o próximo passo do Início acompanha o estado real
+    ok 3 - o próximo passo do Início acompanha o estado real
+      ---
+      duration_ms: 624.617536
+      type: 'test'
+      ...
+    1..3
+ok 3 - Ajustes e persistência
+  ---
+  duration_ms: 2844.917075
+  type: 'suite'
+  ...
+# Subtest: Banco de dados no app real
+    # Subtest: um banco da versão 1 é migrado ao abrir o app, sem perder dados
+    ok 1 - um banco da versão 1 é migrado ao abrir o app, sem perder dados
+      ---
+      duration_ms: 349.230645
+      type: 'test'
+      ...
+    # Subtest: banco de uma versão mais nova mostra uma tela de erro clara, sem quebrar
+    ok 2 - banco de uma versão mais nova mostra uma tela de erro clara, sem quebrar
+      ---
+      duration_ms: 264.046553
+      type: 'test'
+      ...
+    1..2
+ok 4 - Banco de dados no app real
+  ---
+  duration_ms: 613.549998
+  type: 'suite'
+  ...
+# Subtest: Erros
+    # Subtest: nenhum erro de JavaScript ou de console em toda a suíte
+    ok 1 - nenhum erro de JavaScript ou de console em toda a suíte
+      ---
+      duration_ms: 0.307275
+      type: 'test'
+      ...
+    1..1
+ok 5 - Erros
+  ---
+  duration_ms: 0.386757
+  type: 'suite'
+  ...
+# Subtest: Exportação
+    # Subtest: gera um JSON com versão do schema e checksum SHA-256 que confere
+    ok 1 - gera um JSON com versão do schema e checksum SHA-256 que confere
+      ---
+      duration_ms: 841.288719
+      type: 'test'
+      ...
+    1..1
+ok 6 - Exportação
+  ---
+  duration_ms: 993.079975
+  type: 'suite'
+  ...
+# Subtest: Importação
+    # Subtest: mostra a prévia, pede confirmação e restaura os dados
+    ok 1 - mostra a prévia, pede confirmação e restaura os dados
+      ---
+      duration_ms: 1475.87128
+      type: 'test'
+      ...
+    # Subtest: cancelar (botão ou Esc) não altera nada
+    ok 2 - cancelar (botão ou Esc) não altera nada
+      ---
+      duration_ms: 1520.016791
+      type: 'test'
+      ...
+    # Subtest: backup da versão 1 do schema é convertido e importado
+    ok 3 - backup da versão 1 do schema é convertido e importado
+      ---
+      duration_ms: 1288.233622
+      type: 'test'
+      ...
+    1..3
+ok 7 - Importação
+  ---
+  duration_ms: 4284.622315
+  type: 'suite'
+  ...
+# Subtest: Arquivos inválidos
+    # Subtest: cada problema é explicado e os dados existentes ficam intactos
+    ok 1 - cada problema é explicado e os dados existentes ficam intactos
+      ---
+      duration_ms: 3280.783243
+      type: 'test'
+      ...
+    1..1
+ok 8 - Arquivos inválidos
+  ---
+  duration_ms: 3281.016092
+  type: 'suite'
+  ...
+# Subtest: Erros
+    # Subtest: nenhum erro de JavaScript ou de rede nos testes de backup
+    ok 1 - nenhum erro de JavaScript ou de rede nos testes de backup
+      ---
+      duration_ms: 0.384089
+      type: 'test'
+      ...
+    1..1
+ok 9 - Erros
+  ---
+  duration_ms: 0.534856
+  type: 'suite'
+  ...
+# Subtest: IndexedDB: schema e migrações
+    # Subtest: banco novo nasce na versão atual, com stores, histórico e identificação da instalação
+    ok 1 - banco novo nasce na versão atual, com stores, histórico e identificação da instalação
+      ---
+      duration_ms: 27.944171
+      type: 'test'
+      ...
+    # Subtest: migração v1 → v2 preserva os dados e completa os ajustes
+    ok 2 - migração v1 → v2 preserva os dados e completa os ajustes
+      ---
+      duration_ms: 10.468647
+      type: 'test'
+      ...
+    # Subtest: migração com erro é desfeita: banco continua na versão anterior com os dados intactos
+    ok 3 - migração com erro é desfeita: banco continua na versão anterior com os dados intactos
+      ---
+      duration_ms: 12.457054
+      type: 'test'
+      ...
+    # Subtest: app mais antigo que o banco recebe erro claro em vez de corromper dados
+    ok 4 - app mais antigo que o banco recebe erro claro em vez de corromper dados
+      ---
+      duration_ms: 6.555686
+      type: 'test'
+      ...
+    # Subtest: conexão antiga é fechada e avisada quando outra aba atualiza o banco
+    ok 5 - conexão antiga é fechada e avisada quando outra aba atualiza o banco
+      ---
+      duration_ms: 8.792764
+      type: 'test'
+      ...
+    1..5
+ok 10 - IndexedDB: schema e migrações
+  ---
+  duration_ms: 420.841956
+  type: 'suite'
+  ...
+# Subtest: IndexedDB: transações e repositórios
+    # Subtest: erro no meio de uma transação desfaz todas as gravações dela
+    ok 1 - erro no meio de uma transação desfaz todas as gravações dela
+      ---
+      duration_ms: 15.201519
+      type: 'test'
+      ...
+    # Subtest: ajustes persistem depois de fechar e reabrir a conexão
+    ok 2 - ajustes persistem depois de fechar e reabrir a conexão
+      ---
+      duration_ms: 7.327807
+      type: 'test'
+      ...
+    # Subtest: ajustes inválidos não são gravados
+    ok 3 - ajustes inválidos não são gravados
+      ---
+      duration_ms: 5.568903
+      type: 'test'
+      ...
+    # Subtest: histórico de backup devolve a entrada mais recente por tipo
+    ok 4 - histórico de backup devolve a entrada mais recente por tipo
+      ---
+      duration_ms: 8.320743
+      type: 'test'
+      ...
+    1..4
+ok 11 - IndexedDB: transações e repositórios
+  ---
+  duration_ms: 40.979322
+  type: 'suite'
+  ...
+# Subtest: Backup na camada de dados
+    # Subtest: exportar e restaurar devolve exatamente os mesmos dados
+    ok 1 - exportar e restaurar devolve exatamente os mesmos dados
+      ---
+      duration_ms: 13.380627
+      type: 'test'
+      ...
+    # Subtest: restauração que falha no meio não altera os dados existentes
+    ok 2 - restauração que falha no meio não altera os dados existentes
+      ---
+      duration_ms: 10.751822
+      type: 'test'
+      ...
+    # Subtest: nenhum erro de JavaScript na página de integração
+    ok 3 - nenhum erro de JavaScript na página de integração
+      ---
+      duration_ms: 0.220072
+      type: 'test'
+      ...
+    1..3
+ok 12 - Backup na camada de dados
+  ---
+  duration_ms: 24.564801
+  type: 'suite'
+  ...
+# Subtest: Manifest e ícones
+    # Subtest: manifest completo para instalação em tela cheia
+    ok 1 - manifest completo para instalação em tela cheia
+      ---
+      duration_ms: 51.634387
+      type: 'test'
+      ...
+    # Subtest: ícones em várias resoluções, incluindo maskable, com o tamanho declarado
+    ok 2 - ícones em várias resoluções, incluindo maskable, com o tamanho declarado
+      ---
+      duration_ms: 46.407753
+      type: 'test'
+      ...
+    1..2
+ok 13 - Manifest e ícones
+  ---
+  duration_ms: 282.206411
+  type: 'suite'
+  ...
+# controle negativo: manifest-parsing-or-network-error, start-url-not-valid, manifest-missing-name-or-short-name, manifest-display-not-supported, manifest-missing-suitable-icon, no-acceptable-icon
+# Subtest: Instalação
+    # Subtest: o Chrome não aponta nenhum impedimento de instalação
+    ok 1 - o Chrome não aponta nenhum impedimento de instalação
+      ---
+      duration_ms: 825.348305
+      type: 'test'
+      ...
+    1..1
+ok 14 - Instalação
+  ---
+  duration_ms: 825.567049
+  type: 'suite'
+  ...
+# Subtest: Offline
+    # Subtest: depois do primeiro carregamento, o app abre e navega sem internet, com os dados
+    ok 1 - depois do primeiro carregamento, o app abre e navega sem internet, com os dados
+      ---
+      duration_ms: 1185.607645
+      type: 'test'
+      ...
+    1..1
+ok 15 - Offline
+  ---
+  duration_ms: 1185.879216
+  type: 'suite'
+  ...
+# Subtest: Atualização
+    # Subtest: nova versão é avisada, aplicada ao tocar em Atualizar, e o cache antigo é removido
+    ok 1 - nova versão é avisada, aplicada ao tocar em Atualizar, e o cache antigo é removido
+      ---
+      duration_ms: 4646.352675
+      type: 'test'
+      ...
+    1..1
+ok 16 - Atualização
+  ---
+  duration_ms: 4646.875216
+  type: 'suite'
+  ...
+# Subtest: Erros
+    # Subtest: nenhum erro de JavaScript ou de rede nos testes de PWA
+    ok 1 - nenhum erro de JavaScript ou de rede nos testes de PWA
+      ---
+      duration_ms: 1.44906
+      type: 'test'
+      ...
+    1..1
+ok 17 - Erros
+  ---
+  duration_ms: 2.422148
+  type: 'suite'
+  ...
+# Subtest: Android compacto (360×740)
+    # Subtest: nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    ok 1 - nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+      ---
+      duration_ms: 631.873924
+      type: 'test'
+      ...
+    1..1
+ok 18 - Android compacto (360×740)
+  ---
+  duration_ms: 773.855916
+  type: 'suite'
+  ...
+# Subtest: celular padrão (390×844)
+    # Subtest: nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    ok 1 - nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+      ---
+      duration_ms: 473.985092
+      type: 'test'
+      ...
+    1..1
+ok 19 - celular padrão (390×844)
+  ---
+  duration_ms: 474.23721
+  type: 'suite'
+  ...
+# Subtest: Android grande (412×915)
+    # Subtest: nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    ok 1 - nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+      ---
+      duration_ms: 427.720503
+      type: 'test'
+      ...
+    1..1
+ok 20 - Android grande (412×915)
+  ---
+  duration_ms: 430.139154
+  type: 'suite'
+  ...
+# Subtest: tablet (768×1024)
+    # Subtest: nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    ok 1 - nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+      ---
+      duration_ms: 429.170398
+      type: 'test'
+      ...
+    1..1
+ok 21 - tablet (768×1024)
+  ---
+  duration_ms: 429.452164
+  type: 'suite'
+  ...
+# Subtest: desktop (1280×800)
+    # Subtest: nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    ok 1 - nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+      ---
+      duration_ms: 413.701949
+      type: 'test'
+      ...
+    1..1
+ok 22 - desktop (1280×800)
+  ---
+  duration_ms: 414.045415
+  type: 'suite'
+  ...
+# Subtest: Movimento
+    # Subtest: com 'reduzir movimento' ativado, as transições de tela são desligadas
+    ok 1 - com 'reduzir movimento' ativado, as transições de tela são desligadas
+      ---
+      duration_ms: 566.125059
+      type: 'test'
+      ...
+    1..1
+ok 23 - Movimento
+  ---
+  duration_ms: 566.313937
+  type: 'suite'
+  ...
+# Subtest: Erros
+    # Subtest: nenhum erro de JavaScript em nenhum tamanho de tela
+    ok 1 - nenhum erro de JavaScript em nenhum tamanho de tela
+      ---
+      duration_ms: 0.151724
+      type: 'test'
+      ...
+    1..1
+ok 24 - Erros
+  ---
+  duration_ms: 0.224017
+  type: 'suite'
+  ...
+1..24
+# tests 44
+# suites 24
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29298.84725
+
+real	1m31.241s
+user	0m15.803s
+sys	0m4.149s

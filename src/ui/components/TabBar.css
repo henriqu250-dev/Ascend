@@ -6,7 +6,7 @@
   z-index: var(--z-nav);
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--border);
-  background: rgba(6, 7, 10, 0.96);
+  background: var(--bg);
 }
 .tabbar__brand {
   display: none;
