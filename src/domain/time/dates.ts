@@ -66,6 +66,12 @@ export function formatLongDate(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "long", day: "numeric", month: "long" }).format(date);
 }
 
+/** Ex.: "21:40". */
+export function formatTime(date: Date, timeZone: string): string {
+  const p = partsIn(date, timeZone);
+  return `${pad(p.hour)}:${pad(p.minute)}`;
+}
+
 /** Ex.: "01/12/2026 às 21:40". */
 export function formatDateTime(date: Date, timeZone: string): string {
   const p = partsIn(date, timeZone);

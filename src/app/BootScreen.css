@@ -1,0 +1,36 @@
+.boot {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + var(--space-8)) var(--gutter) var(--space-10);
+}
+.boot__sigil {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4) 0;
+}
+.boot--message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 100dvh;
+  text-align: center;
+}
+.boot__seal {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--danger);
+  border-radius: 50%;
+  color: var(--danger-text);
+  font-size: 26px;
+}
+.boot__title {
+  font-size: var(--text-3xl);
+}
+.boot__detail {
+  max-width: 36ch;
+  color: var(--text-muted);
+}

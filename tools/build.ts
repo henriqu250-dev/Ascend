@@ -47,6 +47,8 @@ const app = await Bun.build({
   target: "browser",
   format: "esm",
   sourcemap: "none",
+  // Fontes ficam fora do bundle (o Bun as embutiria no CSS como data URI e bloquearia a renderização).
+  external: ["*.woff", "*.woff2"],
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),
     __APP_VERSION__: JSON.stringify(pkg.version),
@@ -58,8 +60,9 @@ const js = app.outputs.map((o) => rel(o.path)).filter((p) => p.endsWith(".js"));
 const css = app.outputs.map((o) => rel(o.path)).filter((p) => p.endsWith(".css"));
 if (js.length !== 1) throw new Error(`Esperado 1 arquivo JS, obtido ${js.length}`);
 
-// 2. Arquivos públicos (manifest, ícones, licenças).
+// 2. Arquivos públicos (manifest, ícones, licenças) e fontes (referenciadas pelo CSS como ../fonts/).
 await fs.cp(path.join(root, "public"), outDir, { recursive: true });
+await fs.cp(path.join(root, "src/ui/fonts"), path.join(outDir, "fonts"), { recursive: true });
 
 // 3. ID do build: hash de todo o conteúdo publicado + rótulo opcional.
 const hash = createHash("sha256");

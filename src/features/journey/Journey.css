@@ -1,0 +1,13 @@
+/* Texto narrativo: Cardo com entrelinha maior e linha curta, como um códice. */
+.journey__premise {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 60ch;
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--border-strong);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: 1.65;
+  color: var(--text);
+}

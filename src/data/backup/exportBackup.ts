@@ -13,3 +13,12 @@ export async function exportBackup(db: Database, options: { appVersion: string; 
   });
   return createBackupFile({ data, schemaVersion: db.version, appVersion: options.appVersion, now: options.now });
 }
+
+/** Quantidade atual de registros em cada store do backup (para a prévia da importação). */
+export async function countBackupStores(db: Database): Promise<Record<string, number>> {
+  return db.transaction([...BACKUP_STORES], "readonly", async (tx) => {
+    const out: Record<string, number> = {};
+    for (const store of BACKUP_STORES) out[store] = await requestToPromise(tx.objectStore(store).count());
+    return out;
+  });
+}

@@ -69,6 +69,15 @@ export function IconButton({ label, icon, onClick, className }: IconButtonProps)
   );
 }
 
+/** Link só com ícone (navegação), mesma aparência do IconButton. */
+export function IconLink({ label, icon, href }: { label: string; icon: ReactNode; href: string }) {
+  return (
+    <a className="icon-btn" href={href} aria-label={label} title={label}>
+      <span aria-hidden="true">{icon}</span>
+    </a>
+  );
+}
+
 interface LinkButtonProps {
   href: string;
   children: ReactNode;

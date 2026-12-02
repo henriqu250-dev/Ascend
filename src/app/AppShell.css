@@ -1,0 +1,39 @@
+.app {
+  min-height: 100dvh;
+}
+.app-main {
+  padding: calc(env(safe-area-inset-top) + var(--space-4)) var(--gutter) calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--space-10));
+}
+.screen {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  animation: screen-in var(--dur) var(--ease);
+}
+.screen-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+@media (max-width: 359px) {
+  :root {
+    --gutter: 16px;
+  }
+}
+
+@media (min-width: 960px) {
+  .app-main {
+    margin-left: var(--rail-w);
+    padding: var(--space-10) var(--space-8) var(--space-10);
+  }
+  .screen {
+    max-width: 640px;
+  }
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

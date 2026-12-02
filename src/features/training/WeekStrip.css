@@ -1,0 +1,41 @@
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+}
+.week-strip__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+}
+.week-strip__label {
+  font-size: var(--text-sm);
+}
+.week-strip__number {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--text);
+}
+/* Marca de atividade do dia: vazia por enquanto. */
+.week-strip__mark {
+  width: 6px;
+  height: 6px;
+  margin-top: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
+.week-strip__day.is-today {
+  background: var(--surface-raised);
+  box-shadow: inset 0 -2px 0 var(--lume);
+}
+.week-strip__day.is-today .week-strip__label {
+  color: var(--text);
+}

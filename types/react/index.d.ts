@@ -189,6 +189,11 @@ export interface TimeHTMLAttributes<T> extends HTMLAttributes<T> {
 export interface OutputHTMLAttributes<T> extends HTMLAttributes<T> {
   htmlFor?: string;
 }
+export interface TableCellHTMLAttributes<T> extends HTMLAttributes<T> {
+  scope?: "row" | "col" | "rowgroup" | "colgroup";
+  colSpan?: number;
+  rowSpan?: number;
+}
 
 export interface SVGAttributes<T> extends DOMAttributes<T>, AriaAttributes {
   [attribute: string]: unknown;
@@ -245,6 +250,13 @@ export namespace JSX {
     strong: HTMLProps<HTMLElement>;
     time: WithRef<TimeHTMLAttributes<HTMLTimeElement>, HTMLTimeElement>;
     ul: HTMLProps<HTMLUListElement>;
+    table: HTMLProps<HTMLTableElement>;
+    caption: HTMLProps<HTMLTableCaptionElement>;
+    thead: HTMLProps<HTMLTableSectionElement>;
+    tbody: HTMLProps<HTMLTableSectionElement>;
+    tr: HTMLProps<HTMLTableRowElement>;
+    th: WithRef<TableCellHTMLAttributes<HTMLTableCellElement>, HTMLTableCellElement>;
+    td: WithRef<TableCellHTMLAttributes<HTMLTableCellElement>, HTMLTableCellElement>;
 
     svg: SVGProps<SVGSVGElement>;
     g: SVGProps<SVGGElement>;

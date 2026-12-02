@@ -30,8 +30,10 @@
 .screen-header__title {
   font-size: var(--text-4xl);
 }
+/* O título recebe foco programático ao trocar de tela (para leitores de tela); não é interativo. */
+.screen-header__title:focus,
 .screen-header__title:focus-visible {
-  outline-offset: 4px;
+  outline: none;
 }
 .screen-header__subtitle {
   margin-top: var(--space-1);

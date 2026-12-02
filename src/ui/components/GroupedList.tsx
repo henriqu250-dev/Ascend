@@ -34,11 +34,13 @@ export function ListRow({ title, detail, icon, trailing, href, onClick, progress
         </span>
       ) : null}
       <span className="glist__body">
-        <span className="glist__title">{title}</span>
+        <span className="glist__head">
+          <span className="glist__title">{title}</span>
+          {trailing ? <span className="glist__trailing">{trailing}</span> : null}
+        </span>
         {detail ? <span className="glist__detail">{detail}</span> : null}
         {progress !== undefined ? <ProgressLine value={progress} label={progressLabel ?? title} /> : null}
       </span>
-      {trailing ? <span className="glist__trailing">{trailing}</span> : null}
       {interactive ? <IconChevron className="glist__chevron" aria-hidden="true" /> : null}
     </>
   );

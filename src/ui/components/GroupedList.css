@@ -54,6 +54,12 @@
   flex: 1;
   min-width: 0;
 }
+.glist__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
 .glist__title {
   font-weight: 500;
 }
@@ -63,6 +69,7 @@
 }
 .glist__trailing {
   flex: none;
+  max-width: 50%;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   text-align: right;

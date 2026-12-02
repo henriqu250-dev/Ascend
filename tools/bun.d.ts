@@ -17,6 +17,7 @@ interface BunBuildConfig {
   format?: "esm" | "iife";
   sourcemap?: "none" | "linked" | "external" | "inline";
   define?: Record<string, string>;
+  external?: string[];
 }
 declare const Bun: {
   build(config: BunBuildConfig): Promise<BunBuildResult>;

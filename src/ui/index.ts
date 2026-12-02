@@ -1,4 +1,4 @@
-export { Button, IconButton, LinkButton, type ButtonVariant } from "./components/Button.tsx";
+export { Button, IconButton, IconLink, LinkButton, type ButtonVariant } from "./components/Button.tsx";
 export { TextField, SegmentedControl } from "./components/Field.tsx";
 export { ScreenHeader, Section, Surface, Skeleton, LoadingRegion } from "./components/Layout.tsx";
 export { GroupedList, ListRow, ProgressLine } from "./components/GroupedList.tsx";

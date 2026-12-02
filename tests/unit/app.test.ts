@@ -1,0 +1,52 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { documentTitle, hrefFor, parseHash, tabFor, TAB_ROUTES } from "../../src/app/router.ts";
+import { nextStep } from "../../src/features/home/nextStep.ts";
+import { CLASSES, regionForLevel } from "../../src/domain/lore/valcinza.ts";
+import { formatTime } from "../../src/domain/time/dates.ts";
+
+test("rotas: hash vazio abre o Início; rotas conhecidas e desconhecidas", () => {
+  for (const h of ["", "#", "#/", "#/inicio", "#/inicio/"]) assert.equal(parseHash(h), "inicio", h);
+  assert.equal(parseHash("#/treino"), "treino");
+  assert.equal(parseHash("#/ajustes?x=1"), "ajustes");
+  assert.equal(parseHash("#/qualquer-coisa"), "nao-encontrado");
+  assert.equal(parseHash("#/TREINO"), "nao-encontrado");
+});
+
+test("cinco abas na ordem aprovada, cada uma com endereço próprio", () => {
+  assert.deepEqual([...TAB_ROUTES], ["inicio", "alimentacao", "treino", "rotina", "jornada"]);
+  for (const r of TAB_ROUTES) {
+    assert.equal(parseHash(hrefFor(r)), r);
+    assert.equal(tabFor(r), r);
+  }
+  assert.equal(tabFor("ajustes"), null);
+  assert.equal(tabFor("nao-encontrado"), null);
+});
+
+test("título da janela por rota", () => {
+  assert.equal(documentTitle("inicio"), "ASCEND");
+  assert.equal(documentTitle("alimentacao"), "Alimentação — ASCEND");
+});
+
+test("próximo passo: primeiro o nome, depois o primeiro backup, depois nada", () => {
+  assert.equal(nextStep({ displayName: "", hasExported: false })?.id, "name");
+  assert.equal(nextStep({ displayName: "  ", hasExported: true })?.id, "name");
+  assert.equal(nextStep({ displayName: "Ana", hasExported: false })?.id, "backup");
+  assert.equal(nextStep({ displayName: "Ana", hasExported: true }), null);
+});
+
+test("Valcinza: região por nível e as três classes aprovadas", () => {
+  assert.equal(regionForLevel(1).name, "O Limiar");
+  assert.equal(regionForLevel(4).name, "O Limiar");
+  assert.equal(regionForLevel(5).name, "Charco de Cinzalume");
+  assert.equal(regionForLevel(29).name, "Ulthen, a Cidadela Submersa");
+  assert.equal(regionForLevel(99).name, "Pináculo do Alvorecer");
+  assert.deepEqual(
+    CLASSES.map((c) => c.name),
+    ["Sentinela", "Andarilho", "Tecelão do Lume"],
+  );
+});
+
+test("hora curta no fuso local", () => {
+  assert.equal(formatTime(new Date("2026-12-02T00:05:00Z"), "America/Sao_Paulo"), "21:05");
+});
