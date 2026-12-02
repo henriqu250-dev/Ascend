@@ -9,6 +9,7 @@ import { createNutritionRepository, FoodInUseError } from "../../../src/data/rep
 import { createBackupFile, readBackupFile } from "../../../src/data/backup/backupFile.ts";
 import { exportBackup } from "../../../src/data/backup/exportBackup.ts";
 import { restoreBackup } from "../../../src/data/backup/restoreBackup.ts";
+import { mountCrash } from "./crash.tsx";
 
 const harness = {
   openDatabase,
@@ -24,6 +25,7 @@ const harness = {
   readBackupFile,
   exportBackup,
   restoreBackup,
+  mountCrash,
 };
 
 export type Harness = typeof harness;

@@ -4,61 +4,155 @@
 
 ## Estado atual
 
-**Fase 1 (Alimentação): planejamento pronto e aguardando sua aprovação. Nenhuma linha da Fase 1 foi implementada.** O escopo completo está em [`docs/fase-1-escopo.md`](docs/fase-1-escopo.md); o resumo, as decisões e as pendências estão abaixo.
+**Fase 1 (Alimentação) concluída e testada; aguardando sua aprovação para a próxima etapa.** A publicação está preparada (Netlify, cabeçalhos de produção, guia de publicação e manutenção), mas **nada foi publicado**: o deploy depende da sua autorização explícita.
 
-A Fase 0 (Fundação) está concluída no branch `fase-0/fundacao`. Você autorizou avançar, então ela é tratada como aprovada. O merge na `main` continua dependendo da sua autorização explícita. O planejamento da Fase 1 está no branch `fase-1/alimentacao`, criado a partir da Fase 0. Nada foi publicado: não houve push, merge nem deploy.
-
-**Prévia para teste (02/12/2026):** o build da Fase 0 (`be241952bcbd`) foi publicado como artefato privado no Claude, visível só para você. Ali o frame bloqueia service worker e downloads, então instalação, uso offline e o arquivo da exportação do backup só podem ser testados num endereço próprio (prévia na Netlify, que depende da sua autorização).
-
-O app hoje abre, navega pelas cinco abas, grava e lê dados no IndexedDB, exporta e importa backup com verificação SHA-256, é instalável segundo os critérios do Chrome e funciona offline depois do primeiro carregamento.
+- Branch `fase-1/alimentacao`, criado a partir de `fase-0/fundacao`. `main` intocada. Sem repositório remoto, push, merge ou deploy.
+- Versão `0.2.0`. Esquema do banco: 3.
+- `npm test`: 3 configurações de tipos, 98 testes unitários e 70 testes no Chrome, todos aprovados.
+- Prévia privada no Claude atualizada com este build (o frame bloqueia service worker e downloads: instalação, uso offline e o arquivo do backup só funcionam num endereço próprio).
 
 ### Como rodar
 
 ```sh
 sh tools/link-deps.sh      # ambiente sem rede: liga node_modules aos pacotes locais (com rede: npm install)
-npm test                   # tipos + testes unitários + build de produção + testes E2E no Chrome
-npm run serve              # serve dist/ em http://127.0.0.1:4173
-node tools/screenshots.ts  # capturas em docs/capturas/fase-0
+npm test                   # tipos + testes unitários + build de produção + testes no Chrome
+npm run serve              # serve dist/ em http://127.0.0.1:4173, com os cabeçalhos de produção
+node tools/screenshots-alimentacao.ts   # capturas da Alimentação em docs/capturas/fase-1
 ```
+
+Publicação: [`docs/PUBLICACAO.md`](docs/PUBLICACAO.md).
 
 ## Decisões do proprietário
 
 | Data | Decisão | Efeito |
 | --- | --- | --- |
 | 01/12/2026 | Etapa 1 aprovada: arquitetura, identidade visual, Valcinza, três classes, GitHub privado + Netlify, dados só no aparelho, nenhum deploy sem autorização | Base de todas as fases |
-| 02/12/2026 | Alimentação começa do zero, sem refeições predefinidas; você cria, edita, exclui e organiza refeições e horários | Plano de refeições vazio por padrão (escopo da Fase 1, seção 4.2) |
-| 02/12/2026 | Virada do dia às 04:00: o que é registrado entre 00:00 e 03:59 pertence ao dia anterior | Regra do dia lógico para o app inteiro (escopo da Fase 1, seção 3) |
+| 02/12/2026 | Alimentação começa do zero, sem refeições predefinidas; você cria, edita, exclui e organiza refeições e horários | Plano vazio por padrão |
+| 02/12/2026 | Virada do dia às 04:00: o que é registrado entre 00:00 e 03:59 pertence ao dia anterior | Regra do dia lógico no app inteiro |
+| 02/12/2026 | Continuar a implementação real, preparar publicação funcional (Netlify ou alternativa gratuita), trabalhar em etapas e aguardar aprovação entre elas | Fase 1 implementada; publicação preparada, não executada |
 
-## Fase 1 — Planejamento (aguardando aprovação)
+Decisões técnicas da Fase 1 adotadas como propostas no planejamento (seção 11 do escopo): atalhos de nome ao criar refeição; dias futuros só como prévia; alimento usado no plano só pode ser arquivado; horário obrigatório; virada das 04:00 fixa (informada em Ajustes → Sobre); medidas caseiras depois.
 
-Documento completo: [`docs/fase-1-escopo.md`](docs/fase-1-escopo.md) (funcionalidades, telas, componentes, estrutura de dados, critérios de aceitação, testes, riscos).
+## Fase 1 — Relatório
 
-- **Funcionalidades:** biblioteca de alimentos (cadastro por porção de referência, busca sem acentos, arquivar), plano de refeições montado do zero (nome, horário, dias da semana, itens, duplicar, excluir), registro do dia (4 estados, marcar com um toque, ajustar o que foi comido só naquele dia, refeições extras, navegar entre dias), painel, histórico semanal com gráfico e metas opcionais. O Início passa a mostrar dados reais de alimentação.
-- **Dia lógico (04:00)** aplicado ao app inteiro por uma única função do domínio. Refeições ordenadas a partir das 04:00: a ceia das 00:30 vem depois do jantar.
-- **Pendente acompanha o plano; registro congela.** Refeições pendentes de hoje seguem o plano; ao marcar ou ajustar, o registro guarda uma cópia dos valores; dias com registro são encerrados na virada, e o histórico não muda quando o plano muda.
-- **Dados:** migração v3 com 5 stores novas (`foods`, `mealPlan`, `dayMeals`, `nutritionGoals`, `nutritionDays`). Todas entram no backup, com validadores próprios; backups da Fase 0 continuam importáveis.
-- **Android:** voltar do sistema fecha a folha aberta, teclado numérico decimal, seletores nativos de hora e data, campo focado visível com o teclado aberto, alvos de toque ≥ 40 px.
-- **Sem dependências novas e sem serviços:** só React, TypeScript e Bun, já presentes, e componentes novos no mesmo design system. A identidade visual não muda.
-- **20 critérios de aceitação**, cada um comprovado por teste automatizado ou captura (seção 8 do escopo). A suíte da Fase 0 continua rodando junto.
-- **Sequência:** 1A domínio e dia lógico → 1B banco e backup → 1C componentes e navegação → 1D alimentos → 1E plano → 1F dia → 1G painel, histórico, metas e Início → 1H verificação e relatório.
+Escopo combinado: [`docs/fase-1-escopo.md`](docs/fase-1-escopo.md).
 
-### Decisões propostas para aprovação
+### O que foi implementado
 
-1. Atalhos de nome ao criar refeição (sugestões de digitação; nada é criado sozinho). Proposta: sim.
-2. Dias futuros só como prévia do plano, sem registro. Proposta: sim.
-3. Alimento usado no plano só pode ser arquivado, não excluído. Proposta: sim.
-4. Horário obrigatório em toda refeição do plano. Proposta: sim.
-5. Virada das 04:00 como regra fixa, sem ajuste nos Ajustes por enquanto. Proposta: sim.
-6. Medidas caseiras ficam para depois da Fase 1. Proposta: sim.
+| Parte | Entrega | Arquivos principais |
+| --- | --- | --- |
+| 1A Domínio | Dia lógico (virada às 04:00) no app inteiro; tipos, cálculo de nutrientes, leitura de números pt-BR, validação, plano, dia (refeições virtuais, registros, encerramento), histórico e metas | `src/domain/time/dates.ts`, `src/domain/nutrition/` |
+| 1B Dados | Migração v3 com 5 stores, repositório da alimentação (transações atômicas, bloqueio de exclusão de alimento em uso), validadores e verificação cruzada no backup | `src/data/db/`, `src/data/repositories/nutritionRepository.ts`, `src/data/backup/validators.ts` |
+| 1C Navegação | Sub-rotas (`#/alimentacao/plano`, `?dia=`, `?semana=`), componentes novos (número, hora, busca, dias da semana, escolha em grade, navegador de dia, barras da semana, abas de seção), voltar do Android fechando folhas | `src/app/router.ts`, `src/ui/components/` |
+| 1D Alimentos | Cadastro por porção de referência (g, ml ou unidade), busca sem acentos, edição, arquivar e restaurar, excluir só se fora do plano, seletor com cadastro rápido | `src/features/nutrition/foods/` |
+| 1E Plano | Refeições do zero: nome (com atalhos), horário, dias da semana, itens, duplicar, excluir; ordem a partir das 04:00 | `src/features/nutrition/plan/` |
+| 1F Dia | Quatro estados, marcar com um toque, ajustar o que foi comido só naquele dia, "Voltar ao plano", refeições extras, dias passados editáveis, futuros em prévia | `src/features/nutrition/day/` |
+| 1G Painel e histórico | Resumo do dia (kcal, macros, planejado, meta opcional), metas, histórico semanal com gráfico acessível e médias, Início com dados reais | `src/features/nutrition/day/`, `history/`, `src/features/home/` |
+| 1H Publicação e robustez | Cabeçalhos de produção, `netlify.toml`, guia de publicação e manutenção, contenção de erros de tela, registro de erros, capturas | `public/_headers`, `netlify.toml`, `docs/PUBLICACAO.md`, `src/app/ErrorBoundary.tsx`, `src/app/errors.ts` |
 
-## Pendências
+Regras que o app segue:
 
-1. Aprovar o planejamento da Fase 1 e as decisões propostas acima.
-2. Autorizar o merge da Fase 0 na `main`, quando quiser.
-3. Autorizar a criação do repositório privado no GitHub e o envio dos branches.
-4. Instalar o app no seu Android (depende de um endereço publicado, então da autorização de deploy).
-5. No deploy: configurar no Netlify `sw.js` sem cache HTTP, cabeçalho CSP e `assets/` imutáveis.
-6. Ainda aberto desde a Etapa 1: lembretes só dentro do app na v1 (afeta a Fase 3, Rotina).
+- Nada é predefinido: alimentos, refeições e metas são todos seus. As capturas usam exemplos digitados pela própria interface, em um navegador de teste.
+- Valores sempre como estimativa, em cores neutras; nenhum vermelho ou verde de julgamento; meta é opcional e só aparece como referência.
+- Pendente acompanha o plano; marcar ou ajustar guarda uma cópia dos valores; dias com registro são encerrados na virada, então mudar o plano não reescreve o histórico.
+
+### Publicação preparada (não executada)
+
+- `public/_headers` vira `dist/_headers`: CSP igual à do `index.html` mais `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`; `index.html`, `sw.js` e manifest sempre revalidam; `assets/` imutáveis. Funciona na Netlify (CLI, arrastar e soltar ou Git) e na Cloudflare Pages.
+- `netlify.toml`: `npm run build`, pasta `dist`, Node 22, Bun 1.4.4, instalação só das dependências de execução.
+- O servidor local aplica o mesmo `_headers`: todos os testes no Chrome rodam com os cabeçalhos de produção.
+- Tratamento de erros: uma falha ao desenhar uma tela mostra "Esta tela encontrou um erro" com "Tentar de novo", "Recarregar o app" e detalhes técnicos, e o menu continua funcionando; falhas fora do React geram um aviso (no máximo um a cada 10 s) e ficam registradas em memória. Nada sai do aparelho.
+- Guia em `docs/PUBLICACAO.md`: checklist, três formas de publicar, instalação no Android, como as atualizações chegam, rollback e seu limite com migrações, dados por endereço, alternativas gratuitas, manutenção e problemas comuns.
+
+### Testes executados
+
+Execução completa em `docs/evidencias/fase-1-testes.txt` (`npm test`, cerca de 2 min).
+
+| Suíte | Onde roda | Aprovados | Reprovados |
+| --- | --- | --- | --- |
+| TypeScript (app, service worker, testes e ferramentas) | tsc 6.0.3 | 3 de 3 | 0 |
+| Unitários: datas e dia lógico, alimentação (alimentos, plano, dia, histórico, metas), backup v3, rotas, folhas e voltar do Android, registro de erros, configuração de publicação, Fase 0 | Node 22 | 98 de 98 | 0 |
+| Integração de dados: migração v2→v3, repositório, exclusão bloqueada, registro inválido, contenção de erro de tela, Fase 0 | Chrome 158 | 17 de 17 | 0 |
+| Alimentação de ponta a ponta (relógio simulado) | Chrome 158 | 18 de 18 | 0 |
+| App, PWA (com cabeçalhos de produção), backup e responsividade, Fase 0 atualizada | Chrome 158 | 35 de 35 | 0 |
+| **Total** | | **168 de 168** | **0** |
+
+O teste de ponta a ponta da Alimentação percorre, no viewport de um Android: app vazio → erros de cadastro explicados → três alimentos com vírgula decimal → quatro refeições (ceia das 00:30 depois do pré-treino das 17:00) → dias da semana → marcar e desmarcar → ignorada e não consumida → ajuste só do dia e "Voltar ao plano" → refeição extra criada e excluída → dia futuro em prévia e dia passado editável → **relógio às 02:30 grava no dia anterior (conferido no IndexedDB) e às 04:00 começa o dia novo** → dia encerrado intacto após mudar o plano → arquivar e restaurar alimento em uso → excluir refeição do plano preservando o histórico → metas e histórico → recarregar offline e marcar sem internet → backup exportado, alteração desfeita pela importação → voltar do Android fechando a folha → Início com o resumo real → layout em 360 e 1280 px → nenhum erro de JavaScript.
+
+### Critérios de aceitação da Fase 1
+
+| # | Critério | Situação | Evidência |
+| --- | --- | --- | --- |
+| 1 | Começa sem refeições; criar, editar, duplicar e excluir persistem | Atendido | E2E (recarga e offline); reabrir o navegador usa o mesmo IndexedDB já testado na Fase 0 |
+| 2 | Horário obrigatório; ordem com virada às 04:00 | Atendido | Unitários de ordenação e validação; E2E da ordem |
+| 3 | Refeições só nos dias escolhidos | Atendido | E2E segunda, terça e quarta |
+| 4 | Alimentos: criar, buscar sem acentos, editar, arquivar; não excluir em uso | Atendido | Unitários de busca; E2E de arquivar, restaurar e exclusão bloqueada; integração no banco |
+| 5 | Vírgula decimal aceita; inválidos explicados e não gravados | Atendido | Unitários de leitura e validação; E2E de erros |
+| 6 | Nutrientes batem com as fórmulas | Atendido | Unitários de cálculo; totais conferidos no E2E |
+| 7 | Marcar soma, desmarcar subtrai, não consumida e ignorada | Atendido | Unitários e E2E |
+| 8 | Ajuste muda só o dia; "Voltar ao plano" desfaz | Atendido | Unitários e E2E |
+| 9 | Mudar plano ou alimento atualiza pendentes de hoje, não registros nem dias encerrados | Atendido | Unitários; E2E do dia encerrado |
+| 10 | Excluir do plano preserva histórico; extra sai só do dia | Atendido | E2E |
+| 11 | 02:30 pertence ao dia anterior; 04:00 ao novo; Início no dia lógico | Atendido | E2E com relógio simulado e conferência no IndexedDB |
+| 12 | Passados editáveis; futuros em prévia | Atendido | E2E |
+| 13 | Histórico com médias só de dias com registro; início da semana dos Ajustes | Atendido | Unitários; E2E do histórico |
+| 14 | Metas opcionais, vazias, limpáveis; sem cores de julgamento | Atendido | Unitários e E2E; capturas 07 e 09 |
+| 15 | Backup leva e traz tudo; backup da Fase 0 importável; inválido não altera | Atendido | Unitários, integração e E2E |
+| 16 | Banco da Fase 0 abre na v3 sem perdas | Atendido | Integração v2→v3 |
+| 17 | Offline: criar, marcar e editar | Atendido | E2E offline |
+| 18 | Android: voltar fecha folha; teclados nativos; alvos ≥ 40 px; sem transbordo | Atendido no Chrome; falta o aparelho | E2E e auditoria de layout |
+| 19 | Nenhum erro de JavaScript; nenhuma requisição externa | Atendido | Todas as suítes E2E |
+| 20 | Testes da Fase 0 continuam passando | Atendido | Suíte completa |
+
+### Capturas de tela
+
+Em `docs/capturas/fase-1/` (390×844, salvo indicação): dia vazio, alimentos, edição de alimento, plano, edição de refeição, refeição do dia com ajuste, dia com extra, fim do dia, histórico, Início e o dia em 360 e 1280 px.
+
+### Problemas encontrados e corrigidos nesta etapa
+
+1. **Adicionar um alimento fechava a refeição que estava sendo montada.** O React repassa os eventos `close` e `cancel` de uma folha interna para a de fora. Cada folha agora reage só aos próprios eventos (o E2E encontrou).
+2. **Trocar uma folha por outra (editar → confirmar exclusão) fechava a confirmação na hora**, porque o "voltar" da primeira chegava depois de a segunda abrir. O voltar do Android passou a usar um único marcador no histórico para todas as folhas, com 6 testes unitários.
+3. **A confirmação de excluir refeição extra fechava antes de gravar** e a folha anterior piscava. As confirmações agora ficam ocupadas até terminar e ignoram toque duplo.
+4. **Folhas fechadas mantinham todo o conteúdo na página.** Agora o conteúdo só existe com a folha aberta.
+5. **O navegador de semanas do Histórico estava desmontado** (rótulo em quatro linhas, setas fora do lugar). Encontrado nas capturas, corrigido, e o E2E agora confere a posição dos navegadores de dia e de semana.
+6. **Seletor de data com alvo de 38 px:** ampliado para 48×44.
+7. **Uma falha ao desenhar qualquer tela apagaria o app inteiro:** agora fica contida na tela.
+8. **O `_headers` seria incluído no pré-cache** e quebraria a instalação do service worker na Netlify (ele não é servido como arquivo). Excluído, com teste.
+
+### Limitações e riscos
+
+- **Aparelho real:** tudo foi verificado no Chrome com viewport e toque de Android, não num aparelho. Falta confirmar teclado sobre os campos, voltar do sistema e instalação no seu Android, o que depende de um endereço publicado.
+- **Campo de horário em 12 h nas capturas:** é o Chrome de teste; no Android em português o seletor usa 24 h. Confirmar no aparelho.
+- **Build pela Netlify a partir do Git** não foi executado aqui (sem rede). O caminho recomendado publica o `dist/` já testado. Antes de usar o build pelo Git, gere o `package-lock.json` no seu computador.
+- **Dados pertencem ao endereço:** prévia, rascunho e endereço oficial têm armazenamentos separados. Para trocar de endereço, exporte e importe o backup.
+- **Rollback depois de migração:** uma versão anterior não abre dados de esquema mais novo e mostra "Versão do app desatualizada" (proteção). Explicado no guia.
+- **Aviso na parte de baixo** cobre a área por 4 s (padrão de snackbar), com botão de fechar.
+- Seguem da Fase 0: fontes em WOFF, Safari e iOS não testados, armazenamento persistente não concedido em perfil novo.
+
+### Git
+
+- `fase-1/alimentacao`: commits 1A, 1B, 1C, 1D–1G e 1H.
+- `fase-0/fundacao` e `main` sem alterações. Sem remoto, push, merge ou deploy.
+
+## Para aprovar
+
+1. **Fase 1 concluída:** aprovar o resultado ou pedir ajustes.
+2. **Publicação:** autorizar o deploy na Netlify (proposta: primeiro um rascunho para você conferir no Android; depois a versão oficial). Também autorizar criar o repositório privado no GitHub e enviar os branches, se quiser o deploy pelo Git.
+3. **Merge na `main`** das Fases 0 e 1, quando quiser.
+4. **Escopo do Treino (mudança significativa):** sua mensagem pede divisão de treinos, exercícios, séries, repetições, cargas, descanso e evolução. A Etapa 1 aprovou "registro de treino sem substituir o app de treino". Preciso que você confirme qual dos dois vale antes de planejar a Fase 2.
+5. Ainda aberto desde a Etapa 1: lembretes só dentro do app na v1 (afeta a Rotina).
+
+## Próximas etapas propostas
+
+Cada uma começa com objetivo, arquivos e critérios de aceitação para sua aprovação, e termina com relatório.
+
+| Fase | Conteúdo |
+| --- | --- |
+| Publicação | Rascunho na Netlify, conferência no seu Android, versão oficial (só com autorização) |
+| 2 Treino | Conforme a decisão do item 4: divisões, exercícios, séries, cargas e descanso, ou registro simples de sessões |
+| 3 Rotina | Hábitos e tarefas com dias da semana, no dia lógico, lembretes dentro do app |
+| 4 Motor de progressão | XP transparente e rastreável de alimentação, treino e rotina; valoriza constância e recuperação; sem estímulo a excesso |
+| 5 Jornada e Personagem | Valcinza: regiões, chefes, missões, atributos e equipamentos ligados à progressão |
 
 ## Fase 0 — Relatório
 

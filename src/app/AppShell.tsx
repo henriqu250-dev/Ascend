@@ -9,6 +9,8 @@ import { useDayRollover } from "../features/nutrition/state.ts";
 import { TabBar, type TabItem } from "../ui/index.ts";
 import { IconHome, IconJourney, IconNutrition, IconRoutine, IconTraining } from "../ui/icons.ts";
 import { useRoute } from "./hooks.ts";
+import { ErrorBoundary } from "./ErrorBoundary.tsx";
+import { ScreenError } from "./ErrorScreens.tsx";
 import { NotFoundScreen } from "./NotFoundScreen.tsx";
 import { documentTitle, hrefFor, tabFor, type RouteId } from "./router.ts";
 import "./AppShell.css";
@@ -60,7 +62,9 @@ export function AppShell() {
     <div className="app">
       <main className="app-main">
         <div className="screen" key={route} data-route={route}>
-          <Screen route={route} />
+          <ErrorBoundary source="tela" fallback={(e) => <ScreenError {...e} />}>
+            <Screen route={route} />
+          </ErrorBoundary>
         </div>
       </main>
       <TabBar items={TABS} activeId={tabFor(route)} />

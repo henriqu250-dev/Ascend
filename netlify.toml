@@ -1,0 +1,17 @@
+# Publicação na Netlify. Leia docs/PUBLICACAO.md antes de usar.
+#
+# Caminho recomendado: publicar a pasta dist/ que já passou em `npm test`
+# (netlify deploy --dir=dist). Os cabeçalhos HTTP vêm de dist/_headers, gerado a partir de public/_headers,
+# e valem também para publicação por arrastar e soltar.
+#
+# Build pela própria Netlify (repositório conectado): instala só as dependências de execução e
+# empacota com Bun. Os testes não rodam lá (precisam do Chrome): rode `npm test` antes de enviar.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  BUN_VERSION = "1.4.4"
+  NPM_FLAGS = "--omit=dev"

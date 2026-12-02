@@ -293,6 +293,7 @@
 .week-nav {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-areas: "prev center next";
   align-items: center;
   padding: var(--space-2);
   border: 1px solid var(--border);
@@ -300,9 +301,13 @@
   background: var(--surface);
 }
 .week-nav__label {
+  grid-area: center;
   font-family: var(--font-display);
   font-size: var(--text-xl);
   text-align: center;
+}
+.week-nav .day-nav__step:last-child {
+  grid-area: next;
 }
 .week-nav .day-nav__step:disabled {
   opacity: 0.35;

@@ -167,6 +167,30 @@ describe("Atualização", () => {
   });
 });
 
+describe("Servidor de produção", () => {
+  test("cabeçalhos do _headers: segurança em tudo, cache longo só no que tem hash", async () => {
+    const context = await browser.newContext(MOBILE);
+    const index = await context.request.get(`${server.url}/`);
+    const html = await index.text();
+    const js = /src="\.\/(assets\/[^"]+\.js)"/.exec(html)?.[1];
+    assert.ok(js);
+    const asset = await context.request.get(`${server.url}/${js}`);
+    const sw = await context.request.get(`${server.url}/sw.js`);
+    const config = await context.request.get(`${server.url}/_headers`);
+    const swText = await sw.text();
+    await context.close();
+
+    assert.match(index.headers()["content-security-policy"] ?? "", /frame-ancestors 'none'/);
+    assert.equal(index.headers()["x-content-type-options"], "nosniff");
+    assert.equal(index.headers()["cache-control"], "no-cache");
+    assert.equal(sw.headers()["cache-control"], "no-cache");
+    assert.equal(asset.headers()["cache-control"], "public, max-age=31536000, immutable");
+    assert.equal(asset.headers()["x-frame-options"], "DENY");
+    assert.equal(config.status(), 404, "_headers é configuração, não um arquivo publicado");
+    assert.ok(!swText.includes("_headers"), "o service worker não tenta guardar _headers");
+  });
+});
+
 describe("Erros", () => {
   test("nenhum erro de JavaScript ou de rede nos testes de PWA", () => {
     // Recursos que falham por estarem offline de propósito não aparecem: tudo vem do cache.

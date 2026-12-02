@@ -1,6 +1,6 @@
 # ASCEND — Fase 1: Alimentação (escopo para aprovação)
 
-Versão 1, 02/12/2026. Status: **aguardando aprovação; nada implementado.**
+Versão 2, 02/12/2026. Status: **implementado e testado** (relatório em `PROGRESS.md`). As seis decisões da seção 11 foram adotadas como propostas. Este documento fica como referência do escopo combinado.
 
 ## 1. Objetivo
 
@@ -352,7 +352,7 @@ Cada parte termina com testes passando e um commit no branch `fase-1/alimentacao
 | 1G | Painel, histórico, metas e Início com dados reais |
 | 1H | Verificação completa (Fase 0 + Fase 1), capturas, PROGRESS.md e relatório |
 
-## 11. Decisões propostas para você aprovar ou ajustar
+## 11. Decisões adotadas (propostas no planejamento, mantidas na implementação)
 
 1. **Atalhos de nome ao criar refeição** (Café da manhã, Almoço, Jantar, Ceia etc.): só sugestões de digitação, nada é criado automaticamente. Proposta: sim.
 2. **Dias futuros:** só prévia do plano, sem registrar. Proposta: sim.

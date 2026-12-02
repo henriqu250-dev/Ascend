@@ -19,8 +19,13 @@ npm run test:unit          # testes unitários (node:test)
 npm run build              # build de produção em dist/
 npm run test:e2e           # testes no Chrome (Playwright)
 npm test                   # tudo acima, em sequência
-npm run serve              # serve dist/ em http://127.0.0.1:4173
+npm run serve              # serve dist/ em http://127.0.0.1:4173 (com os cabeçalhos de produção)
+node tools/screenshots-alimentacao.ts   # capturas da Alimentação em docs/capturas/fase-1
 ```
+
+## Publicação
+
+Site estático, sem servidor nem serviço pago. Configuração pronta para a Netlify (`netlify.toml` e `public/_headers`, que também serve à Cloudflare Pages). Passo a passo, atualizações, rollback, backup e problemas comuns em [docs/PUBLICACAO.md](docs/PUBLICACAO.md).
 
 ## Estrutura
 

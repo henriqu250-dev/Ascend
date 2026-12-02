@@ -82,8 +82,9 @@ const html = template
   .replaceAll("%VERSION%", pkg.version);
 await fs.writeFile(path.join(outDir, "index.html"), html);
 
-// 5. Service worker com a lista de pré-cache (tudo, exceto licenças).
-const precache = ["./", ...(await listFiles(outDir)).filter((f) => !f.startsWith("licenses/")).map((f) => `./${f}`)];
+// 5. Service worker com a lista de pré-cache (tudo, exceto licenças e a configuração do servidor).
+const NOT_PRECACHED = (f: string) => f.startsWith("licenses/") || f === "_headers";
+const precache = ["./", ...(await listFiles(outDir)).filter((f) => !NOT_PRECACHED(f)).map((f) => `./${f}`)];
 const sw = await Bun.build({
   entrypoints: [path.join(root, "src/sw/sw.ts")],
   outdir: outDir,

@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import type { Browser, BrowserContext, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { createBackupFile, readBackupFile, serializeBackupFile } from "../../src/data/backup/backupFile.ts";
-import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
+import path from "node:path";
+import { launchBrowser, MOBILE, ROOT, trackErrors } from "./support/browser.ts";
 import { buildApp, goToRoute, openRoute, saveDisplayName, screenTitle } from "./support/app.ts";
 
 let browser: Browser;
@@ -91,7 +92,8 @@ describe("Importação", () => {
     await chooseBackup(page, file.name, file.text);
     const dialog = page.getByRole("dialog", { name: "Substituir dados por este backup?" });
     await dialog.waitFor();
-    for (const text of [file.name, "Verificada (SHA-256)", "Ajustes", "0.1.0"]) {
+    const { version } = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { version: string };
+    for (const text of [file.name, "Verificada (SHA-256)", "Ajustes", version]) {
       assert.ok(await dialog.getByText(text, { exact: true }).first().isVisible(), `prévia mostra ${text}`);
     }
     assert.equal(await dialog.getByRole("row", { name: /Ajustes/ }).locator("td").allTextContents().then((t) => t.join(" | ")), "1 registro | 1 registro");

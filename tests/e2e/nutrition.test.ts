@@ -282,7 +282,18 @@ describe("Edição e exclusão", () => {
     let d = dialog("Editar alimento");
     assert.ok(await d.getByText("Este alimento está no plano de refeições: pode ser arquivado, mas não excluído.").isVisible());
     assert.equal(await d.getByRole("button", { name: "Excluir alimento" }).count(), 0);
-    await d.getByRole("button", { name: "Cancelar" }).click();
+    await d.getByRole("button", { name: "Arquivar alimento" }).click();
+    await page.getByText("Alimento arquivado.").waitFor();
+    assert.deepEqual(await page.locator(".glist__title").allTextContents(), ["Arroz cozido", "Frango grelhado"]);
+    await go("#/alimentacao/plano");
+    assert.ok(await page.getByText("Todos os dias, 1 item, ≈ 183 kcal").isVisible(), "o plano continua usando o alimento arquivado");
+    await go("#/alimentacao/alimentos");
+    await page.getByLabel("Mostrar arquivados").check();
+    await page.getByRole("button", { name: /^Leite integral/ }).click();
+    d = dialog("Editar alimento");
+    await d.getByRole("button", { name: "Restaurar alimento" }).click();
+    await page.getByText("Alimento restaurado.").waitFor();
+    assert.deepEqual((await page.locator('[aria-label="Alimentos"] .glist__title').allTextContents()).sort(), ["Arroz cozido", "Frango grelhado", "Leite integral"]);
 
     await go("#/alimentacao/plano");
     await page.getByRole("button", { name: /^Ceia/ }).click();
@@ -398,6 +409,17 @@ describe("Layout com dados", () => {
         assert.ok(a.overflowX <= 0, `${hash} @${width}: transborda ${a.overflowX}px`);
         assert.ok(a.minFont.size >= 13, `${hash} @${width}: texto de ${a.minFont.size}px ("${a.minFont.text}")`);
         assert.deepEqual(a.smallTargets, [], `${hash} @${width}`);
+      }
+      // Navegadores de dia e de semana: anterior, rótulo e seguinte na mesma linha, nessa ordem.
+      for (const [hash, prev, next, label] of [
+        ["#/alimentacao", "Dia anterior", "Dia seguinte", ".day-nav__label"],
+        ["#/alimentacao/historico", "Semana anterior", "Semana seguinte", ".week-nav__label"],
+      ] as const) {
+        await go(hash);
+        const box = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())!;
+        const [p, n, t] = [await box(page.getByRole("button", { name: prev })), await box(page.getByRole("button", { name: next })), await box(page.locator(label))];
+        assert.ok(p.x + p.width <= t.x + 1 && t.x + t.width <= n.x + 1, `${hash} @${width}: ordem horizontal`);
+        assert.ok(Math.abs(p.y - n.y) < 2 && t.height < 40, `${hash} @${width}: mesma linha (rótulo com ${t.height}px de altura)`);
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });

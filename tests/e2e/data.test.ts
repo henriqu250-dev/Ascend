@@ -366,6 +366,32 @@ describe("Backup na camada de dados", () => {
     assert.deepEqual(r, { failed: true, name: "Intacto" });
   });
 
+  test("erro ao desenhar uma tela fica contido e a tela pode tentar de novo", async () => {
+    const before = errors.length;
+    const r = await page.evaluate(async () => {
+      const h = (window as unknown as W).__harness;
+      const host = document.createElement("div");
+      document.body.append(host);
+      const crash = h.mountCrash(host);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const fallback = host.querySelector('[role="alert"]')?.textContent ?? null;
+      const sibling = host.querySelector('[data-testid="sibling"]')?.textContent ?? null;
+      crash.heal();
+      host.querySelector<HTMLButtonElement>("button")?.click();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const recovered = host.querySelector('[data-testid="recovered"]')?.textContent ?? null;
+      host.remove();
+      return { fallback, sibling, recovered, logged: crash.errors() };
+    });
+    assert.equal(r.fallback, "Falha simulada ao desenharTentar de novo");
+    assert.equal(r.sibling, "Menu continua de pé");
+    assert.equal(r.recovered, "Tela recuperada");
+    assert.ok(r.logged.includes("tela: Falha simulada ao desenhar"));
+    // O React registra no console o erro capturado; é o esperado neste teste.
+    const added = errors.splice(before);
+    assert.ok(added.every((e) => e.includes("Falha simulada")), added.join("\n"));
+  });
+
   test("nenhum erro de JavaScript na página de integração", () => {
     assert.deepEqual(errors, []);
   });

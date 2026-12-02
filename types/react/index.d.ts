@@ -34,6 +34,19 @@ export type Ref<T> = RefObject<T | null> | RefCallback<T> | null;
 export type FunctionComponent<P = {}> = (props: P) => ReactNode;
 export type FC<P = {}> = FunctionComponent<P>;
 export type ComponentType<P = {}> = FunctionComponent<P>;
+
+export interface ErrorInfo {
+  componentStack?: string | null;
+}
+export class Component<P = {}, S = {}> {
+  constructor(props: P);
+  readonly props: Readonly<P>;
+  state: Readonly<S>;
+  setState(state: Partial<S> | ((previous: Readonly<S>, props: Readonly<P>) => Partial<S> | null) | null): void;
+  forceUpdate(): void;
+  render(): ReactNode;
+  componentDidCatch?(error: unknown, info: ErrorInfo): void;
+}
 export type PropsWithChildren<P = unknown> = P & { children?: ReactNode };
 
 export interface Context<T> {
@@ -205,7 +218,11 @@ type SVGProps<T> = WithRef<SVGAttributes<T>, T>;
 
 export namespace JSX {
   type Element = ReactElement;
-  type ElementType = string | ((props: any) => ReactNode);
+  type ElementType = string | ((props: any) => ReactNode) | (new (props: any) => Component<any, any>);
+  type ElementClass = Component<any, any>;
+  interface ElementAttributesProperty {
+    props: {};
+  }
   interface ElementChildrenAttribute {
     children: {};
   }
@@ -220,6 +237,8 @@ export namespace JSX {
     br: HTMLProps<HTMLBRElement>;
     button: WithRef<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>;
     code: HTMLProps<HTMLElement>;
+    details: HTMLProps<HTMLElement> & { open?: boolean };
+    summary: HTMLProps<HTMLElement>;
     dd: HTMLProps<HTMLElement>;
     dialog: WithRef<DialogHTMLAttributes<HTMLDialogElement>, HTMLDialogElement>;
     div: HTMLProps<HTMLDivElement>;

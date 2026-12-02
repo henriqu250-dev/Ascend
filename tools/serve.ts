@@ -1,11 +1,13 @@
 // Servidor estático mínimo para pré-visualização e testes (não é usado em produção).
 // - Resolve a pasta raiz a cada requisição (permite trocar o build durante os testes).
-// - sw.js e index.html sem cache HTTP; arquivos com hash em /assets/ imutáveis.
+// - Aplica o _headers da pasta (como a Netlify): os testes rodam com os cabeçalhos de produção.
+// - Sem _headers: sw.js e index.html sem cache HTTP; arquivos com hash em /assets/ imutáveis.
 // Uso: node tools/serve.ts <pasta> [porta]
 import http from "node:http";
 import { createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { headersFor, parseHeaders } from "./headers.ts";
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -44,11 +46,21 @@ export function startServer(root: string, port = 0): Promise<StaticServer> {
         res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Não encontrado");
         return;
       }
-      res.writeHead(200, {
+      if (path.basename(file) === "_headers") {
+        res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Não encontrado");
+        return;
+      }
+      const headers: Record<string, string> = {
         "Content-Type": MIME[path.extname(file)] ?? "application/octet-stream",
         "Content-Length": String(stat.size),
         "Cache-Control": pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache",
-      });
+      };
+      const rulesText = await fs.readFile(path.join(base, "_headers"), "utf8").catch(() => null);
+      if (rulesText !== null) {
+        const requested = decodeURIComponent(url.pathname);
+        for (const [name, value] of headersFor(parseHeaders(rulesText), requested)) headers[name] = value;
+      }
+      res.writeHead(200, headers);
       if (req.method === "HEAD") {
         res.end();
         return;

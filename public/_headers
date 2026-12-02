@@ -1,0 +1,31 @@
+# Cabeçalhos HTTP de produção (formato _headers: Netlify e Cloudflare Pages).
+# Cada cabeçalho aparece em uma só regra por caminho; o teste tests/unit/deploy.test.ts confere.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# Sempre revalidar: é por estes arquivos que uma versão nova chega.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+  Content-Type: application/manifest+json; charset=utf-8
+/build-info.json
+  Cache-Control: no-cache
+
+# Nome com hash do conteúdo: pode ficar em cache para sempre.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Fontes sem hash no nome: cache de uma semana.
+/fonts/*
+  Cache-Control: public, max-age=604800
