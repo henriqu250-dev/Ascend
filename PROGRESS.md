@@ -1,12 +1,14 @@
 # ASCEND — PROGRESS
 
-Última atualização: 01/12/2026
+Última atualização: 02/12/2026
 
 ## Estado atual
 
-**Fase 0 (Fundação) concluída e aguardando sua aprovação.** O trabalho está no branch `fase-0/fundacao`; a `main` contém só o planejamento aprovado. Nada foi publicado: não houve push, merge nem deploy.
+**Fase 1 (Alimentação): planejamento pronto e aguardando sua aprovação. Nenhuma linha da Fase 1 foi implementada.** O escopo completo está em [`docs/fase-1-escopo.md`](docs/fase-1-escopo.md); o resumo, as decisões e as pendências estão abaixo.
 
-O app abre, navega pelas cinco abas, grava e lê dados no IndexedDB, exporta e importa backup com verificação SHA-256, é instalável segundo os critérios do Chrome e funciona offline depois do primeiro carregamento. Os módulos de Alimentação, Treino, Rotina e Jornada têm estrutura real e estados vazios; as funcionalidades deles começam na Fase 1.
+A Fase 0 (Fundação) está concluída no branch `fase-0/fundacao`. Você autorizou avançar, então ela é tratada como aprovada. O merge na `main` continua dependendo da sua autorização explícita. O planejamento da Fase 1 está no branch `fase-1/alimentacao`, criado a partir da Fase 0. Nada foi publicado: não houve push, merge nem deploy.
+
+O app hoje abre, navega pelas cinco abas, grava e lê dados no IndexedDB, exporta e importa backup com verificação SHA-256, é instalável segundo os critérios do Chrome e funciona offline depois do primeiro carregamento.
 
 ### Como rodar
 
@@ -16,6 +18,45 @@ npm test                   # tipos + testes unitários + build de produção + t
 npm run serve              # serve dist/ em http://127.0.0.1:4173
 node tools/screenshots.ts  # capturas em docs/capturas/fase-0
 ```
+
+## Decisões do proprietário
+
+| Data | Decisão | Efeito |
+| --- | --- | --- |
+| 01/12/2026 | Etapa 1 aprovada: arquitetura, identidade visual, Valcinza, três classes, GitHub privado + Netlify, dados só no aparelho, nenhum deploy sem autorização | Base de todas as fases |
+| 02/12/2026 | Alimentação começa do zero, sem refeições predefinidas; você cria, edita, exclui e organiza refeições e horários | Plano de refeições vazio por padrão (escopo da Fase 1, seção 4.2) |
+| 02/12/2026 | Virada do dia às 04:00: o que é registrado entre 00:00 e 03:59 pertence ao dia anterior | Regra do dia lógico para o app inteiro (escopo da Fase 1, seção 3) |
+
+## Fase 1 — Planejamento (aguardando aprovação)
+
+Documento completo: [`docs/fase-1-escopo.md`](docs/fase-1-escopo.md) (funcionalidades, telas, componentes, estrutura de dados, critérios de aceitação, testes, riscos).
+
+- **Funcionalidades:** biblioteca de alimentos (cadastro por porção de referência, busca sem acentos, arquivar), plano de refeições montado do zero (nome, horário, dias da semana, itens, duplicar, excluir), registro do dia (4 estados, marcar com um toque, ajustar o que foi comido só naquele dia, refeições extras, navegar entre dias), painel, histórico semanal com gráfico e metas opcionais. O Início passa a mostrar dados reais de alimentação.
+- **Dia lógico (04:00)** aplicado ao app inteiro por uma única função do domínio. Refeições ordenadas a partir das 04:00: a ceia das 00:30 vem depois do jantar.
+- **Pendente acompanha o plano; registro congela.** Refeições pendentes de hoje seguem o plano; ao marcar ou ajustar, o registro guarda uma cópia dos valores; dias com registro são encerrados na virada, e o histórico não muda quando o plano muda.
+- **Dados:** migração v3 com 5 stores novas (`foods`, `mealPlan`, `dayMeals`, `nutritionGoals`, `nutritionDays`). Todas entram no backup, com validadores próprios; backups da Fase 0 continuam importáveis.
+- **Android:** voltar do sistema fecha a folha aberta, teclado numérico decimal, seletores nativos de hora e data, campo focado visível com o teclado aberto, alvos de toque ≥ 40 px.
+- **Sem dependências novas e sem serviços:** só React, TypeScript e Bun, já presentes, e componentes novos no mesmo design system. A identidade visual não muda.
+- **20 critérios de aceitação**, cada um comprovado por teste automatizado ou captura (seção 8 do escopo). A suíte da Fase 0 continua rodando junto.
+- **Sequência:** 1A domínio e dia lógico → 1B banco e backup → 1C componentes e navegação → 1D alimentos → 1E plano → 1F dia → 1G painel, histórico, metas e Início → 1H verificação e relatório.
+
+### Decisões propostas para aprovação
+
+1. Atalhos de nome ao criar refeição (sugestões de digitação; nada é criado sozinho). Proposta: sim.
+2. Dias futuros só como prévia do plano, sem registro. Proposta: sim.
+3. Alimento usado no plano só pode ser arquivado, não excluído. Proposta: sim.
+4. Horário obrigatório em toda refeição do plano. Proposta: sim.
+5. Virada das 04:00 como regra fixa, sem ajuste nos Ajustes por enquanto. Proposta: sim.
+6. Medidas caseiras ficam para depois da Fase 1. Proposta: sim.
+
+## Pendências
+
+1. Aprovar o planejamento da Fase 1 e as decisões propostas acima.
+2. Autorizar o merge da Fase 0 na `main`, quando quiser.
+3. Autorizar a criação do repositório privado no GitHub e o envio dos branches.
+4. Instalar o app no seu Android (depende de um endereço publicado, então da autorização de deploy).
+5. No deploy: configurar no Netlify `sw.js` sem cache HTTP, cabeçalho CSP e `assets/` imutáveis.
+6. Ainda aberto desde a Etapa 1: lembretes só dentro do app na v1 (afeta a Fase 3, Rotina).
 
 ## Fase 0 — Relatório
 
@@ -147,14 +188,11 @@ Em `docs/capturas/fase-0/` (viewport 390×844, salvo indicação): primeira aber
 | 11 | PROGRESS.md atualizado | Atendido | Este documento |
 | 12 | Nenhum erro crítico sem documentação | Atendido | Limitações listadas acima |
 
-### Pendências
+### Pendências (na entrega da Fase 0)
 
-1. Instalar o app no seu Android e confirmar a experiência real (depende de um endereço publicado, então depende da autorização de deploy).
-2. Autorizar a criação do repositório privado no GitHub e o envio do branch.
-3. Quando houver deploy: configurar no Netlify `sw.js` sem cache HTTP, cabeçalho CSP e arquivos de `assets/` imutáveis.
-4. Decisões ainda abertas da Etapa 1: lembretes só dentro do app na v1, e metas nutricionais ou plano de refeições iniciais.
+Consolidadas na seção "Pendências" no topo. A decisão sobre o plano de refeições iniciais foi tomada em 02/12/2026: começar do zero.
 
-### Próxima fase recomendada: Fase 1 — Alimentação
+### Próxima fase recomendada na entrega da Fase 0 (substituída pelo escopo em docs/fase-1-escopo.md)
 
 Nenhuma implementação da Fase 1 foi iniciada.
 
