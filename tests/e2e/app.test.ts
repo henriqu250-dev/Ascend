@@ -256,6 +256,41 @@ describe("Banco de dados no app real", () => {
   });
 });
 
+describe("Navegadores que bloqueiam APIs", () => {
+  test("sem service worker (ex.: frame isolado, janela anônima), o app funciona e Ajustes informa", async () => {
+    const page = await newPage();
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "serviceWorker", {
+        get() {
+          throw new DOMException("bloqueado", "SecurityError");
+        },
+      });
+    });
+    await openRoute(page, server.url);
+    await saveDisplayName(page, server.url, "Sem SW");
+    const offlineRow = page.getByRole("listitem").filter({ hasText: "Uso sem internet" });
+    assert.match((await offlineRow.textContent()) ?? "", /Indisponível/);
+    await goToRoute(page, "inicio");
+    assert.match(await screenTitle(page), /, Sem SW$/);
+    await page.close();
+  });
+
+  test("com o armazenamento bloqueado, aparece a tela 'Armazenamento indisponível' com orientação", async () => {
+    const page = await newPage();
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "indexedDB", {
+        get() {
+          throw new DOMException("bloqueado", "SecurityError");
+        },
+      });
+    });
+    await page.goto(`${server.url}/#/inicio`);
+    await page.getByRole("heading", { name: "Armazenamento indisponível" }).waitFor();
+    assert.ok(await page.getByRole("button", { name: "Recarregar" }).isVisible());
+    await page.close();
+  });
+});
+
 describe("Erros", () => {
   test("nenhum erro de JavaScript ou de console em toda a suíte", async () => {
     for (const c of contexts) for (const p of c.pages()) await p.close();

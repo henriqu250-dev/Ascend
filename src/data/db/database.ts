@@ -41,9 +41,13 @@ export async function openDatabase(options: OpenOptions = {}): Promise<Database>
   assertMigrationsValid(migrations);
   const target = migrations.length;
 
-  if (typeof indexedDB === "undefined") {
-    throw new DbError("unavailable", "IndexedDB não está disponível neste navegador.");
+  let available = false;
+  try {
+    available = typeof indexedDB !== "undefined" && indexedDB !== null;
+  } catch {
+    available = false; // acesso bloqueado (ex.: frame isolado)
   }
+  if (!available) throw new DbError("unavailable", "IndexedDB não está disponível neste navegador.");
 
   let migrationError: unknown = null;
   let upgradeStarted = false;

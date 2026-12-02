@@ -1,6 +1,7 @@
 // Registro do service worker e fluxo de atualização.
 // Uma versão nova é baixada em segundo plano e fica em espera; o app avisa e só troca quando o usuário confirma.
 import { createStore } from "../ui/store.ts";
+import { serviceWorkerContainer } from "./browserApis.ts";
 
 export interface PwaState {
   supported: boolean;
@@ -22,24 +23,24 @@ function markWaiting(worker: ServiceWorker) {
 }
 
 export async function registerServiceWorker(): Promise<void> {
-  if (!("serviceWorker" in navigator)) return;
+  const container = serviceWorkerContainer();
+  if (!container) return;
   pwaStore.set((s) => ({ ...s, supported: true }));
 
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    // Na primeira instalação o SW também assume o controle; só recarrega quando o usuário pediu a atualização.
-    if (reloadRequested) window.location.reload();
-  });
-
   try {
-    const registration = await navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" });
-    if (registration.waiting && navigator.serviceWorker.controller) markWaiting(registration.waiting);
+    container.addEventListener("controllerchange", () => {
+      // Na primeira instalação o SW também assume o controle; só recarrega quando o usuário pediu a atualização.
+      if (reloadRequested) window.location.reload();
+    });
+    const registration = await container.register("./sw.js", { scope: "./", updateViaCache: "none" });
+    if (registration.waiting && container.controller) markWaiting(registration.waiting);
 
     registration.addEventListener("updatefound", () => {
       const worker = registration.installing;
       if (!worker) return;
       worker.addEventListener("statechange", () => {
         if (worker.state !== "installed") return;
-        if (navigator.serviceWorker.controller) markWaiting(worker);
+        if (container.controller) markWaiting(worker);
         else pwaStore.set((s) => ({ ...s, offlineReady: true }));
       });
     });
@@ -50,7 +51,7 @@ export async function registerServiceWorker(): Promise<void> {
     });
     setInterval(check, UPDATE_CHECK_MS);
   } catch {
-    // Sem service worker o app continua funcionando, só não abre offline.
+    // Sem service worker (bloqueado ou indisponível) o app continua funcionando, só não abre offline.
   }
 }
 

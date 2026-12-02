@@ -29,6 +29,8 @@ export function toDbError(error: unknown, fallback: DbErrorCode): DbError {
   const name = domName(error);
   const detail = error instanceof Error ? error.message : String(error);
   switch (name) {
+    case "SecurityError":
+      return new DbError("unavailable", "O navegador bloqueou o armazenamento local.", { cause: error });
     case "QuotaExceededError":
       return new DbError("quota", "Sem espaço de armazenamento no aparelho.", { cause: error });
     case "VersionError":

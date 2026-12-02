@@ -17,7 +17,11 @@ export interface StorageStatus {
 }
 
 export function browserStorage(): StorageLike | undefined {
-  return typeof navigator !== "undefined" ? navigator.storage : undefined;
+  try {
+    return typeof navigator !== "undefined" ? navigator.storage : undefined;
+  } catch {
+    return undefined; // acesso bloqueado pelo navegador
+  }
 }
 
 export async function readStorageStatus(storage: StorageLike | undefined = browserStorage()): Promise<StorageStatus> {

@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
+import { serviceWorkerContainer } from "../../app/browserApis.ts";
 import { useServices } from "../../app/services.ts";
 import { GroupedList, ListRow, Section } from "../../ui/index.ts";
 import { IconInfo, IconOffline, IconShield } from "../../ui/icons.ts";
 
 function useOfflineReady(): boolean | null {
-  const supported = typeof navigator !== "undefined" && "serviceWorker" in navigator;
-  const [ready, setReady] = useState<boolean | null>(supported ? Boolean(navigator.serviceWorker.controller) : null);
+  const container = serviceWorkerContainer();
+  const [ready, setReady] = useState<boolean | null>(container ? Boolean(container.controller) : null);
   useEffect(() => {
-    if (!supported) return;
-    const update = () => setReady(Boolean(navigator.serviceWorker.controller));
-    navigator.serviceWorker.addEventListener("controllerchange", update);
-    return () => navigator.serviceWorker.removeEventListener("controllerchange", update);
-  }, [supported]);
+    if (!container) return;
+    const update = () => setReady(Boolean(container.controller));
+    container.addEventListener("controllerchange", update);
+    return () => container.removeEventListener("controllerchange", update);
+  }, [container]);
   return ready;
 }
 

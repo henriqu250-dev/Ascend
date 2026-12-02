@@ -76,18 +76,18 @@ docs/                 capturas, evidências dos testes, prévia da identidade
 
 ### Testes executados
 
-Execução completa registrada em `docs/evidencias/fase-0-testes.txt` (`npm test`, 1 min 31 s). Suíte E2E repetida mais 2 vezes, sem falhas (`docs/evidencias/fase-0-estabilidade.txt`).
+Execução completa registrada em `docs/evidencias/fase-0-testes.txt` (`npm test`, 1 min 34 s, refeita em 02/12/2026 após a correção 9 abaixo). Suíte E2E repetida mais 2 vezes, sem falhas (`docs/evidencias/fase-0-estabilidade.txt`).
 
 | Suíte | Onde roda | Executados | Aprovados | Reprovados |
 | --- | --- | --- | --- | --- |
 | TypeScript (app, service worker, testes e ferramentas) | tsc 6.0.3 | 3 configurações | 3 | 0 |
-| Unitários: datas, ajustes, migrações, erros, armazenamento, backup, rotas, avisos | Node 22 | 44 | 44 | 0 |
+| Unitários: datas, ajustes, migrações, erros, armazenamento, backup, rotas, avisos, APIs bloqueadas | Node 22 | 46 | 46 | 0 |
 | Integração da camada de dados: schema, migração, rollback, transações, repositórios, restauração | Chrome 158 | 12 | 12 | 0 |
-| App: inicialização, cinco abas, histórico, foco, rota inexistente, persistência, migração real, erro de banco | Chrome 158 | 13 | 13 | 0 |
+| App: inicialização, cinco abas, histórico, foco, rota inexistente, persistência, migração real, erro de banco, APIs bloqueadas | Chrome 158 | 15 | 15 | 0 |
 | PWA: manifest, ícones, instalabilidade, offline, atualização | Chrome 158 | 6 | 6 | 0 |
 | Backup no app: exportar, importar, cancelar, versão antiga, 5 tipos de arquivo inválido | Chrome 158 | 6 | 6 | 0 |
 | Responsividade (360, 390, 412, 768 e 1280 px × 6 telas) e movimento reduzido | Chrome 158 | 7 | 7 | 0 |
-| **Total de testes** | | **88** | **88** | **0** |
+| **Total de testes** | | **92** | **92** | **0** |
 
 Evidências que vale destacar:
 
@@ -111,6 +111,7 @@ Em `docs/capturas/fase-0/` (viewport 390×844, salvo indicação): primeira aber
 6. `/favicon.ico` respondia 404: agora existe um ícone real.
 7. Avisos iguais se empilhavam ao salvar duas vezes seguidas. A falha apareceu uma vez na execução completa; agora uma mensagem repetida substitui a anterior.
 8. A barra de navegação translúcida deixava o texto de fundo aparecer: passou a ser opaca.
+9. (02/12/2026) Em navegadores que bloqueiam APIs (frame isolado, janela anônima do Firefox), o acesso direto a `navigator.serviceWorker` podia derrubar a tela de Ajustes e o bloqueio do IndexedDB gerava uma mensagem genérica. Agora o acesso é protegido: o app funciona sem service worker, e o armazenamento bloqueado mostra "Armazenamento indisponível" com orientação. Dois testes unitários e dois E2E cobrem esses casos.
 
 ### Limitações e riscos remanescentes
 
@@ -141,7 +142,7 @@ Em `docs/capturas/fase-0/` (viewport 390×844, salvo indicação): primeira aber
 | 6 | Backup importável corretamente | Atendido | Prévia, confirmação, restauração, versão antiga convertida |
 | 7 | PWA instalável | Atendido no Chrome; falta o aparelho | Nenhum impedimento de instalação, com controle negativo |
 | 8 | Funciona offline após o primeiro carregamento | Atendido | E2E offline com dados e aba nova |
-| 9 | Testes automatizados passando | Atendido | 88 de 88, E2E estável em 3 execuções |
+| 9 | Testes automatizados passando | Atendido | 92 de 92, E2E estável em 3 execuções |
 | 10 | Interface responsiva | Atendido | 5 tamanhos × 6 telas sem transbordo, alvos ≥ 40 px, texto ≥ 13 px |
 | 11 | PROGRESS.md atualizado | Atendido | Este documento |
 | 12 | Nenhum erro crítico sem documentação | Atendido | Limitações listadas acima |
