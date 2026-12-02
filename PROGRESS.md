@@ -4,7 +4,180 @@
 
 ## Estado atual
 
-Etapa 1 aprovada em 01/12/2026. **Fase 0 (Fundação) em andamento** no branch `fase-0/fundacao`.
+**Fase 0 (Fundação) concluída e aguardando sua aprovação.** O trabalho está no branch `fase-0/fundacao`; a `main` contém só o planejamento aprovado. Nada foi publicado: não houve push, merge nem deploy.
+
+O app abre, navega pelas cinco abas, grava e lê dados no IndexedDB, exporta e importa backup com verificação SHA-256, é instalável segundo os critérios do Chrome e funciona offline depois do primeiro carregamento. Os módulos de Alimentação, Treino, Rotina e Jornada têm estrutura real e estados vazios; as funcionalidades deles começam na Fase 1.
+
+### Como rodar
+
+```sh
+sh tools/link-deps.sh      # ambiente sem rede: liga node_modules aos pacotes locais (com rede: npm install)
+npm test                   # tipos + testes unitários + build de produção + testes E2E no Chrome
+npm run serve              # serve dist/ em http://127.0.0.1:4173
+node tools/screenshots.ts  # capturas em docs/capturas/fase-0
+```
+
+## Fase 0 — Relatório
+
+### O que foi construído
+
+| Parte | Entrega | Arquivos principais |
+| --- | --- | --- |
+| B1 Base | Build de produção com Bun (JS e CSS com hash, ID do build, `index.html`, `sw.js` com pré-cache), TypeScript estrito em 3 configurações, servidor estático de teste, fontes e ícones gerados | `tools/build.ts`, `tools/serve.ts`, `tools/icons.ts`, `tools/fonts.sh`, `tsconfig*.json`, `types/` |
+| B2 Dados | IndexedDB com schema versionado, migrações v1 e v2, histórico de migrações, identificação da instalação, transações atômicas, repositórios, estado e pedido de armazenamento persistente | `src/data/db/`, `src/data/repositories/`, `src/data/storage/` |
+| B3 Design system | Tokens da identidade, fontes locais, base acessível e componentes reutilizáveis: botões, campos, controle segmentado, cabeçalho, seções, superfícies, lista agrupada, linha de progresso, estados vazios, skeletons, toasts, folha inferior, navegação inferior (trilho lateral no desktop) e o Sigilo | `src/ui/` |
+| B4 Telas | Inicialização com telas de carregamento e falha, rotas por hash, cinco abas, Ajustes (perfil, backup, armazenamento, sobre), página inexistente | `src/app/`, `src/features/` |
+| B5 PWA | Manifest, ícones 192/512 e maskable, apple-touch-icon, favicon, service worker com cache versionado, uso offline, aviso de nova versão com botão Atualizar | `public/`, `src/sw/sw.ts`, `src/app/pwa.ts` |
+| B6 Backup | JSON com formato e versão do schema, SHA-256 sobre JSON canônico, validação completa antes de gravar, conversão de backups antigos, prévia, confirmação, cancelamento, substituição em uma única transação, estrutura reservada para AES-GCM + PBKDF2 | `src/data/backup/`, `src/features/backup/` |
+
+Dados reais desta fase: nome usado na saudação, início da semana e histórico de backups do aparelho. O Início mostra o nível 1 sem XP: a progressão só passa a ser calculada na fase do motor de progressão.
+
+### Arquitetura
+
+```text
+src/
+  main.tsx            entrada: estilos, interface, banco, service worker
+  index.html          modelo (o build injeta CSS, JS, ID do build e CSP)
+  app/                inicialização, rotas, estado global, PWA, shell e telas de falha
+  ui/                 design system (tokens, estilos, componentes, ícones, avisos, store)
+  domain/             regras puras, sem React nem IndexedDB: datas, ajustes, validação, Valcinza
+  data/
+    db/               schema, migrações, abertura do banco, erros, transações
+    repositories/     ajustes, histórico de backup
+    backup/           formato, JSON canônico, SHA-256, leitura validada, exportação, restauração
+    storage/          armazenamento persistente e espaço usado
+  features/           telas: home, nutrition, training, routine, journey, settings, backup
+  sw/                 service worker
+tests/
+  unit/               node:test (domínio, dados puros, backup, rotas, avisos)
+  e2e/                Playwright + Chrome: integração de dados, app, PWA, backup, responsividade
+tools/                build, servidor, ícones, fontes, capturas, simulador de XP
+docs/                 capturas, evidências dos testes, prévia da identidade
+```
+
+- **Separação de camadas:** `domain` não importa React nem IndexedDB e é testado direto no Node; `data` não importa React; as telas usam serviços (`src/app/services.ts`) e nunca acessam o IndexedDB diretamente.
+- **Armazenamento:** banco `ascend`, versão 2, stores `meta` (versão do schema, histórico de migrações, instalação), `settings` e `backupLog`. Toda mudança de estrutura é uma migração nova, imutável e autocontida, com a transformação equivalente para backups antigos. Falha no meio de uma migração desfaz tudo; banco de versão mais nova que o app mostra erro claro.
+- **Backup:** entram as stores de dados do usuário (`settings` nesta fase; cada fase acrescenta as suas e um validador). `meta` e `backupLog` são do aparelho e não entram. Importar substitui os dados das stores do backup em uma única transação.
+- **PWA:** cache `ascend-app-<ID do build>` com todos os arquivos publicados; navegações recebem o `index.html` do cache; versão nova fica em espera até o toque em Atualizar; caches antigos são apagados na ativação.
+- **Segurança e privacidade:** CSP restrita (só recursos do próprio app), nenhuma requisição externa (verificado em teste), sem login, sem analytics. Entradas validadas no domínio e de novo ao gravar.
+- **Tamanho:** primeiro carregamento de 291 KB com gzip, sendo 74 KB de JS, 4,7 KB de CSS e 189 KB de fontes WOFF. Depois disso, tudo vem do cache.
+
+### Decisões técnicas desta fase
+
+| Decisão | Motivo |
+| --- | --- |
+| Declarações de tipo próprias do React em `types/` | `@types/react` não existe no ambiente; as declarações cobrem só a API usada e foram testadas contra erros de propósito (atributo desconhecido, prop inválida, filho inválido). Trocar pelos tipos oficiais quando houver rede |
+| TypeScript executado direto pelo Node nos testes | Node 22 remove os tipos nativamente; sem `tsx` ou `ts-node` |
+| E2E com `node:test` + biblioteca Playwright | `@playwright/test` não está disponível |
+| Cada arquivo de teste gera seu próprio build e servidor | Isolamento total de dados entre suítes e testes sempre sobre o código atual |
+| Fontes fora do bundle (`external`) | O Bun embutia as fontes no CSS (238 KB, bloqueando a renderização); agora o CSS tem 20 KB |
+| Ajustes fora das abas (ícone no Início) | Mantém as cinco abas aprovadas e libera a navegação inferior para as áreas de uso diário |
+| Rótulo "Em construção" nos estados vazios dos módulos | Estrutura real sem simular funcionalidades que ainda não existem |
+
+### Testes executados
+
+Execução completa registrada em `docs/evidencias/fase-0-testes.txt` (`npm test`, 1 min 31 s). Suíte E2E repetida mais 2 vezes, sem falhas (`docs/evidencias/fase-0-estabilidade.txt`).
+
+| Suíte | Onde roda | Executados | Aprovados | Reprovados |
+| --- | --- | --- | --- | --- |
+| TypeScript (app, service worker, testes e ferramentas) | tsc 6.0.3 | 3 configurações | 3 | 0 |
+| Unitários: datas, ajustes, migrações, erros, armazenamento, backup, rotas, avisos | Node 22 | 44 | 44 | 0 |
+| Integração da camada de dados: schema, migração, rollback, transações, repositórios, restauração | Chrome 158 | 12 | 12 | 0 |
+| App: inicialização, cinco abas, histórico, foco, rota inexistente, persistência, migração real, erro de banco | Chrome 158 | 13 | 13 | 0 |
+| PWA: manifest, ícones, instalabilidade, offline, atualização | Chrome 158 | 6 | 6 | 0 |
+| Backup no app: exportar, importar, cancelar, versão antiga, 5 tipos de arquivo inválido | Chrome 158 | 6 | 6 | 0 |
+| Responsividade (360, 390, 412, 768 e 1280 px × 6 telas) e movimento reduzido | Chrome 158 | 7 | 7 | 0 |
+| **Total de testes** | | **88** | **88** | **0** |
+
+Evidências que vale destacar:
+
+- **Instalação:** o Chrome, consultado pelo protocolo DevTools, não aponta nenhum impedimento de instalação. O controle negativo funciona: uma página sem manifest recebe 6 impedimentos na mesma consulta.
+- **Offline:** com a rede desligada, o app recarrega, navega pelas seis telas, lê os dados salvos e carrega as fontes; uma aba nova também abre.
+- **Persistência:** os dados sobrevivem a recarregar a página e a fechar e reabrir o navegador (perfil persistente).
+- **Importação malsucedida:** em todos os casos de falha, os dados existentes permanecem intactos. Isso inclui restauração interrompida no meio, migração com erro e os 5 tipos de arquivo inválido.
+- **Atualização:** a versão antiga continua até o toque em Atualizar; depois disso a nova assume, os dados permanecem e o cache antigo é apagado.
+
+### Capturas de tela
+
+Em `docs/capturas/fase-0/` (viewport 390×844, salvo indicação): primeira abertura, as cinco abas, Ajustes, backup exportado, prévia da importação, arquivo alterado recusado, Início em 360 px e no desktop (1280 px), e o painel `painel-cinco-abas.png`.
+
+### Problemas encontrados e corrigidos
+
+1. Tipos oficiais do React ausentes: substituídos por declarações próprias, verificadas.
+2. O validador do backup tratava "sem problemas" (`null`) como "validador ausente" e recusava backups válidos. Os testes unitários detectaram e a lógica foi corrigida.
+3. Fontes embutidas no CSS (238 KB): passaram a ser arquivos separados.
+4. Anel de foco aparecendo no título depois de trocar de tela: removido. O foco continua lá para leitores de tela.
+5. Valores à direita espremiam as descrições nas listas: o valor passou para a linha do título.
+6. `/favicon.ico` respondia 404: agora existe um ícone real.
+7. Avisos iguais se empilhavam ao salvar duas vezes seguidas. A falha apareceu uma vez na execução completa; agora uma mensagem repetida substitui a anterior.
+8. A barra de navegação translúcida deixava o texto de fundo aparecer: passou a ser opaca.
+
+### Limitações e riscos remanescentes
+
+- **Android real:** a instalação foi verificada pelos critérios do Chrome, não em um aparelho. Falta você instalar no seu Android.
+- **Armazenamento persistente:** em perfil novo o Chrome responde "Não concedido". Ele costuma conceder depois que o app é instalado ou bastante usado. Ajustes mostra o estado e oferece o pedido; o backup continua sendo a proteção principal.
+- **Lembretes em segundo plano** continuam inviáveis sem servidor (risco R3 do plano).
+- **Fontes em WOFF, não WOFF2:** cerca de 30% maiores, por falta do módulo brotli no ambiente.
+- **Medição de desempenho:** sem Lighthouse no ambiente; a medição fica para a Etapa 3.
+- **Safari e iOS** não foram testados (só Chrome).
+
+### Git e publicação
+
+- Branch: `fase-0/fundacao` (8 commits da Fase 0).
+- `main`: apenas `d328305 Etapa 1: auditoria e planejamento aprovados`.
+- Sem repositório remoto: o repositório privado no GitHub ainda não foi criado e nada foi enviado.
+- Netlify: nenhum deploy.
+- O projeto completo, com o histórico git, foi entregue como arquivo zip.
+
+### Critérios de conclusão da Fase 0
+
+| # | Critério | Situação | Evidência |
+| --- | --- | --- | --- |
+| 1 | O aplicativo abre corretamente | Atendido | E2E "o app abre no Início…", sem erros de JavaScript |
+| 2 | As cinco abas funcionam | Atendido | E2E de navegação, voltar/avançar, endereço direto |
+| 3 | Estrutura organizada | Atendido | Camadas separadas; maior arquivo de código com 215 linhas |
+| 4 | IndexedDB persiste os dados | Atendido | Recarga e reabertura do navegador; integração no Chrome |
+| 5 | Backup exportável | Atendido | Arquivo conferido fora do navegador (SHA-256) |
+| 6 | Backup importável corretamente | Atendido | Prévia, confirmação, restauração, versão antiga convertida |
+| 7 | PWA instalável | Atendido no Chrome; falta o aparelho | Nenhum impedimento de instalação, com controle negativo |
+| 8 | Funciona offline após o primeiro carregamento | Atendido | E2E offline com dados e aba nova |
+| 9 | Testes automatizados passando | Atendido | 88 de 88, E2E estável em 3 execuções |
+| 10 | Interface responsiva | Atendido | 5 tamanhos × 6 telas sem transbordo, alvos ≥ 40 px, texto ≥ 13 px |
+| 11 | PROGRESS.md atualizado | Atendido | Este documento |
+| 12 | Nenhum erro crítico sem documentação | Atendido | Limitações listadas acima |
+
+### Pendências
+
+1. Instalar o app no seu Android e confirmar a experiência real (depende de um endereço publicado, então depende da autorização de deploy).
+2. Autorizar a criação do repositório privado no GitHub e o envio do branch.
+3. Quando houver deploy: configurar no Netlify `sw.js` sem cache HTTP, cabeçalho CSP e arquivos de `assets/` imutáveis.
+4. Decisões ainda abertas da Etapa 1: lembretes só dentro do app na v1, e metas nutricionais ou plano de refeições iniciais.
+
+### Próxima fase recomendada: Fase 1 — Alimentação
+
+Nenhuma implementação da Fase 1 foi iniciada.
+
+| Parte | Escopo |
+| --- | --- |
+| 1A Domínio e dados | Alimento por porção de referência (g, ml ou unidade); cálculo proporcional com regras de arredondamento; plano de refeições com as 8 categorias editáveis (nome, horário, ordem, dias da semana); refeições do dia geradas a partir do plano com cópia dos valores; estados pendente, consumida, não consumida e ignorada; totais (consumido = só consumidas; planejado = todas menos as ignoradas); metas opcionais. Migração v3 (stores `foods`, `mealPlan`, `dayMeals`, `nutritionGoals`), validadores do backup e conversão de backups v2 |
+| 1B Biblioteca de alimentos | Cadastro manual, busca, favoritos, edição, arquivamento, reaproveitamento |
+| 1C Plano de refeições | Adicionar, remover, renomear, reordenar, horários, dias da semana |
+| 1D Registro do dia | Marcar estado com um toque; marcar quais alimentos foram de fato consumidos, ajustar quantidades, trocar ou acrescentar itens só naquele dia; recálculo imediato ao marcar, desmarcar ou editar; navegar entre dias |
+| 1E Painel e histórico | Consumido e planejado (kcal), proteínas, carboidratos, gorduras, refeições concluídas, histórico diário e semanal em SVG; resumo real no Início |
+| 1F Verificação | Unitários de cálculo, estados, recálculo, independência do histórico em relação a edições de alimentos, migração v3 e backup; E2E dos fluxos, persistência, offline, backup com dados de alimentação e responsividade |
+
+Regras que valem na Fase 1:
+
+- Cores sempre neutras nos números, sem vermelho ou verde de julgamento.
+- Valores rotulados como estimativa.
+- Nenhuma meta imposta.
+- Nada de punição, compensação ou recompensa por comer menos.
+- O XP por registro só entra na fase do motor de progressão, e terá o mesmo valor para qualquer estado da refeição.
+
+Perguntas para antes da Fase 1:
+
+1. As 8 refeições padrão já devem vir criadas (removíveis) ou você prefere montar do zero?
+2. A virada do dia acontece à meia-noite, ou uma ceia depois da meia-noite deve contar no dia anterior (ex.: virada às 4h)?
 
 ## Fase 0 — Etapa A: preparação
 
@@ -42,7 +215,7 @@ Itens da Etapa 1 que existem no repositório:
 - `docs/identidade-previa.png` — prévia visual gerada pelo spike (o spike foi descartado na Fase 0).
 - `tools/xp-sim.mjs` — simulador da economia de XP e atributos usado para calibrar as fórmulas (resultado em `tools/xp-sim-resultado.txt`).
 
-## Sumário
+## Sumário do planejamento
 
 1. Auditoria do ambiente
 2. Decisões arquiteturais
@@ -415,6 +588,7 @@ Cada fase termina com resultados e evidências apresentados a você antes de com
 ## 9. Etapas concluídas
 
 - [x] Etapa 1: auditoria do ambiente, arquitetura, riscos, identidade visual, sistema RPG e plano em fases (01/12/2026)
+- [x] Fase 0: fundação (01/12/2026), aguardando aprovação; ver relatório no topo
 
 ## 10. Testes realizados
 
@@ -434,17 +608,12 @@ Cada fase termina com resultados e evidências apresentados a você antes de com
 
 **Contraste da paleta** (fórmula WCAG): todos os pares de texto ficam acima de 4,5:1. O Rubro puro (3,4:1) fica restrito a bordas e ícones.
 
-Ainda não há testes de produto: eles começam na Fase 0.
+Os testes de produto começaram na Fase 0 (ver relatório no topo). O spike foi descartado.
 
-## 11. Pendências e decisões que dependem de você
+## 11. Pendências e decisões da Etapa 1
 
-1. Aprovar o plano: arquitetura, identidade visual e sistema RPG.
-2. Hospedagem: confirmar GitHub privado + Netlify e o nome do site (sugestão: `ascend`).
-3. Universo: aprovar Valcinza, regiões e nomes, ou pedir outro tom.
-4. Classes: as três propostas atendem?
-5. Lembretes: aceita na v1 lembretes dentro do app, sem notificação em segundo plano?
-6. Opcional: quer começar com metas nutricionais ou com o plano de refeições já preenchido? Posso cadastrar a partir de uma lista sua.
+Itens 1 a 4 (plano, hospedagem, universo, classes) aprovados na autorização da Fase 0. Seguem em aberto: lembretes só dentro do app na v1 e metas ou plano de refeições iniciais (ver pendências da Fase 0).
 
 ## 12. Próxima etapa recomendada
 
-**Fase 0 — Fundação**, assim que o plano for aprovado. O spike será descartado e o projeto real será criado do zero com a estrutura da seção 3.
+Concluída: a Fase 0 foi implementada. A próxima etapa está no relatório da Fase 0, no topo deste documento.
