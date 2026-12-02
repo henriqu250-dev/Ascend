@@ -4,11 +4,42 @@
 
 ## Estado atual
 
-Etapa 1 (auditoria e planejamento) **concluída**. Aguardando sua aprovação para iniciar a Fase 0.
+Etapa 1 aprovada em 01/12/2026. **Fase 0 (Fundação) em andamento** no branch `fase-0/fundacao`.
 
-Nenhum código de produto foi escrito. Existem apenas:
+## Fase 0 — Etapa A: preparação
 
-- `spikes/stack-check/` — prova de conceito descartável que validou a stack no navegador (com evidência) e gerou a prévia visual `docs/identidade-previa.png`.
+**Estado encontrado:** diretório com o plano da Etapa 1, a prévia visual e o simulador de XP. O spike descartável foi removido, como previsto. Repositório git local criado: `main` contém só o commit do planejamento aprovado; todo o trabalho da Fase 0 fica no branch `fase-0/fundacao`.
+
+**Ferramentas reconfirmadas:** Node 22.23 (executa TypeScript nativamente por remoção de tipos), Bun 1.4.4 (empacota JS e CSS com hash), TypeScript 6.0.3, React 19.2.8, react-icons 5.7, biblioteca Playwright 1.63 com Chrome 158, sharp e fonttools.
+
+**Ajustes ao plano (com motivo):**
+
+| Achado | Decisão |
+| --- | --- |
+| Os tipos oficiais do React (`@types/react`) não existem no ambiente nem em cache | Declarações de tipo próprias e estritas para a parte da API do React usada pelo app (`types/react`). Trocar pelos tipos oficiais quando houver rede: basta remover a pasta e o mapeamento no `tsconfig.json` |
+| `@playwright/test` não está disponível, só a biblioteca `playwright` | Testes E2E escritos com `node:test` + biblioteca Playwright + Chrome do ambiente |
+| Node não tem IndexedDB | Testes de banco rodam no Chrome real: uma página de testes de integração (fora do build de produção) e os E2E do app |
+| Sem rede no terminal para criar o repositório no GitHub | Git local com branch de desenvolvimento; criação do repositório privado e push ficam para quando você autorizar |
+| Instalação em Android não pode ser testada em aparelho aqui | Verificar os critérios de instalação do Chrome pelo protocolo DevTools (mesmo motor do Chrome Android); teste no seu aparelho fica como pendência |
+| A Fase 0 ainda não tem dados de módulos | Os dados reais da Fase 0 são os ajustes (nome para a saudação, início da semana) e o histórico de backups; o schema nasce na v2, com uma migração v1→v2 que exercita o caminho de atualização antes de existirem usuários |
+
+**Sequência de implementação:**
+
+1. B1 — Base: git, `package.json`, `tsconfig`, tipos, build com Bun, servidor estático, runners de teste.
+2. B2 — Dados: IndexedDB, schema, migrações, repositórios, armazenamento persistente.
+3. B3 — Design system: tokens e componentes.
+4. B4 — Shell, roteador, cinco abas, Ajustes, estados de carregamento e erro.
+5. B5 — PWA: manifest, ícones, service worker, aviso de atualização.
+6. B6 — Backup: exportar e importar com validação e SHA-256.
+7. C — Verificação completa; D — documentação e relatório.
+
+**Riscos desta fase:** declarações de tipo próprias podem divergir do React real (mitigação: cobrir só o que é usado, build e testes no navegador como verificação final); importação de backup corromper dados (mitigação: validação completa antes de gravar e substituição em uma única transação atômica); service worker preso em versão antiga (mitigação: cache versionado por build, `sw.js` sem cache HTTP, fluxo de atualização testado).
+
+## Planejamento da Etapa 1 (aprovado)
+
+Itens da Etapa 1 que existem no repositório:
+
+- `docs/identidade-previa.png` — prévia visual gerada pelo spike (o spike foi descartado na Fase 0).
 - `tools/xp-sim.mjs` — simulador da economia de XP e atributos usado para calibrar as fórmulas (resultado em `tools/xp-sim-resultado.txt`).
 
 ## Sumário

@@ -1,0 +1,32 @@
+{
+  "name": "ascend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ASCEND: sistema pessoal de evolução (alimentação, treino, rotina e RPG).",
+  "scripts": {
+    "deps:link": "sh tools/link-deps.sh",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.node.json",
+    "test:unit": "node --test \"tests/unit/**/*.test.ts\"",
+    "build": "bun tools/build.ts",
+    "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/**/*.test.ts\"",
+    "test": "npm run typecheck && npm run test:unit && npm run build && npm run test:e2e",
+    "serve": "node tools/serve.ts dist 4173",
+    "icons": "node tools/icons.ts",
+    "fonts": "sh tools/fonts.sh"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-icons": "5.7.0"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "sharp": "0.35.4",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=22.18",
+    "bun": ">=1.2"
+  }
+}

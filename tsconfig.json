@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": [],
+    "paths": {
+      "react": ["./types/react/index.d.ts"],
+      "react/jsx-runtime": ["./types/react/jsx-runtime.d.ts"],
+      "react-dom/client": ["./types/react-dom/client.d.ts"]
+    }
+  },
+  "include": ["src", "types"],
+  "exclude": ["src/sw"]
+}
