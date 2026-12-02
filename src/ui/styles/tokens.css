@@ -1,0 +1,86 @@
+/* Tokens da identidade "O Lume na Cinza". Componentes usam apenas os nomes semânticos. */
+:root {
+  /* Paleta aprovada */
+  --breu: #06070a;
+  --grafite: #14161b;
+  --grafite-2: #1c1f26;
+  --grafite-3: #242832;
+  --linha: #2a2e37;
+  --linha-forte: #3a3f4a;
+  --aco: #8e95a3;
+  --osso: #e9e5db;
+  --lume: #4a86ff;
+  --lume-claro: #7aa5ff;
+  --lume-veu: rgba(74, 134, 255, 0.14);
+  --ouro: #b8975a;
+  --ouro-claro: #dcc08a;
+  --rubro: #b4475a;
+  --rubro-claro: #e07a8a;
+
+  /* Papéis semânticos */
+  --bg: var(--breu);
+  --surface: var(--grafite);
+  --surface-raised: var(--grafite-2);
+  --surface-pressed: var(--grafite-3);
+  --border: var(--linha);
+  --border-strong: var(--linha-forte);
+  --text: var(--osso);
+  --text-muted: var(--aco);
+  --accent: var(--lume);
+  --accent-text: var(--breu);
+  --focus: var(--lume-claro);
+  --danger: var(--rubro);
+  --danger-text: var(--rubro-claro);
+  --reward: var(--ouro);
+  --reward-text: var(--ouro-claro);
+
+  /* Tipografia: Cardo (narrativa e títulos), Fira Sans (interface e números) */
+  --font-display: "Cardo", "Iowan Old Style", Georgia, serif;
+  --font-ui: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.8125rem;  /* 13 — só rótulos da navegação */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-md: 1rem;       /* 16 — corpo */
+  --text-lg: 1.125rem;   /* 18 */
+  --text-xl: 1.3125rem;  /* 21 */
+  --text-2xl: 1.5rem;    /* 24 */
+  --text-3xl: 1.875rem;  /* 30 */
+  --text-4xl: 2.125rem;  /* 34 */
+  --text-hero: 4rem;     /* 64 — numeral do nível */
+
+  /* Espaçamento (base 4) e forma */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --radius-control: 6px;
+  --radius-surface: 10px;
+  --radius-sheet: 16px;
+  --touch: 48px;
+
+  /* Layout */
+  --content-max: 560px;
+  --gutter: 20px;
+  --tabbar-h: 64px;
+  --rail-w: 232px;
+
+  /* Movimento: discreto e funcional */
+  --dur-fast: 150ms;
+  --dur: 200ms;
+  --dur-slow: 320ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --z-nav: 10;
+  --z-toast: 60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}
