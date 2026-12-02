@@ -188,7 +188,7 @@ describe("Ajustes e persistência", () => {
     assert.ok(await page.getByText("Escolha como quer ser chamado").isVisible());
     await saveDisplayName(page, server.url, "Ana");
     await goToRoute(page, "inicio");
-    assert.ok(await page.getByText("Exporte seu primeiro backup").isVisible());
+    assert.ok(await page.getByText("Crie sua primeira refeição").isVisible());
     await page.close();
   });
 });

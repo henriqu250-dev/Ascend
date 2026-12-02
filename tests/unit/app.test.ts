@@ -28,11 +28,12 @@ test("título da janela por rota", () => {
   assert.equal(documentTitle("alimentacao"), "Alimentação — ASCEND");
 });
 
-test("próximo passo: primeiro o nome, depois o primeiro backup, depois nada", () => {
-  assert.equal(nextStep({ displayName: "", hasExported: false })?.id, "name");
-  assert.equal(nextStep({ displayName: "  ", hasExported: true })?.id, "name");
-  assert.equal(nextStep({ displayName: "Ana", hasExported: false })?.id, "backup");
-  assert.equal(nextStep({ displayName: "Ana", hasExported: true }), null);
+test("próximo passo: nome, primeira refeição, primeiro backup, depois nada", () => {
+  assert.equal(nextStep({ displayName: "", hasPlan: false, hasExported: false })?.id, "name");
+  assert.equal(nextStep({ displayName: "  ", hasPlan: true, hasExported: true })?.id, "name");
+  assert.equal(nextStep({ displayName: "Ana", hasPlan: false, hasExported: true })?.id, "meal");
+  assert.equal(nextStep({ displayName: "Ana", hasPlan: true, hasExported: false })?.id, "backup");
+  assert.equal(nextStep({ displayName: "Ana", hasPlan: true, hasExported: true }), null);
 });
 
 test("Valcinza: região por nível e as três classes aprovadas", () => {

@@ -5,6 +5,7 @@ import { NutritionScreen } from "../features/nutrition/NutritionScreen.tsx";
 import { RoutineScreen } from "../features/routine/RoutineScreen.tsx";
 import { SettingsScreen } from "../features/settings/SettingsScreen.tsx";
 import { TrainingScreen } from "../features/training/TrainingScreen.tsx";
+import { useDayRollover } from "../features/nutrition/state.ts";
 import { TabBar, type TabItem } from "../ui/index.ts";
 import { IconHome, IconJourney, IconNutrition, IconRoutine, IconTraining } from "../ui/icons.ts";
 import { useRoute } from "./hooks.ts";
@@ -41,6 +42,7 @@ function Screen({ route }: { route: RouteId }) {
 
 export function AppShell() {
   const route = useRoute();
+  useDayRollover();
   const firstRender = useRef(true);
 
   useEffect(() => {

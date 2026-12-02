@@ -1,0 +1,170 @@
+import { useEffect, useState } from "react";
+import { useServices } from "../../../app/services.ts";
+import { settingsStore } from "../../../app/state.ts";
+import { sumNutrients } from "../../../domain/nutrition/calc.ts";
+import { formatKcal, formatMacros } from "../../../domain/nutrition/numbers.ts";
+import {
+  ALL_WEEKDAYS,
+  createPlanMeal,
+  duplicatePlanMeal,
+  MEAL_NAME_MAX,
+  MEAL_NAME_SUGGESTIONS,
+  updatePlanMeal,
+  validateMealForm,
+} from "../../../domain/nutrition/plan.ts";
+import type { PlanMeal } from "../../../domain/nutrition/types.ts";
+import type { FieldErrors } from "../../../domain/shared/validation.ts";
+import { weekdayOrder, weekdayShortLabel } from "../../../domain/time/dates.ts";
+import { BottomSheet, Button, Chip, ConfirmSheet, showToast, TextField, TimeField, useStore, WeekdayPicker } from "../../../ui/index.ts";
+import { IconDelete, IconDuplicate } from "../../../ui/icons.ts";
+import { ItemsEditor } from "../shared/ItemsEditor.tsx";
+import { editableFromPlanItem, editableNutrients, type EditableItem } from "../shared/items.ts";
+import { deletePlanMeal, foodsMap, newId, savePlanMeal, useNutrition } from "../state.ts";
+
+interface MealEditorSheetProps {
+  open: boolean;
+  /** null = nova refeição. */
+  meal: PlanMeal | null;
+  onClose: () => void;
+}
+
+export function MealEditorSheet({ open, meal, onClose }: MealEditorSheetProps) {
+  const services = useServices();
+  const { foods, plan } = useNutrition();
+  const settings = useStore(settingsStore);
+  const [name, setName] = useState("");
+  const [time, setTime] = useState("");
+  const [weekdays, setWeekdays] = useState<number[]>([...ALL_WEEKDAYS]);
+  const [items, setItems] = useState<EditableItem[]>([]);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const map = foodsMap(foods);
+    setName(meal?.name ?? "");
+    setTime(meal?.time ?? "");
+    setWeekdays(meal ? [...meal.weekdays] : [...ALL_WEEKDAYS]);
+    setItems(meal ? meal.items.map((i) => editableFromPlanItem(i, map)).filter((i): i is EditableItem => i !== null) : []);
+    setErrors({});
+  }, [open, meal?.id]);
+
+  const itemErrors = Object.fromEntries(Object.entries(errors).filter(([k]) => k.startsWith("item-")).map(([k, v]) => [k.slice(5), v]));
+  const total = sumNutrients(items.map(editableNutrients));
+  const usedNames = new Set(plan.map((m) => m.name));
+  const suggestions = MEAL_NAME_SUGGESTIONS.filter((s) => !usedNames.has(s) || s === meal?.name);
+
+  async function onSave() {
+    const result = validateMealForm({ name, time, weekdays, items: items.map((i) => ({ id: i.id, foodId: i.foodId, amount: i.amountText })) }, foodsMap(foods));
+    if (!result.ok) return setErrors(result.errors);
+    setSaving(true);
+    try {
+      const saved = meal ? updatePlanMeal(meal, result.value, new Date()) : createPlanMeal(result.value, newId(), new Date());
+      await savePlanMeal(services, saved);
+      showToast({ tone: "success", message: meal ? "Refeição atualizada." : "Refeição criada." });
+      onClose();
+    } catch {
+      showToast({ tone: "error", message: "Não foi possível salvar a refeição. Tente de novo." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onDuplicate() {
+    if (!meal) return;
+    try {
+      await savePlanMeal(services, duplicatePlanMeal(meal, newId(), newId, new Date()));
+      showToast({ tone: "success", message: "Refeição duplicada." });
+      onClose();
+    } catch {
+      showToast({ tone: "error", message: "Não foi possível duplicar a refeição." });
+    }
+  }
+
+  async function onDelete() {
+    if (!meal || deleting) return;
+    setDeleting(true);
+    try {
+      await deletePlanMeal(services, meal.id);
+      showToast({ tone: "success", message: "Refeição excluída do plano." });
+      setConfirmDelete(false);
+      onClose();
+    } catch {
+      setConfirmDelete(false);
+      showToast({ tone: "error", message: "Não foi possível excluir a refeição." });
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <>
+      <BottomSheet
+        open={open && !confirmDelete}
+        onClose={onClose}
+        dismissible={!saving}
+        title={meal ? "Editar refeição" : "Nova refeição"}
+        actions={
+          <>
+            <Button variant="primary" loading={saving} onClick={onSave}>
+              {meal ? "Salvar refeição" : "Criar refeição"}
+            </Button>
+            <Button onClick={onClose} disabled={saving}>
+              Cancelar
+            </Button>
+          </>
+        }
+      >
+        <div className="meal-form">
+          <TextField label="Nome" value={name} onChange={(v) => { setName(v); setErrors((e) => ({ ...e, name: "" })); }} maxLength={MEAL_NAME_MAX} error={errors.name || undefined} />
+          {suggestions.length > 0 && name.trim() === "" ? (
+            <div className="chips" aria-label="Sugestões de nome">
+              {suggestions.map((s) => (
+                <Chip key={s} onClick={() => setName(s)}>
+                  {s}
+                </Chip>
+              ))}
+            </div>
+          ) : null}
+          <TimeField label="Horário" value={time} onChange={(v) => { setTime(v); setErrors((e) => ({ ...e, time: "" })); }} error={errors.time || undefined} hint="Depois da meia-noite (até 03:59) conta no mesmo dia." />
+          <WeekdayPicker
+            legend="Dias da semana"
+            value={weekdays}
+            order={weekdayOrder(settings?.weekStartsOn ?? 1)}
+            labels={weekdayShortLabel}
+            onChange={(v) => { setWeekdays(v); setErrors((e) => ({ ...e, weekdays: "" })); }}
+            error={errors.weekdays || undefined}
+          />
+          <div className="meal-form__items">
+            <h3 className="meal-form__subtitle">Alimentos</h3>
+            <ItemsEditor items={items} onChange={setItems} errors={itemErrors} />
+            <p className="meal-form__total num">
+              Total ≈ {formatKcal(total.kcal)} kcal, {formatMacros(total)}
+            </p>
+          </div>
+          {meal ? (
+            <div className="meal-form__manage">
+              <Button variant="quiet" icon={<IconDuplicate />} onClick={onDuplicate}>
+                Duplicar refeição
+              </Button>
+              <Button variant="quiet" icon={<IconDelete />} onClick={() => setConfirmDelete(true)}>
+                Excluir do plano
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </BottomSheet>
+      <ConfirmSheet
+        open={open && confirmDelete}
+        title={`Excluir "${meal?.name ?? ""}" do plano?`}
+        description="Ela deixa de aparecer nos próximos dias. O que já foi registrado continua no histórico."
+        confirmLabel="Excluir refeição"
+        busy={deleting}
+        onConfirm={() => void onDelete()}
+        onCancel={() => setConfirmDelete(false)}
+      />
+    </>
+  );
+}

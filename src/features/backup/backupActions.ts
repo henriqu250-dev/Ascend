@@ -7,6 +7,7 @@ import { MAX_BACKUP_BYTES, type ReadBackupResult, type ValidatedBackup } from ".
 import { restoreBackup } from "../../data/backup/restoreBackup.ts";
 import type { BackupLogEntry } from "../../data/repositories/backupLogRepository.ts";
 import { dayKey, deviceTimeZone, formatTime } from "../../domain/time/dates.ts";
+import { ensureDaysClosed, loadNutrition, todayKey } from "../nutrition/state.ts";
 
 function downloadText(text: string, fileName: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -55,6 +56,8 @@ export function currentCounts(services: AppServices): Promise<Record<string, num
 export async function applyImport(services: AppServices, backup: ValidatedBackup, fileName: string): Promise<void> {
   await restoreBackup(services.db, backup);
   settingsStore.set(await services.settings.load());
+  await loadNutrition(services.nutrition);
+  await ensureDaysClosed(services.nutrition, todayKey());
   await services.backupLog.add({
     id: crypto.randomUUID(),
     kind: "import",
@@ -68,6 +71,11 @@ export async function applyImport(services: AppServices, backup: ValidatedBackup
 
 const STORE_LABELS: Record<string, { name: string; one: string; many: string }> = {
   settings: { name: "Ajustes", one: "registro", many: "registros" },
+  foods: { name: "Alimentos", one: "alimento", many: "alimentos" },
+  mealPlan: { name: "Plano de refeições", one: "refeição", many: "refeições" },
+  dayMeals: { name: "Registros de refeições", one: "registro", many: "registros" },
+  nutritionGoals: { name: "Metas", one: "registro", many: "registros" },
+  nutritionDays: { name: "Dias encerrados", one: "dia", many: "dias" },
 };
 
 export function storeLabel(store: string): { name: string; one: string; many: string } {

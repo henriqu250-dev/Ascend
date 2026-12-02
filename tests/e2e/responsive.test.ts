@@ -5,6 +5,7 @@ import type { Browser } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, trackErrors } from "./support/browser.ts";
 import { buildApp, goToRoute, openRoute } from "./support/app.ts";
+import { auditLayout } from "./support/layout.ts";
 
 let browser: Browser;
 let server: StaticServer;
@@ -29,13 +30,6 @@ after(async () => {
   await server?.close();
 });
 
-interface Audit {
-  overflowX: number;
-  nav: { x: number; y: number; width: number; height: number; bottom: number };
-  minFont: { size: number; text: string };
-  smallTargets: string[];
-  bottomPadding: number;
-}
 
 for (const vp of VIEWPORTS) {
   describe(`${vp.name} (${vp.width}×${vp.height})`, () => {
@@ -54,30 +48,7 @@ for (const vp of VIEWPORTS) {
       await openRoute(page, server.url);
       for (const route of ROUTES) {
         await goToRoute(page, route);
-        const a = (await page.evaluate(() => {
-          const nav = document.querySelector(".tabbar")!.getBoundingClientRect();
-          let minFont = { size: 99, text: "" };
-          for (const el of Array.from(document.querySelectorAll<HTMLElement>("main *, nav *"))) {
-            const own = Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim() !== "");
-            if (!own || el.closest("svg") || el.getClientRects().length === 0 || el.closest(".visually-hidden")) continue;
-            const size = parseFloat(getComputedStyle(el).fontSize);
-            if (size < minFont.size) minFont = { size, text: el.textContent!.trim().slice(0, 40) };
-          }
-          const smallTargets: string[] = [];
-          for (const el of Array.from(document.querySelectorAll<HTMLElement>("main button, main a, main input, nav a, main label.segmented__option"))) {
-            // Rádios do controle segmentado são ocultos de propósito: o alvo de toque é o rótulo (medido à parte).
-            if (el.closest("p") || el.classList.contains("visually-hidden") || el.classList.contains("segmented__input") || el.getClientRects().length === 0) continue;
-            const r = el.getBoundingClientRect();
-            if (r.height < 40) smallTargets.push(`${el.tagName.toLowerCase()} "${(el.textContent ?? el.getAttribute("aria-label") ?? "").trim().slice(0, 30)}" ${Math.round(r.height)}px`);
-          }
-          return {
-            overflowX: document.documentElement.scrollWidth - window.innerWidth,
-            nav: { x: nav.x, y: nav.y, width: nav.width, height: nav.height, bottom: nav.bottom },
-            minFont,
-            smallTargets,
-            bottomPadding: parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom),
-          };
-        })) as Audit;
+        const a = await auditLayout(page);
 
         assert.ok(a.overflowX <= 0, `${route}: transborda ${a.overflowX}px na horizontal`);
         if (vp.width >= 960) {

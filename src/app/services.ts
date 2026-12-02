@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Database } from "../data/db/database.ts";
 import type { BackupLogRepository } from "../data/repositories/backupLogRepository.ts";
+import type { NutritionRepository } from "../data/repositories/nutritionRepository.ts";
 import type { SettingsRepository } from "../data/repositories/settingsRepository.ts";
 
 /** Dependências do app disponíveis depois da inicialização. As telas não acessam o IndexedDB diretamente. */
@@ -8,6 +9,7 @@ export interface AppServices {
   db: Database;
   settings: SettingsRepository;
   backupLog: BackupLogRepository;
+  nutrition: NutritionRepository;
   appVersion: string;
   buildId: string;
 }

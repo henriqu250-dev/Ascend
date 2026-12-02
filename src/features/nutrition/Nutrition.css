@@ -1,0 +1,313 @@
+.nutrition {
+  gap: var(--space-6);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.toolbar > .field {
+  flex: 1 1 200px;
+}
+.toolbar--end {
+  justify-content: flex-end;
+}
+.section-note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.inline-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--text-muted);
+}
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  cursor: pointer;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: calc(var(--space-2) * -1);
+}
+
+/* Resumo do dia */
+.nutri-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+}
+.nutri-summary__kcal {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  line-height: 1.1;
+}
+.nutri-summary__ref,
+.nutri-summary__note,
+.nutri-summary__meals,
+.nutri-summary__of {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.nutri-summary .progress-line {
+  height: 3px;
+  margin-top: 0;
+}
+.nutri-summary__macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.nutri-summary__macros dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.nutri-summary__macros dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-weight: 500;
+}
+
+/* Refeições do dia */
+.meal-list {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  overflow: hidden;
+}
+.meal-row {
+  display: flex;
+  align-items: stretch;
+}
+.meal-row + .meal-row {
+  border-top: 1px solid var(--border);
+}
+.meal-row__main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.meal-row__main:hover {
+  background: var(--surface-raised);
+}
+.meal-row__main:focus-visible,
+.meal-row__toggle:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
+.meal-row__time {
+  flex: none;
+  width: 3.2em;
+  padding-top: 1px;
+  color: var(--text-muted);
+}
+.meal-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.meal-row__name {
+  font-weight: 500;
+}
+.meal-row__detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.meal-row__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.meal-row--consumida .meal-row__status {
+  color: var(--text);
+}
+.meal-row--ignorada .meal-row__name {
+  color: var(--text-muted);
+}
+.meal-row__toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 26px;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+.meal-row__toggle:hover {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+.meal-row__toggle.is-on {
+  color: var(--lume);
+}
+
+/* Itens de uma refeição */
+.items {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.items__list {
+  width: 100%;
+}
+.items__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.items__row + .items__row {
+  border-top: 1px solid var(--border);
+}
+.items__row > .check {
+  margin-top: 13px;
+}
+.items__row.is-skipped .items__name {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.items__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 4px;
+}
+.items__name {
+  overflow-wrap: anywhere;
+}
+.items__kcal {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.items__amount {
+  flex: none;
+  width: 108px;
+}
+.items__empty {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Formulários */
+.meal-form,
+.food-form,
+.meal-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.meal-form__subtitle {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.meal-form__total,
+.food-form__note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.meal-form__manage,
+.food-form__manage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.food-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.food-form__warning {
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.meal-sheet__totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.meal-sheet__totals dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.meal-sheet__totals dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+/* Seletor de alimento */
+.picker,
+.picker__amount {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.picker__empty,
+.picker__preview {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Histórico */
+.week-nav {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+}
+.week-nav__label {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  text-align: center;
+}
+.week-nav .day-nav__step:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.history__days {
+  color: var(--text-muted);
+}

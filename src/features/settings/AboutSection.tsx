@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { serviceWorkerContainer } from "../../app/browserApis.ts";
 import { useServices } from "../../app/services.ts";
 import { GroupedList, ListRow, Section } from "../../ui/index.ts";
-import { IconInfo, IconOffline, IconShield } from "../../ui/icons.ts";
+import { IconClock, IconInfo, IconOffline, IconShield } from "../../ui/icons.ts";
+import { DAY_ROLLOVER_HOUR } from "../../domain/time/dates.ts";
 
 function useOfflineReady(): boolean | null {
   const container = serviceWorkerContainer();
@@ -28,6 +29,12 @@ export function AboutSection() {
           title="Uso sem internet"
           detail={offline ? "O app está guardado neste aparelho." : "Disponível depois que o app terminar de carregar."}
           trailing={offline === null ? "Indisponível" : offline ? "Pronto" : "Preparando"}
+        />
+        <ListRow
+          icon={<IconClock />}
+          title="Virada do dia"
+          detail={`Registros entre 00:00 e 0${DAY_ROLLOVER_HOUR - 1}:59 contam no dia anterior.`}
+          trailing={`0${DAY_ROLLOVER_HOUR}:00`}
         />
         <ListRow icon={<IconShield />} title="Seus dados" detail="Ficam só neste aparelho. Nada é enviado para servidores." />
       </GroupedList>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button } from "./Button.tsx";
+import { sheetHistory } from "./sheetHistory.ts";
 import "./BottomSheet.css";
 
 interface BottomSheetProps {
@@ -35,28 +36,10 @@ export function BottomSheet({ open, onClose, title, description, children, actio
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  // Voltar do sistema: uma entrada no histórico enquanto a folha está aberta.
+  // Voltar do sistema (Android): fecha a folha do topo em vez de sair da tela.
   useEffect(() => {
     if (!open) return;
-    const token = `sheet-${Math.random().toString(36).slice(2)}`;
-    let poppedByBack = false;
-    window.history.pushState({ ...(window.history.state as object | null), ascendSheet: token }, "");
-    const onPop = () => {
-      const state = window.history.state as { ascendSheet?: string } | null;
-      if (state?.ascendSheet === token) return;
-      if (!dismissibleRef.current) {
-        window.history.pushState({ ...(state ?? {}), ascendSheet: token }, "");
-        return;
-      }
-      poppedByBack = true;
-      onCloseRef.current();
-    };
-    window.addEventListener("popstate", onPop);
-    return () => {
-      window.removeEventListener("popstate", onPop);
-      const state = window.history.state as { ascendSheet?: string } | null;
-      if (!poppedByBack && state?.ascendSheet === token) window.history.back();
-    };
+    return sheetHistory().open({ close: () => onCloseRef.current(), dismissible: () => dismissibleRef.current });
   }, [open]);
 
   return (
@@ -64,8 +47,10 @@ export function BottomSheet({ open, onClose, title, description, children, actio
       ref={ref}
       className="sheet"
       aria-labelledby={titleId}
-      aria-describedby={description ? descriptionId : undefined}
+      aria-describedby={open && description ? descriptionId : undefined}
       onCancel={(event) => {
+        // O React propaga cancel/close de folhas aninhadas para as de fora: só reage ao próprio diálogo.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         if (dismissible) onClose();
       }}
@@ -73,8 +58,8 @@ export function BottomSheet({ open, onClose, title, description, children, actio
         // O clique no fundo atinge o próprio <dialog>; o conteúdo fica dentro do painel.
         if (event.target === event.currentTarget && dismissible) onClose();
       }}
-      onClose={() => {
-        if (open) onClose();
+      onClose={(event) => {
+        if (event.target === event.currentTarget && open) onClose();
       }}
       onFocus={(event) => {
         // Com o teclado aberto, mantém o campo focado visível.
@@ -87,14 +72,15 @@ export function BottomSheet({ open, onClose, title, description, children, actio
         <h2 id={titleId} className="sheet__title">
           {title}
         </h2>
-        {description ? (
+        {open && description ? (
           <div id={descriptionId} className="sheet__description">
             {description}
           </div>
         ) : null}
-        {children}
+        {/* Conteúdo só existe com a folha aberta: formulários começam limpos e folhas aninhadas não pesam no DOM. */}
+        {open ? children : null}
       </div>
-      {actions ? <div className="sheet__actions">{actions}</div> : null}
+      {open && actions ? <div className="sheet__actions">{actions}</div> : null}
     </dialog>
   );
 }
