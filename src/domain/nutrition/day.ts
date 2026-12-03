@@ -5,21 +5,30 @@
 // - Marcada ou ajustada: vira registro com cópia dos valores; mudanças no plano não a alteram.
 // - Dia encerrado: as pendentes restantes foram copiadas; o dia não acompanha mais o plano.
 // - Consumido = itens comidos das refeições Consumidas. Planejado = refeições não Ignoradas.
+// - A dieta do dia é a escolhida para ele ou, sem escolha, a dieta ativa.
 import { isIsoDateTime, isPlainObject } from "../shared/validation.ts";
 import { isDayKey, isTimeOfDay, timeSortKey, type DayKey, type TimeOfDay } from "../time/dates.ts";
-import { eatenTotal, itemsTotal, sumNutrients, ZERO } from "./calc.ts";
-import { isItemSnapshot, snapshotOf } from "./food.ts";
+import { EMPTY_TOTALS, eatenTotal, itemsTotal, sumTotals, type Totals } from "./calc.ts";
+import { snapshotOf, type FoodEntry } from "./entries.ts";
+import { isItemSnapshot } from "./food.ts";
 import { MEAL_NAME_MAX, mealsForDay, sortByTime } from "./plan.ts";
-import { MEAL_STATUSES, type DayItem, type DayMeal, type Food, type ItemSnapshot, type MealStatus, type NutritionDay, type Nutrients, type PlanMeal } from "./types.ts";
+import { MEAL_STATUSES, type DayItem, type DayMeal, type ItemPortion, type ItemSnapshot, type MealStatus, type NutritionDay, type PlanMeal } from "./types.ts";
 
 export interface DayContext {
   dayKey: DayKey;
   todayKey: DayKey;
   plan: readonly PlanMeal[];
+  /** Dieta que vale neste dia (escolhida para o dia ou a ativa). */
+  dietId: string | null;
   /** Registros deste dia. */
   records: readonly DayMeal[];
-  foodsById: ReadonlyMap<string, Food>;
+  entries: ReadonlyMap<string, FoodEntry>;
   closed: boolean;
+}
+
+/** Dieta que vale num dia: a escolhida para ele ou a ativa. */
+export function dietForDay(day: NutritionDay | undefined, activeDietId: string | null): string | null {
+  return day?.dietId ?? activeDietId;
 }
 
 export interface MealView {
@@ -33,14 +42,14 @@ export interface MealView {
   planned: ItemSnapshot[];
   items: DayItem[];
   customized: boolean;
-  plannedTotals: Nutrients;
-  consumedTotals: Nutrients;
+  plannedTotals: Totals;
+  consumedTotals: Totals;
   createdAt: string;
 }
 
 export interface DayTotals {
-  planned: Nutrients;
-  consumed: Nutrients;
+  planned: Totals;
+  consumed: Totals;
   /** Refeições Consumidas. */
   consumedMeals: number;
   /** Refeições que não estão Ignoradas. */
@@ -62,21 +71,25 @@ export interface DayView {
   totals: DayTotals;
 }
 
+function copyPortion(p: ItemPortion | null): ItemPortion | null {
+  return p ? { label: p.label, amount: p.amount, count: p.count } : null;
+}
+
 function copySnapshot(s: ItemSnapshot): ItemSnapshot {
-  return { foodId: s.foodId, name: s.name, unit: s.unit, referenceAmount: s.referenceAmount, per: { ...s.per }, amount: s.amount };
+  return { foodId: s.foodId, name: s.name, unit: s.unit, referenceAmount: s.referenceAmount, per: { ...s.per }, amount: s.amount, portion: copyPortion(s.portion) };
 }
 
 function copyItem(i: DayItem): DayItem {
   return { ...copySnapshot(i), id: i.id, eaten: i.eaten };
 }
 
-function viewFromPlan(meal: PlanMeal, foodsById: ReadonlyMap<string, Food>): MealView {
+function viewFromPlan(meal: PlanMeal, entries: ReadonlyMap<string, FoodEntry>): MealView {
   const planned: ItemSnapshot[] = [];
   const items: DayItem[] = [];
   for (const item of meal.items) {
-    const food = foodsById.get(item.foodId);
-    if (!food) continue;
-    const snap = snapshotOf(food, item.amount);
+    const entry = entries.get(item.foodId);
+    if (!entry) continue;
+    const snap = snapshotOf(entry, item.amount, item.portion);
     planned.push(snap);
     items.push({ ...copySnapshot(snap), id: item.id, eaten: true });
   }
@@ -92,7 +105,7 @@ function viewFromPlan(meal: PlanMeal, foodsById: ReadonlyMap<string, Food>): Mea
     items,
     customized: false,
     plannedTotals: itemsTotal(planned),
-    consumedTotals: { ...ZERO },
+    consumedTotals: EMPTY_TOTALS,
     createdAt: meal.createdAt,
   };
 }
@@ -110,7 +123,7 @@ function viewFromRecord(r: DayMeal): MealView {
     items: r.items,
     customized: r.customized,
     plannedTotals: itemsTotal(r.planned),
-    consumedTotals: r.status === "consumida" ? eatenTotal(r.items) : { ...ZERO },
+    consumedTotals: r.status === "consumida" ? eatenTotal(r.items) : EMPTY_TOTALS,
     createdAt: r.createdAt,
   };
 }
@@ -118,8 +131,8 @@ function viewFromRecord(r: DayMeal): MealView {
 export function dayTotals(meals: readonly MealView[]): DayTotals {
   const active = meals.filter((m) => m.status !== "ignorada");
   return {
-    planned: sumNutrients(active.map((m) => m.plannedTotals)),
-    consumed: sumNutrients(meals.map((m) => m.consumedTotals)),
+    planned: sumTotals(active.map((m) => m.plannedTotals)),
+    consumed: sumTotals(meals.map((m) => m.consumedTotals)),
     consumedMeals: meals.filter((m) => m.status === "consumida").length,
     activeMeals: active.length,
     registeredMeals: meals.filter((m) => m.status !== "pendente").length,
@@ -132,7 +145,7 @@ export function buildDayView(ctx: DayContext): DayView {
   const withRecord = new Set(records.map((r) => r.planMealId).filter((id): id is string => id !== null));
   const meals = records.map(viewFromRecord);
   if (!ctx.closed) {
-    for (const meal of mealsForDay(ctx.plan, ctx.dayKey)) if (!withRecord.has(meal.id)) meals.push(viewFromPlan(meal, ctx.foodsById));
+    for (const meal of mealsForDay(ctx.plan, ctx.dietId, ctx.dayKey)) if (!withRecord.has(meal.id)) meals.push(viewFromPlan(meal, ctx.entries));
   }
   const sorted = sortByTime(meals);
   return {
@@ -250,7 +263,7 @@ export function deleteExtraMeal(view: MealView): DayChange {
 }
 
 /** Encerra um dia: refeições ainda virtuais viram registros pendentes, congelando o planejado. */
-export function closeDay(ctx: DayContext, now: Date, newId: () => string): { put: DayMeal[]; day: NutritionDay } {
+export function closeDay(ctx: DayContext, now: Date, newId: () => string, existing?: NutritionDay): { put: DayMeal[]; day: NutritionDay } {
   const at = now.toISOString();
   const view = buildDayView({ ...ctx, closed: false });
   const put = view.meals
@@ -269,7 +282,7 @@ export function closeDay(ctx: DayContext, now: Date, newId: () => string): { put
       createdAt: at,
       updatedAt: at,
     }));
-  return { put, day: { dayKey: ctx.dayKey, closedAt: at } };
+  return { put, day: { dayKey: ctx.dayKey, closedAt: at, dietId: existing?.dietId ?? null } };
 }
 
 /** Próxima refeição pendente a partir do horário informado (no dia lógico). */
@@ -278,8 +291,36 @@ export function nextPendingMeal(view: DayView, nowTime: TimeOfDay): MealView | n
   return view.meals.find((m) => m.status === "pendente" && timeSortKey(m.time) >= now) ?? null;
 }
 
-export function newDayItem(food: Food, amount: number, id: string): DayItem {
-  return { ...snapshotOf(food, amount), id, eaten: true };
+export function newDayItem(entry: FoodEntry, amount: number, portion: ItemPortion | null, id: string): DayItem {
+  return { ...snapshotOf(entry, amount, portion), id, eaten: true };
+}
+
+export interface MealShare {
+  key: string;
+  name: string;
+  time: TimeOfDay;
+  kcal: number;
+  /** Fração do total (0 a 1). */
+  share: number;
+}
+
+/**
+ * Distribuição das calorias por refeição. Usa o consumido; se nada foi consumido ainda,
+ * mostra a distribuição planejada (basis = "planejado").
+ */
+export function mealDistribution(view: DayView): { basis: "consumido" | "planejado"; total: number; meals: MealShare[] } {
+  const consumedTotal = view.totals.consumed.kcal;
+  const basis = consumedTotal > 0 ? "consumido" : "planejado";
+  const source = view.meals
+    .filter((m) => (basis === "consumido" ? m.status === "consumida" : m.status !== "ignorada"))
+    .map((m) => ({ m, kcal: basis === "consumido" ? m.consumedTotals.kcal : m.plannedTotals.kcal }))
+    .filter((x) => x.kcal > 0);
+  const total = source.reduce((s, x) => s + x.kcal, 0);
+  return {
+    basis,
+    total,
+    meals: source.map(({ m, kcal }) => ({ key: m.key, name: m.name, time: m.time, kcal, share: total > 0 ? kcal / total : 0 })),
+  };
 }
 
 // ---------- Validação estrutural (banco e backup) ----------
@@ -311,5 +352,13 @@ export function isDayMealRecord(v: unknown): v is DayMeal {
 }
 
 export function isNutritionDayRecord(v: unknown): v is NutritionDay {
-  return isPlainObject(v) && Object.keys(v).sort().join(",") === "closedAt,dayKey" && isDayKey(v.dayKey) && isIsoDateTime(v.closedAt);
+  return (
+    isPlainObject(v) &&
+    Object.keys(v).sort().join(",") === "closedAt,dayKey,dietId" &&
+    isDayKey(v.dayKey) &&
+    (v.closedAt === null || isIsoDateTime(v.closedAt)) &&
+    (v.dietId === null || (typeof v.dietId === "string" && v.dietId.length > 0)) &&
+    // Registro sem encerramento só existe para guardar a dieta escolhida.
+    (v.closedAt !== null || v.dietId !== null)
+  );
 }

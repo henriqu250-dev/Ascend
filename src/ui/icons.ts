@@ -36,4 +36,7 @@ export {
   LuTarget as IconGoal,
   LuChartColumn as IconChart,
   LuClock as IconClock,
+  LuPencil as IconEdit,
+  LuBookmarkPlus as IconSaveAs,
+  LuArrowLeftRight as IconSwap,
 } from "react-icons/lu";

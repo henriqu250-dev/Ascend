@@ -1,4 +1,4 @@
-// Rotas por hash (#/treino, #/alimentacao/plano?dia=…): funcionam em hospedagem estática e offline.
+// Rotas por hash (#/treino, #/alimentacao/dietas?dieta=…): funcionam em hospedagem estática e offline.
 // Sem React aqui.
 
 export const TAB_ROUTES = ["inicio", "alimentacao", "treino", "rotina", "jornada"] as const;
@@ -6,7 +6,9 @@ export type TabRoute = (typeof TAB_ROUTES)[number];
 export type RouteId = TabRoute | "ajustes" | "nao-encontrado";
 export type NavigableRoute = Exclude<RouteId, "nao-encontrado">;
 
-export const NUTRITION_SECTIONS = ["dia", "plano", "alimentos", "historico"] as const;
+export const NUTRITION_SECTIONS = ["dia", "dietas", "alimentos", "historico"] as const;
+/** Endereços antigos que continuam funcionando. */
+const SECTION_ALIASES: Record<string, string> = { plano: "dietas" };
 export type NutritionSection = (typeof NUTRITION_SECTIONS)[number];
 
 const KNOWN: readonly string[] = [...TAB_ROUTES, "ajustes"];
@@ -14,7 +16,7 @@ const SUBSECTIONS: Partial<Record<RouteId, readonly string[]>> = { alimentacao: 
 
 export interface AppLocation {
   route: RouteId;
-  /** Seção dentro da tela (ex.: "plano" na Alimentação); null quando a tela não tem seções. */
+  /** Seção dentro da tela (ex.: "dietas" na Alimentação); null quando a tela não tem seções. */
   section: string | null;
   params: Record<string, string>;
 }
@@ -32,7 +34,8 @@ export function parseLocation(hash: string): AppLocation {
   if (!KNOWN.includes(first)) return NOT_FOUND;
   const sections = SUBSECTIONS[first as RouteId];
   if (sections) {
-    const section = segments[1] ?? sections[0] ?? null;
+    const requested = segments[1];
+    const section = (requested ? (SECTION_ALIASES[requested] ?? requested) : sections[0]) ?? null;
     if (segments.length > 2 || (section !== null && !sections.includes(section))) return NOT_FOUND;
     return { route: first as RouteId, section, params };
   }

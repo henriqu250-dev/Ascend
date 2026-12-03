@@ -15,6 +15,10 @@ export const STORES = {
   dayMeals: "dayMeals",
   nutritionGoals: "nutritionGoals",
   nutritionDays: "nutritionDays",
+  /** Alimentação (v4): dietas salvas, dieta ativa, uso e medidas pessoais por alimento. */
+  diets: "diets",
+  nutritionPrefs: "nutritionPrefs",
+  foodPrefs: "foodPrefs",
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -26,9 +30,12 @@ export type StoreName = (typeof STORES)[keyof typeof STORES];
 export const BACKUP_STORES = [
   STORES.settings,
   STORES.foods,
+  STORES.foodPrefs,
+  STORES.diets,
   STORES.mealPlan,
   STORES.dayMeals,
   STORES.nutritionGoals,
+  STORES.nutritionPrefs,
   STORES.nutritionDays,
 ] as const;
 export type BackupStoreName = (typeof BACKUP_STORES)[number];

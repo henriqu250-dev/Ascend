@@ -1,0 +1,75 @@
+{
+  "_fonte": "TBCA — Tabela Brasileira de Composição de Alimentos, USP/FoRC (https://www.tbca.net.br). Valores por 100 g conforme a página de cada alimento, consultada em 02/12/2026. Carboidrato = 'Carboidrato total' (mesma convenção da TACO).",
+  "alimentos": [
+    {
+      "codigo": "BRC0044G",
+      "nome": "Leite, vaca, integral, fluído, UHT",
+      "nomeTbca": "Leite, vaca, integral, fluído, UHT, Brasil (média de diferentes amostras)",
+      "grupo": "Leite e derivados",
+      "url": "https://www.tbca.net.br/base-dados/int_composicao_alimentos.php?n0REd3kv7e86D%2BViXWYUnQ%3D%3D=qQZaSyea0xFzF6Wq279NzQ%3D%3D",
+      "kcal": 65, "proteina": 2.35, "lipideos": 3.04, "carboidrato": 7.16,
+      "umidade": 86.7, "cinzas": 0.78,
+      "apelidos": ["leite integral", "leite de caixinha"]
+    },
+    {
+      "codigo": "BRC0046G",
+      "nome": "Leite, vaca, semidesnatado, UHT",
+      "nomeTbca": "Leite, vaca, semidesnatado, UHT, Brasil",
+      "grupo": "Leite e derivados",
+      "url": "https://www.tbca.net.br/base-dados/int_composicao_alimentos.php?n0REd3kv7e86D%2BViXWYUnQ%3D%3D=yD9bSyr1NM78STGhyDTpRg%3D%3D",
+      "kcal": 55, "proteina": 3.23, "lipideos": 1.81, "carboidrato": 6.51,
+      "umidade": 87.7, "cinzas": 0.78,
+      "apelidos": ["leite semidesnatado"]
+    },
+    {
+      "codigo": "BRC0070G",
+      "nome": "Leite, vaca, desnatado, UHT",
+      "nomeTbca": "Leite, vaca, desnatado, UHT, Brasil",
+      "grupo": "Leite e derivados",
+      "url": "https://www.tbca.net.br/base-dados/int_composicao_alimentos.php?n0REd3kv7e86D%2BViXWYUnQ%3D%3D=CWzAXOK7%2B927u9GdDTYfJw%3D%3D",
+      "kcal": 39, "proteina": 2.98, "lipideos": 0.36, "carboidrato": 5.95,
+      "umidade": 89.9, "cinzas": 0.77,
+      "apelidos": ["leite desnatado"]
+    },
+    {
+      "codigo": "BRC0116A",
+      "nome": "Macarrão, trigo refinado, cozido, sem óleo, sem sal",
+      "nomeTbca": "Macarrão, farinha de trigo refinada, seco, cozido, drenado, s/ óleo, s/ sal, Brasil (média de diferentes amostras)",
+      "grupo": "Cereais e derivados",
+      "url": "https://www.tbca.net.br/base-dados/int_composicao_alimentos.php?n0REd3kv7e86D%2BViXWYUnQ%3D%3D=KRd6tLodLAj%2BTeV0XRt35Q%3D%3D",
+      "kcal": 101, "proteina": 3.73, "lipideos": 0.48, "carboidrato": 21.0,
+      "umidade": 74.6, "cinzas": 0.18,
+      "apelidos": ["macarrão cozido", "massa cozida", "espaguete cozido"]
+    },
+    {
+      "codigo": "BRC0229A",
+      "nome": "Macarrão, trigo integral, cozido, sem sal",
+      "nomeTbca": "Macarrão, trigo, integral, cozido, drenado, s/ sal, Brasil",
+      "grupo": "Cereais e derivados",
+      "url": "https://www.tbca.net.br/base-dados/int_composicao_alimentos.php?n0REd3kv7e86D%2BViXWYUnQ%3D%3D=926puzcW3BVW3kZcHuED9A%3D%3D",
+      "kcal": 123, "proteina": 4.90, "lipideos": 0.56, "carboidrato": 26.4,
+      "umidade": 67.9, "cinzas": 0.27,
+      "apelidos": ["macarrão integral cozido", "massa integral cozida"]
+    },
+    {
+      "codigo": "BRC0003A",
+      "nome": "Pão de forma, trigo refinado, tradicional",
+      "nomeTbca": "Pão, forma, c/ farinha de trigo refinada, tradicional, Brasil (média de diferentes marcas)",
+      "grupo": "Cereais e derivados",
+      "url": "https://www.tbca.net.br/base-dados/int_composicao_alimentos.php?n0REd3kv7e86D%2BViXWYUnQ%3D%3D=qEjBIDo59ioDupngK8uAyA%3D%3D",
+      "kcal": 256, "proteina": 10.1, "lipideos": 2.49, "carboidrato": 49.6,
+      "umidade": 36.1, "cinzas": 1.62,
+      "apelidos": ["pão de forma branco", "pão de sanduíche"]
+    },
+    {
+      "codigo": "BRC0906B",
+      "nome": "Tapioca, sem manteiga, sem recheio",
+      "nomeTbca": "Tapioca, sem manteiga, sem recheio",
+      "grupo": "Cereais e derivados",
+      "url": "https://www.tbca.net.br/base-dados/int_composicao_alimentos.php?n0REd3kv7e86D%2BViXWYUnQ%3D%3D=0yCVxiTAXoDyoY0%2F70demA%3D%3D",
+      "kcal": 289, "proteina": 0.36, "lipideos": 0.0, "carboidrato": 71.9,
+      "umidade": 27.6, "cinzas": 0.14,
+      "apelidos": ["tapioca simples", "beiju"]
+    }
+  ]
+}

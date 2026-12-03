@@ -20,8 +20,13 @@ npm run build              # build de produção em dist/
 npm run test:e2e           # testes no Chrome (Playwright)
 npm test                   # tudo acima, em sequência
 npm run serve              # serve dist/ em http://127.0.0.1:4173 (com os cabeçalhos de produção)
-node tools/screenshots-alimentacao.ts   # capturas da Alimentação em docs/capturas/fase-1
+node tools/screenshots-alimentacao.ts   # capturas da Alimentação em docs/capturas/alimentacao-v2
+node tools/catalog/build.ts             # regera o catálogo TACO/TBCA a partir das fontes conferidas
 ```
+
+## Fontes nutricionais
+
+O catálogo de alimentos vem da TACO (NEPA/UNICAMP) e da TBCA (USP/FoRC), com a fonte em cada alimento e em cada medida caseira. Método de conferência e lista completa em [docs/fontes-nutricionais.md](docs/fontes-nutricionais.md).
 
 ## Publicação
 

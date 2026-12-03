@@ -23,3 +23,9 @@ export const STATUS_CHOICES: readonly Choice<MealStatus>[] = (["pendente", "cons
 }));
 
 export const UNIT_NAMES = { g: "Gramas", ml: "Mililitros", un: "Unidades" } as const;
+
+/** Selo curto da origem do alimento na lista. */
+export function sourceTag(entry: { kind: "catalog" | "custom"; sourceLabel: string | null; archived?: boolean }): string {
+  if (entry.kind === "custom") return entry.archived ? "Seu, arquivado" : "Seu alimento";
+  return entry.sourceLabel?.startsWith("TBCA") ? "TBCA" : "TACO";
+}

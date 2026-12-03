@@ -9,16 +9,19 @@ import {
   foodFormFrom,
   hasDuplicateName,
   kcalConsistencyWarning,
+  missingMacros,
+  PORTION_LABEL_MAX,
+  PORTIONS_MAX,
   setArchived,
   updateFood,
   validateFoodForm,
   type FoodForm,
 } from "../../../domain/nutrition/food.ts";
-import { isFoodInPlan } from "../../../domain/nutrition/plan.ts";
+import { foodUsage } from "../../../domain/nutrition/plan.ts";
 import type { Food, FoodUnit } from "../../../domain/nutrition/types.ts";
 import type { FieldErrors } from "../../../domain/shared/validation.ts";
-import { BottomSheet, Button, ConfirmSheet, NumberField, SegmentedControl, showToast, TextField } from "../../../ui/index.ts";
-import { IconArchive, IconDelete, IconUnarchive } from "../../../ui/icons.ts";
+import { BottomSheet, Button, ConfirmSheet, IconButton, NumberField, SegmentedControl, showToast, TextField } from "../../../ui/index.ts";
+import { IconAdd, IconArchive, IconDelete, IconUnarchive } from "../../../ui/icons.ts";
 import { deleteFood, newId, saveFood, useNutrition } from "../state.ts";
 
 interface FoodEditorSheetProps {
@@ -26,6 +29,8 @@ interface FoodEditorSheetProps {
   /** null = novo alimento. */
   food: Food | null;
   initialName?: string;
+  /** Valores iniciais de um alimento novo (ex.: cópia de um item do catálogo). */
+  template?: FoodForm;
   onClose: () => void;
   onSaved?: (food: Food) => void;
 }
@@ -36,9 +41,9 @@ const UNIT_OPTIONS = [
   { value: "un" as FoodUnit, label: "Unidade" },
 ] as const;
 
-export function FoodEditorSheet({ open, food, initialName = "", onClose, onSaved }: FoodEditorSheetProps) {
+export function FoodEditorSheet({ open, food, initialName = "", template, onClose, onSaved }: FoodEditorSheetProps) {
   const services = useServices();
-  const { foods, plan } = useNutrition();
+  const { foods, plan, diets } = useNutrition();
   const [form, setForm] = useState<FoodForm>(emptyFoodForm());
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
@@ -47,7 +52,7 @@ export function FoodEditorSheet({ open, food, initialName = "", onClose, onSaved
 
   useEffect(() => {
     if (!open) return;
-    setForm(food ? foodFormFrom(food) : emptyFoodForm(initialName));
+    setForm(food ? foodFormFrom(food) : template ? { ...template, portions: template.portions.map((p) => ({ ...p })) } : emptyFoodForm(initialName));
     setErrors({});
   }, [open, food?.id]);
 
@@ -63,7 +68,9 @@ export function FoodEditorSheet({ open, food, initialName = "", onClose, onSaved
   const check = validateFoodForm(form);
   const warning = check.ok ? kcalConsistencyWarning(check.value.per) : null;
   const duplicate = form.name.trim() !== "" && hasDuplicateName(foods, form.name, food?.id);
-  const inPlan = food ? isFoodInPlan(plan, food.id) : false;
+  const usage = food ? foodUsage(plan, diets, food.id) : [];
+  const inPlan = usage.length > 0;
+  const missing = check.ok ? missingMacros(check.value.per) : [];
 
   async function onSave() {
     const result = validateFoodForm(form);
@@ -103,7 +110,7 @@ export function FoodEditorSheet({ open, food, initialName = "", onClose, onSaved
       onClose();
     } catch (e) {
       setConfirmDelete(false);
-      showToast({ tone: "error", message: e instanceof FoodInUseError ? "Este alimento está no plano. Arquive em vez de excluir." : "Não foi possível excluir o alimento." });
+      showToast({ tone: "error", message: e instanceof FoodInUseError ? "Este alimento está em uma dieta. Tire-o de lá ou arquive." : "Não foi possível excluir o alimento." });
     } finally {
       setDeleting(false);
     }
@@ -117,7 +124,7 @@ export function FoodEditorSheet({ open, food, initialName = "", onClose, onSaved
         onClose={onClose}
         dismissible={!saving}
         title={food ? "Editar alimento" : "Novo alimento"}
-        description="Valores por porção, como no rótulo. São estimativas."
+        description="Valores da porção de referência, como no rótulo. Calorias são obrigatórias; deixe em branco o que não souber."
         actions={
           <>
             <Button variant="primary" loading={saving} onClick={onSave}>
@@ -142,11 +149,35 @@ export function FoodEditorSheet({ open, food, initialName = "", onClose, onSaved
           <NumberField label="Porção de referência" value={form.referenceAmount} suffix={unit} onChange={(v) => set({ referenceAmount: v })} error={errors.referenceAmount} hint="Ex.: 100 g, 200 ml ou 1 unidade." />
           <div className="food-form__grid">
             <NumberField label="Calorias" value={form.kcal} suffix="kcal" onChange={(v) => set({ kcal: v })} error={errors.kcal} />
-            <NumberField label="Proteínas" value={form.protein} suffix="g" onChange={(v) => set({ protein: v })} error={errors.protein} />
-            <NumberField label="Carboidratos" value={form.carbs} suffix="g" onChange={(v) => set({ carbs: v })} error={errors.carbs} />
-            <NumberField label="Gorduras" value={form.fat} suffix="g" onChange={(v) => set({ fat: v })} error={errors.fat} />
+            <NumberField label="Proteínas (opcional)" value={form.protein} suffix="g" onChange={(v) => set({ protein: v })} error={errors.protein} />
+            <NumberField label="Carboidratos (opcional)" value={form.carbs} suffix="g" onChange={(v) => set({ carbs: v })} error={errors.carbs} />
+            <NumberField label="Gorduras (opcional)" value={form.fat} suffix="g" onChange={(v) => set({ fat: v })} error={errors.fat} />
           </div>
+          {missing.length > 0 ? <p className="food-form__note">Não informado: {missing.join(", ")}. Os totais vão indicar que falta esse dado.</p> : null}
           {warning ? <p className="food-form__warning">{warning}</p> : null}
+          {unit !== "un" ? (
+            <fieldset className="portions-form">
+              <legend className="field__label">Medidas (opcional)</legend>
+              <p className="field__hint">Ex.: fatia = 25 {unit}, pote = 170 {unit}. Assim você registra "2 fatias" sem calcular.</p>
+              {form.portions.map((p) => (
+                <div key={p.id} className="portions-form__row">
+                  <TextField label="Medida" value={p.label} maxLength={PORTION_LABEL_MAX} onChange={(v) => set({ portions: form.portions.map((x) => (x.id === p.id ? { ...x, label: v } : x)) })} />
+                  <NumberField label={`Quanto pesa (${unit})`} value={p.amount} suffix={unit} onChange={(v) => set({ portions: form.portions.map((x) => (x.id === p.id ? { ...x, amount: v } : x)) })} />
+                  <IconButton label={`Remover a medida ${p.label || "sem nome"}`} icon={<IconDelete />} onClick={() => set({ portions: form.portions.filter((x) => x.id !== p.id) })} />
+                  {errors[`portion-${p.id}`] ? (
+                    <p className="field__error portions-form__error" role="alert">
+                      {errors[`portion-${p.id}`]}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+              {form.portions.length < PORTIONS_MAX ? (
+                <Button size="sm" icon={<IconAdd />} onClick={() => set({ portions: [...form.portions, { id: newId(), label: "", amount: "" }] })}>
+                  Adicionar medida
+                </Button>
+              ) : null}
+            </fieldset>
+          ) : null}
           <TextField label="Observações (opcional)" value={form.notes} onChange={(v) => set({ notes: v })} maxLength={FOOD_NOTES_MAX} error={errors.notes} />
           {food ? (
             <div className="food-form__manage">
@@ -154,7 +185,7 @@ export function FoodEditorSheet({ open, food, initialName = "", onClose, onSaved
                 {food.archived ? "Restaurar alimento" : "Arquivar alimento"}
               </Button>
               {inPlan ? (
-                <p className="food-form__note">Este alimento está no plano de refeições: pode ser arquivado, mas não excluído.</p>
+                <p className="food-form__note">Usado em {usage.join(", ")}. Para excluir, tire-o dessas refeições; ou arquive para escondê-lo da busca.</p>
               ) : (
                 <Button variant="quiet" icon={<IconDelete />} onClick={() => setConfirmDelete(true)}>
                   Excluir alimento

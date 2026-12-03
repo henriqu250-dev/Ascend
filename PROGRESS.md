@@ -4,11 +4,11 @@
 
 ## Estado atual
 
-**Fase 1 (Alimentação) concluída e testada; aguardando sua aprovação para a próxima etapa.** A publicação está preparada (Netlify, cabeçalhos de produção, guia de publicação e manutenção), mas **nada foi publicado**: o deploy depende da sua autorização explícita.
+**Alimentação reformulada (v2) implementada e testada:** catálogo TACO/TBCA, medidas caseiras, alimentos próprios com macros opcionais, dietas salvas e reutilizáveis, painel com distribuição por refeição. A publicação continua preparada e **não executada**: o deploy depende da sua autorização explícita.
 
-- Branch `fase-1/alimentacao`, criado a partir de `fase-0/fundacao`. `main` intocada. Sem repositório remoto, push, merge ou deploy.
-- Versão `0.2.0`. Esquema do banco: 3.
-- `npm test`: 3 configurações de tipos, 98 testes unitários e 70 testes no Chrome, todos aprovados.
+- Branch `fase-1/alimentacao`. `main` intocada. Sem repositório remoto, push, merge ou deploy.
+- Versão `0.3.0`. Esquema do banco: 4 (migração automática da 3, com teste em banco real).
+- `npm test`: 3 configurações de tipos, 121 testes unitários e 73 testes no Chrome, todos aprovados.
 - Prévia privada no Claude atualizada com este build (o frame bloqueia service worker e downloads: instalação, uso offline e o arquivo do backup só funcionam num endereço próprio).
 
 ### Como rodar
@@ -17,10 +17,11 @@
 sh tools/link-deps.sh      # ambiente sem rede: liga node_modules aos pacotes locais (com rede: npm install)
 npm test                   # tipos + testes unitários + build de produção + testes no Chrome
 npm run serve              # serve dist/ em http://127.0.0.1:4173, com os cabeçalhos de produção
-node tools/screenshots-alimentacao.ts   # capturas da Alimentação em docs/capturas/fase-1
+node tools/catalog/build.ts             # regera o catálogo a partir das fontes conferidas
+node tools/screenshots-alimentacao.ts   # capturas em docs/capturas/alimentacao-v2
 ```
 
-Publicação: [`docs/PUBLICACAO.md`](docs/PUBLICACAO.md).
+Publicação: [`docs/PUBLICACAO.md`](docs/PUBLICACAO.md). Fontes nutricionais: [`docs/fontes-nutricionais.md`](docs/fontes-nutricionais.md).
 
 ## Decisões do proprietário
 
@@ -30,8 +31,113 @@ Publicação: [`docs/PUBLICACAO.md`](docs/PUBLICACAO.md).
 | 02/12/2026 | Alimentação começa do zero, sem refeições predefinidas; você cria, edita, exclui e organiza refeições e horários | Plano vazio por padrão |
 | 02/12/2026 | Virada do dia às 04:00: o que é registrado entre 00:00 e 03:59 pertence ao dia anterior | Regra do dia lógico no app inteiro |
 | 02/12/2026 | Continuar a implementação real, preparar publicação funcional (Netlify ou alternativa gratuita), trabalhar em etapas e aguardar aprovação entre elas | Fase 1 implementada; publicação preparada, não executada |
+| 02/12/2026 | Reformular a Alimentação: catálogo TACO/TBCA com fonte, medidas caseiras documentadas, alimentos próprios (só calorias permitido), dietas montadas e reutilizadas, painel com distribuição por refeição; sem IA; seguir direto, sem aprovar cada detalhe | Alimentação v2 (relatório abaixo) |
 
 Decisões técnicas da Fase 1 adotadas como propostas no planejamento (seção 11 do escopo): atalhos de nome ao criar refeição; dias futuros só como prévia; alimento usado no plano só pode ser arquivado; horário obrigatório; virada das 04:00 fixa (informada em Ajustes → Sobre); medidas caseiras depois.
+
+## Alimentação v2 — Relatório
+
+Pedido de 02/12/2026: transformar a Alimentação num sistema de montagem e acompanhamento de dieta, com catálogo nutricional verificável. Sem IA de nenhum tipo.
+
+### Auditoria do que existia e o que foi reaproveitado
+
+| Parte da Fase 1 | Destino |
+| --- | --- |
+| Dia lógico, registros por dia com cópia dos valores, encerramento do dia, estados das refeições, refeições extras, metas, histórico | Mantidos; passaram a trabalhar com o catálogo, medidas e macros opcionais |
+| Plano único de refeições com dias da semana | Virou **dietas salvas**: o plano existente é migrado para a dieta "Minha dieta", ativa |
+| Alimento só cadastrado pelo usuário, com todos os macros obrigatórios | Agora há o catálogo embutido; alimentos próprios aceitam só calorias e ganham medidas |
+| Seletor de alimento (busca + quantidade na mesma folha) | Mantido e ampliado: catálogo, recentes, medidas, cálculo ao vivo |
+| Folhas, voltar do Android, contenção de erros, backup, PWA, cabeçalhos | Mantidos sem mudança de comportamento |
+
+### Funcionalidades implementadas
+
+| Pedido | Como ficou |
+| --- | --- |
+| 1. Catálogo pesquisável com fonte | 597 alimentos (590 TACO, 7 TBCA), embutidos no app (funciona offline, sem chamadas externas). Cada alimento mostra a tabela e o número/código de origem. Referência de 100 g. Busca sem acentos, por palavras em qualquer ordem, com apelidos ("arroz branco", "pão de sal"); cru e cozido são alimentos distintos e, sem pedir "cru", o preparado vem primeiro |
+| 2. Adicionar alimento à refeição | Refeição → Adicionar alimento → busca → resultado → quantidade → valores calculados na hora (kcal e macros) → Adicionar. Cálculo: valor por 100 g × quantidade ÷ 100 (ex.: arroz cozido 200 g = 256 kcal, conferido em teste) |
+| 3. Medidas caseiras | 28 alimentos com medidas da TBCA (pão francês, ovo, banana, colher/escumadeira de arroz, concha de feijão, fatia de queijo, copo de leite, colheres de aveia, azeite, açúcar, manteiga…), cada uma com fonte. Troca entre gramas e medida sem perder precisão: a quantidade exata fica guardada mesmo quando o texto mostra 0,65 escumadeira. Sem medida documentada: gramas, ou medida pessoal |
+| 4. Alimentos próprios | Nome, calorias (obrigatório), proteínas, carboidratos e gorduras opcionais, porção de referência (100 g por padrão; ml ou unidade), medidas próprias e observações. Editar, arquivar e excluir (exclusão bloqueada enquanto o alimento estiver em alguma dieta, com a lista de onde). Dado não informado aparece como "–" e os totais como mínimo ("≥ 65,2 g"), com aviso |
+| 5. Montar a dieta | Dietas com nome (ex.: dia de treino, descanso), refeições com horário e dias da semana, vários alimentos por refeição, alterar quantidade, remover, duplicar refeição ou dieta, renomear, excluir. Total por refeição e por dia (kcal e macros). Uma dieta ativa vale todo dia; qualquer data pode seguir outra (inclusive dias futuros, planejados antes). "Salvar como dieta" transforma um dia registrado numa dieta reutilizável |
+| 6. Painel | Calorias, proteínas, carboidratos e gorduras consumidos e planejados; progresso em relação às metas, quando existem (barra só para o que tem meta); distribuição de calorias por refeição; atualiza ao adicionar, remover ou alterar alimento |
+| 7. Interface | Identidade mantida; folha única de busca e quantidade; atalhos de quantidade (½, 1, 2, 3 medidas; 50–200 g); animações curtas ao entrar alimento, marcar refeição e nas barras, desligadas com "reduzir movimento" |
+| 8. Persistência | IndexedDB (mecanismo do projeto), migração v3 → v4 numa transação, backup com todas as stores novas e verificação cruzada (dieta e alimento referenciados precisam existir) |
+| 9. Sem IA | Nenhuma avaliação, recomendação, geração de plano, chatbot ou foto |
+
+### Fontes nutricionais
+
+- **TACO** 4ª ed. (NEPA/UNICAMP, 2011): base do catálogo. Duas transcrições independentes da planilha oficial conferidas número a número; amostras conferidas com o PDF oficial e fixadas em teste (arroz cozido, pão francês, banana prata, peito de frango grelhado, mozarela, ovo cozido, feijão carioca cozido).
+- **TBCA** (USP/FoRC): 7 alimentos ausentes ou sem valores na TACO (leites UHT, macarrões cozidos, pão de forma, tapioca) e todas as medidas caseiras; medidas conferidas de novo nas páginas da TBCA.
+- 7 itens da TACO ficaram de fora, todos sem valores ou sem conferência possível, com o motivo documentado.
+- Detalhes, método e como ampliar: [`docs/fontes-nutricionais.md`](docs/fontes-nutricionais.md).
+
+### Arquivos modificados
+
+| Área | Arquivos |
+| --- | --- |
+| Fontes e gerador do catálogo (novo) | `tools/catalog/` (`raw/taco-fonte-a.txt`, `raw/taco-fonte-b.txt`, `tbca.json`, `medidas.json`, `apelidos.json`, `sources.ts`, `build.ts`), `src/data/catalog/` (gerado) |
+| Domínio | `src/domain/nutrition/` (`types.ts`, `calc.ts`, `numbers.ts`, `catalog.ts` novo, `entries.ts` novo, `items.ts` novo, `food.ts`, `plan.ts`, `day.ts`, `history.ts`) |
+| Dados | `src/data/db/schema.ts`, `migrations.ts` (v4), `src/data/repositories/nutritionRepository.ts`, `src/data/backup/validators.ts` |
+| Telas | `src/features/nutrition/` (`NutritionScreen.tsx`, `day/*`, `diets/*` novo, `foods/*`, `plan/MealEditorSheet.tsx`, `shared/AmountPanel.tsx` novo, `shared/ItemsEditor.tsx`, `history/HistorySection.tsx`, `state.ts`, `Nutrition.css`); `plan/PlanSection.tsx` e `shared/items.ts` removidos |
+| Outros | `src/app/router.ts` (`#/alimentacao/dietas`; `…/plano` continua funcionando), `src/features/home/*`, `src/features/backup/backupActions.ts`, `src/ui/icons.ts` |
+| Testes | `tests/unit/nutrition-catalog.test.ts` (novo), `nutrition-food.test.ts`, `nutrition-day.test.ts`, `backup-nutrition.test.ts`, `fixtures/nutrition.ts`, e atualizações de esquema; `tests/e2e/nutrition.test.ts` (reescrito), `data.test.ts`, `app.test.ts`, `backup.test.ts` |
+| Documentos | `docs/fontes-nutricionais.md` (novo), `docs/capturas/alimentacao-v2/`, `docs/evidencias/alimentacao-v2-testes.txt`, `README.md`, `docs/PUBLICACAO.md`, este arquivo |
+
+### Testes executados e resultados
+
+Execução completa em `docs/evidencias/alimentacao-v2-testes.txt`.
+
+| Suíte | Aprovados | Reprovados |
+| --- | --- | --- |
+| TypeScript (app, service worker, testes e ferramentas) | 3 de 3 | 0 |
+| Unitários (Node 22) | 121 de 121 | 0 |
+| No Chrome (dados, app, PWA, backup, responsividade, Alimentação) | 73 de 73 | 0 |
+
+O que foi testado de verdade:
+
+- **Cálculos:** proporção por 100 g, ml e unidade; somas longas sem erro acumulado; macros não informados como mínimo; medidas (2 pães = 100 g = 300 kcal); troca gramas ↔ medida sem perder precisão; arredondamento só na exibição.
+- **Catálogo:** igual ao gerado das fontes; amostras iguais ao impresso na TACO; todos com 100 g e fonte; cobertura dos grupos pedidos; cru × cozido; medidas com peso e fonte.
+- **Alimentos próprios:** só calorias; erros explicados; medidas; edição; bloqueio de exclusão em uso; aparece na busca com prioridade.
+- **Montagem e edição:** no Chrome, do app vazio até duas dietas: buscar, escolher, medida, valor antes de confirmar, mudar quantidade, remover alimento, totais na hora e depois de salvar; ajuste só no dia sem mudar a dieta; dieta diferente para um dia futuro; salvar o dia como dieta; histórico.
+- **Persistência:** recarga, uso offline, backup exportado e importado desfazendo uma exclusão, migração de um banco v3 com dados reais para a v4 (dieta inicial, medidas, uso dos alimentos, registros e dias intactos), virada das 04:00.
+- **Celular:** voltar do Android fecha só a folha de cima; 360 e 1280 px sem transbordo, alvos ≥ 40 px, texto ≥ 13 px; folha de quantidade cabe em 360 px.
+
+### Problemas encontrados e corrigidos
+
+1. **Trocar de medida perdia precisão** (55 g viravam 55,25 g ao passar para "0,65 escumadeira"). Agora a quantidade exata fica guardada enquanto o texto não é editado; teste unitário cobre o caso.
+2. **Busca por "arroz branco" trazia o arroz cru primeiro** (nome mais curto). O preparado agora vem antes, a não ser que a busca peça "cru".
+3. **Medida longa espremia o campo de quantidade** na lista de alimentos da refeição; a medida passou para a linha do nome ("2 × unidade média (100 g)").
+4. **Aviso de macros faltantes repetitivo**; agora numa frase só.
+5. **Trabalho interrompido:** a reformulação havia começado numa sessão anterior que parou sem commit. Revisei tudo o que já existia (fontes, domínio, dados, telas) antes de continuar e terminei a partir dali.
+
+### Pendências e riscos
+
+- **Aparelho real:** verificado no Chrome com tela e toque de Android, não num celular. O campo de horário aparece em 12 h no Chrome de teste; no Android em português usa 24 h.
+- **Medidas caseiras:** 28 alimentos têm medida documentada. Para os demais, gramas ou medida pessoal. Ampliar exige consultar a TBCA item a item (o procedimento está documentado).
+- **"Unidade média" da TBCA** vem do rótulo genérico "Pedaço/Unidade/Fatia (M)". Para a banana prata, por exemplo, são 40 g. O app mostra o peso e a fonte em toda medida, para conferência.
+- **TACO de 2011:** é a referência pública mais ampla, mas alguns produtos mudaram de formulação. Para industrializados, o rótulo (alimento próprio) é mais fiel.
+- **Tamanho:** o catálogo acrescentou cerca de 24 KB (gzip) ao primeiro carregamento, para 335 KB no total. Depois, tudo vem do cache.
+- **Esquema 4:** depois de abrir esta versão, uma versão anterior do app não abre os dados (proteção já existente). Para voltar, use o backup.
+- **Ainda dependem de você:** publicar (Netlify), criar o repositório privado e fazer o merge na `main`. Também fica pendente o escopo do Treino (registro simples ou tracker completo).
+
+## Para aprovar
+
+1. **Alimentação v2 (e Fase 1):** aprovar o resultado ou pedir ajustes.
+2. **Publicação:** autorizar o deploy na Netlify (proposta: primeiro um rascunho para você conferir no Android; depois a versão oficial). Também autorizar criar o repositório privado no GitHub e enviar os branches, se quiser o deploy pelo Git.
+3. **Merge na `main`** das Fases 0 e 1, quando quiser.
+4. **Escopo do Treino (mudança significativa):** sua mensagem pede divisão de treinos, exercícios, séries, repetições, cargas, descanso e evolução. A Etapa 1 aprovou "registro de treino sem substituir o app de treino". Preciso que você confirme qual dos dois vale antes de planejar a Fase 2.
+5. Ainda aberto desde a Etapa 1: lembretes só dentro do app na v1 (afeta a Rotina).
+
+## Próximas etapas propostas
+
+Cada uma começa com objetivo, arquivos e critérios de aceitação para sua aprovação, e termina com relatório.
+
+| Fase | Conteúdo |
+| --- | --- |
+| Publicação | Rascunho na Netlify, conferência no seu Android, versão oficial (só com autorização) |
+| 2 Treino | Conforme a decisão do item 4: divisões, exercícios, séries, cargas e descanso, ou registro simples de sessões |
+| 3 Rotina | Hábitos e tarefas com dias da semana, no dia lógico, lembretes dentro do app |
+| 4 Motor de progressão | XP transparente e rastreável de alimentação, treino e rotina; valoriza constância e recuperação; sem estímulo a excesso |
+| 5 Jornada e Personagem | Valcinza: regiões, chefes, missões, atributos e equipamentos ligados à progressão |
 
 ## Fase 1 — Relatório
 
@@ -133,26 +239,6 @@ Em `docs/capturas/fase-1/` (390×844, salvo indicação): dia vazio, alimentos, 
 
 - `fase-1/alimentacao`: commits 1A, 1B, 1C, 1D–1G e 1H.
 - `fase-0/fundacao` e `main` sem alterações. Sem remoto, push, merge ou deploy.
-
-## Para aprovar
-
-1. **Fase 1 concluída:** aprovar o resultado ou pedir ajustes.
-2. **Publicação:** autorizar o deploy na Netlify (proposta: primeiro um rascunho para você conferir no Android; depois a versão oficial). Também autorizar criar o repositório privado no GitHub e enviar os branches, se quiser o deploy pelo Git.
-3. **Merge na `main`** das Fases 0 e 1, quando quiser.
-4. **Escopo do Treino (mudança significativa):** sua mensagem pede divisão de treinos, exercícios, séries, repetições, cargas, descanso e evolução. A Etapa 1 aprovou "registro de treino sem substituir o app de treino". Preciso que você confirme qual dos dois vale antes de planejar a Fase 2.
-5. Ainda aberto desde a Etapa 1: lembretes só dentro do app na v1 (afeta a Rotina).
-
-## Próximas etapas propostas
-
-Cada uma começa com objetivo, arquivos e critérios de aceitação para sua aprovação, e termina com relatório.
-
-| Fase | Conteúdo |
-| --- | --- |
-| Publicação | Rascunho na Netlify, conferência no seu Android, versão oficial (só com autorização) |
-| 2 Treino | Conforme a decisão do item 4: divisões, exercícios, séries, cargas e descanso, ou registro simples de sessões |
-| 3 Rotina | Hábitos e tarefas com dias da semana, no dia lógico, lembretes dentro do app |
-| 4 Motor de progressão | XP transparente e rastreável de alimentação, treino e rotina; valoriza constância e recuperação; sem estímulo a excesso |
-| 5 Jornada e Personagem | Valcinza: regiões, chefes, missões, atributos e equipamentos ligados à progressão |
 
 ## Fase 0 — Relatório
 

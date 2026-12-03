@@ -1,10 +1,12 @@
 // Validação dos registros de cada store incluída no backup (no schema atual).
 // Cada nova store de BACKUP_STORES precisa de um validador aqui; o tipo garante isso.
+import { isCatalogId } from "../../domain/nutrition/catalog.ts";
 import { isDayMealRecord, isNutritionDayRecord } from "../../domain/nutrition/day.ts";
-import { isFoodRecord } from "../../domain/nutrition/food.ts";
+import { isFoodPrefsRecord, isFoodRecord } from "../../domain/nutrition/food.ts";
 import { isGoalsRecord } from "../../domain/nutrition/history.ts";
-import { isPlanMealRecord } from "../../domain/nutrition/plan.ts";
-import type { DayMeal, Food, PlanMeal } from "../../domain/nutrition/types.ts";
+import { isDietRecord, isNutritionPrefsRecord, isPlanMealRecord } from "../../domain/nutrition/plan.ts";
+import type { DayMeal, Diet, Food, FoodPrefs, NutritionDay, NutritionPrefs, PlanMeal } from "../../domain/nutrition/types.ts";
+import { getCatalog } from "../catalog/catalog.ts";
 import { isSettingsRecord } from "../../domain/settings/settings.ts";
 import type { BackupData, BackupStoreName } from "../db/schema.ts";
 import type { StoreValidator } from "./format.ts";
@@ -39,6 +41,8 @@ function combine(...validators: StoreValidator[]): StoreValidator {
 export const STORE_VALIDATORS: Record<BackupStoreName, StoreValidator> = {
   settings: (records) => (records.length > 1 ? "há mais de um registro de ajustes" : every("ajustes", isSettingsRecord)(records)),
   foods: combine(every("alimentos", isFoodRecord), (r) => uniqueBy(r, (f: Food) => f.id, "id de alimento")),
+  foodPrefs: combine(every("uso e medidas de alimentos", isFoodPrefsRecord), (r) => uniqueBy(r, (p: FoodPrefs) => p.foodId, "preferência de alimento")),
+  diets: combine(every("dietas", isDietRecord), (r) => uniqueBy(r, (d: Diet) => d.id, "id de dieta")),
   mealPlan: combine(every("plano", isPlanMealRecord), (r) => uniqueBy(r, (m: PlanMeal) => m.id, "id de refeição do plano")),
   dayMeals: combine(
     every("registros de refeições", isDayMealRecord),
@@ -51,15 +55,28 @@ export const STORE_VALIDATORS: Record<BackupStoreName, StoreValidator> = {
       ),
   ),
   nutritionGoals: (records) => (records.length > 1 ? "há mais de um registro de metas" : every("metas", isGoalsRecord)(records)),
-  nutritionDays: combine(every("dias encerrados", isNutritionDayRecord), (r) => uniqueBy(r, (d: { dayKey: string }) => d.dayKey, "dia encerrado")),
+  nutritionPrefs: (records) => (records.length > 1 ? "há mais de um registro de preferências da alimentação" : every("preferências da alimentação", isNutritionPrefsRecord)(records)),
+  nutritionDays: combine(every("dias da alimentação", isNutritionDayRecord), (r) => uniqueBy(r, (d: { dayKey: string }) => d.dayKey, "dia")),
 };
 
 /** Verificações entre stores, feitas depois de cada store passar na própria validação. */
 export function crossCheck(data: BackupData): string | null {
   const foodIds = new Set((data.foods as Food[] | undefined)?.map((f) => f.id) ?? []);
+  const catalog = getCatalog().byId;
+  const knownFood = (id: string) => foodIds.has(id) || (isCatalogId(id) && catalog.has(id));
+  const dietIds = new Set((data.diets as Diet[] | undefined)?.map((d) => d.id) ?? []);
   for (const meal of (data.mealPlan as PlanMeal[] | undefined) ?? []) {
-    const missing = meal.items.find((i) => !foodIds.has(i.foodId));
+    if (!dietIds.has(meal.dietId)) return `a refeição "${meal.name}" pertence a uma dieta que não está no backup`;
+    const missing = meal.items.find((i) => !knownFood(i.foodId));
     if (missing) return `a refeição "${meal.name}" usa um alimento que não está no backup`;
+  }
+  for (const p of (data.foodPrefs as FoodPrefs[] | undefined) ?? []) {
+    if (!knownFood(p.foodId)) return "há medidas ou uso de um alimento que não está no backup";
+  }
+  const prefs = (data.nutritionPrefs as NutritionPrefs[] | undefined)?.[0];
+  if (prefs?.activeDietId && !dietIds.has(prefs.activeDietId)) return "a dieta ativa não está no backup";
+  for (const d of (data.nutritionDays as NutritionDay[] | undefined) ?? []) {
+    if (d.dietId && !dietIds.has(d.dietId)) return `o dia ${d.dayKey} usa uma dieta que não está no backup`;
   }
   return null;
 }

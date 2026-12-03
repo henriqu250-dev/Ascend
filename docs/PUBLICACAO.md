@@ -90,7 +90,7 @@ Se a versão nova muda a estrutura dos dados, a migração roda sozinha na abert
 
 Na Netlify: Deploys → escolha um deploy anterior → "Publish deploy". A troca é imediata e os aparelhos recebem pelo fluxo de atualização normal.
 
-Atenção: se a versão mais nova já migrou os dados (o número do esquema subiu), uma versão anterior não consegue abri-los e mostra "Versão do app desatualizada". Isso protege os dados de serem lidos por um código que não os entende. Nesses casos, em vez de voltar, publique uma correção. O número do esquema de cada fase está no `PROGRESS.md` (Fase 1: esquema 3).
+Atenção: se a versão mais nova já migrou os dados (o número do esquema subiu), uma versão anterior não consegue abri-los e mostra "Versão do app desatualizada". Isso protege os dados de serem lidos por um código que não os entende. Nesses casos, em vez de voltar, publique uma correção. O número do esquema de cada versão está no `PROGRESS.md` (0.2.0: esquema 3; 0.3.0: esquema 4).
 
 ## 7. Dados, backup e mudança de endereço
 

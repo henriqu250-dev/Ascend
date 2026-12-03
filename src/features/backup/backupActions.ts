@@ -71,11 +71,14 @@ export async function applyImport(services: AppServices, backup: ValidatedBackup
 
 const STORE_LABELS: Record<string, { name: string; one: string; many: string }> = {
   settings: { name: "Ajustes", one: "registro", many: "registros" },
-  foods: { name: "Alimentos", one: "alimento", many: "alimentos" },
-  mealPlan: { name: "Plano de refeições", one: "refeição", many: "refeições" },
+  foods: { name: "Alimentos próprios", one: "alimento", many: "alimentos" },
+  foodPrefs: { name: "Uso e medidas de alimentos", one: "registro", many: "registros" },
+  diets: { name: "Dietas", one: "dieta", many: "dietas" },
+  mealPlan: { name: "Refeições das dietas", one: "refeição", many: "refeições" },
   dayMeals: { name: "Registros de refeições", one: "registro", many: "registros" },
   nutritionGoals: { name: "Metas", one: "registro", many: "registros" },
-  nutritionDays: { name: "Dias encerrados", one: "dia", many: "dias" },
+  nutritionPrefs: { name: "Dieta ativa", one: "registro", many: "registros" },
+  nutritionDays: { name: "Dias da alimentação", one: "dia", many: "dias" },
 };
 
 export function storeLabel(store: string): { name: string; one: string; many: string } {

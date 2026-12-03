@@ -12,7 +12,7 @@ export function nextStep(input: { displayName: string; hasPlan: boolean; hasExpo
     return { id: "name", title: "Escolha como quer ser chamado", detail: "Seu nome aparece nesta saudação.", href: "#/ajustes" };
   }
   if (!input.hasPlan) {
-    return { id: "meal", title: "Crie sua primeira refeição", detail: "Monte seu plano com horários e alimentos.", href: "#/alimentacao/plano?nova=1" };
+    return { id: "meal", title: "Monte sua dieta", detail: "Crie as refeições com horários e alimentos.", href: "#/alimentacao/dietas?nova=1" };
   }
   if (!input.hasExported) {
     return { id: "backup", title: "Exporte seu primeiro backup", detail: "Guarde uma cópia dos seus dados fora do aparelho.", href: "#/ajustes" };

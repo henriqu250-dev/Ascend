@@ -1,16 +1,16 @@
 // Resumos por dia e médias da semana; metas opcionais.
 import { invalid, isIsoDateTime, isPlainObject, ok, type FieldErrors, type ValidationResult } from "../shared/validation.ts";
 import type { DayKey } from "../time/dates.ts";
-import { sumNutrients, ZERO } from "./calc.ts";
+import { EMPTY_TOTALS, sumTotals, type Totals } from "./calc.ts";
 import type { DayView } from "./day.ts";
 import { parseDecimal, toInputText } from "./numbers.ts";
-import type { NutritionGoals, Nutrients } from "./types.ts";
+import type { NutritionGoals } from "./types.ts";
 
 export interface DaySummary {
   dayKey: DayKey;
   hasRecords: boolean;
-  planned: Nutrients;
-  consumed: Nutrients;
+  planned: Totals;
+  consumed: Totals;
   consumedMeals: number;
   activeMeals: number;
 }
@@ -27,12 +27,12 @@ export function summarizeDay(view: DayView): DaySummary {
 }
 
 /** Média do consumido só nos dias com registro (dias sem registro não puxam a média para baixo). */
-export function weekAverage(summaries: readonly DaySummary[]): { days: number; consumed: Nutrients } {
+export function weekAverage(summaries: readonly DaySummary[]): { days: number; consumed: Totals } {
   const days = summaries.filter((s) => s.hasRecords);
-  if (days.length === 0) return { days: 0, consumed: { ...ZERO } };
-  const total = sumNutrients(days.map((d) => d.consumed));
+  if (days.length === 0) return { days: 0, consumed: EMPTY_TOTALS };
+  const total = sumTotals(days.map((d) => d.consumed));
   const n = days.length;
-  return { days: n, consumed: { kcal: total.kcal / n, protein: total.protein / n, carbs: total.carbs / n, fat: total.fat / n } };
+  return { days: n, consumed: { kcal: total.kcal / n, protein: total.protein / n, carbs: total.carbs / n, fat: total.fat / n, missing: total.missing } };
 }
 
 // ---------- Metas (opcionais) ----------

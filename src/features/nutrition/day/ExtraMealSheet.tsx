@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { useServices } from "../../../app/services.ts";
-import { sumNutrients } from "../../../domain/nutrition/calc.ts";
 import { createExtraMeal } from "../../../domain/nutrition/day.ts";
-import { formatKcal } from "../../../domain/nutrition/numbers.ts";
+import { editableTotal, parseEditableItems, type EditableItem } from "../../../domain/nutrition/items.ts";
+import { formatKcal, formatMacros } from "../../../domain/nutrition/numbers.ts";
 import { MEAL_NAME_MAX, MEAL_NAME_SUGGESTIONS, validateMealBasics } from "../../../domain/nutrition/plan.ts";
 import type { FieldErrors } from "../../../domain/shared/validation.ts";
 import { deviceTimeZone, formatTime, type DayKey } from "../../../domain/time/dates.ts";
 import { BottomSheet, Button, Chip, showToast, TextField, TimeField } from "../../../ui/index.ts";
 import { ItemsEditor } from "../shared/ItemsEditor.tsx";
-import { editableNutrients, toDayItems, type EditableItem } from "../shared/items.ts";
 import { applyDayChange, newId } from "../state.ts";
 
 interface ExtraMealSheetProps {
@@ -40,7 +39,7 @@ export function ExtraMealSheet({ open, dayKey, closed, onClose }: ExtraMealSheet
   async function onSave() {
     const e: FieldErrors = {};
     const basics = validateMealBasics(name, time, e);
-    const parsed = toDayItems(items);
+    const parsed = parseEditableItems(items);
     if (!parsed.ok) Object.assign(e, parsed.errors);
     else if (parsed.items.length === 0) e.items = "Adicione ao menos um alimento.";
     if (Object.keys(e).length > 0 || !parsed.ok) return setErrors(e);
@@ -56,14 +55,14 @@ export function ExtraMealSheet({ open, dayKey, closed, onClose }: ExtraMealSheet
     }
   }
 
-  const total = sumNutrients(items.map(editableNutrients));
+  const total = editableTotal(items);
   return (
     <BottomSheet
       open={open}
       onClose={onClose}
       dismissible={!saving}
       title="Refeição extra"
-      description="Fora do plano, só para este dia."
+      description="Fora da dieta, só para este dia."
       actions={
         <>
           <Button variant="primary" loading={saving} onClick={onSave}>
@@ -95,7 +94,9 @@ export function ExtraMealSheet({ open, dayKey, closed, onClose }: ExtraMealSheet
               {errors.items}
             </p>
           ) : null}
-          <p className="meal-form__total num">Total ≈ {formatKcal(total.kcal)} kcal</p>
+          <p className="meal-form__total num">
+            Total ≈ {formatKcal(total.kcal)} kcal, {formatMacros(total)}
+          </p>
         </div>
         <label className="check-line">
           <input type="checkbox" className="check" checked={consumed} onChange={(e) => setConsumed(e.currentTarget.checked)} />

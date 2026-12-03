@@ -55,7 +55,8 @@ test("hora curta no fuso local", () => {
 test("sub-rotas da Alimentação e parâmetros", () => {
   assert.deepEqual(parseLocation("#/alimentacao"), { route: "alimentacao", section: "dia", params: {} });
   assert.deepEqual(parseLocation("#/alimentacao?dia=2026-12-01"), { route: "alimentacao", section: "dia", params: { dia: "2026-12-01" } });
-  assert.deepEqual(parseLocation("#/alimentacao/plano?nova=1"), { route: "alimentacao", section: "plano", params: { nova: "1" } });
+  assert.deepEqual(parseLocation("#/alimentacao/dietas?nova=1"), { route: "alimentacao", section: "dietas", params: { nova: "1" } });
+  assert.deepEqual(parseLocation("#/alimentacao/plano?nova=1"), { route: "alimentacao", section: "dietas", params: { nova: "1" } }, "endereço antigo continua funcionando");
   assert.equal(parseLocation("#/alimentacao/inexistente").route, "nao-encontrado");
   assert.equal(parseLocation("#/alimentacao/plano/extra").route, "nao-encontrado");
   assert.equal(parseLocation("#/treino/plano").route, "nao-encontrado");
@@ -63,5 +64,5 @@ test("sub-rotas da Alimentação e parâmetros", () => {
   assert.equal(nutritionHref(), "#/alimentacao");
   assert.equal(nutritionHref("dia", { dia: "2026-12-01" }), "#/alimentacao?dia=2026-12-01");
   assert.equal(nutritionHref("alimentos"), "#/alimentacao/alimentos");
-  assert.equal(nutritionHref("plano", { nova: undefined }), "#/alimentacao/plano");
+  assert.equal(nutritionHref("dietas", { nova: undefined }), "#/alimentacao/dietas");
 });

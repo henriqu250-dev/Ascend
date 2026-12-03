@@ -1,45 +1,61 @@
-import { useEffect, useState } from "react";
-import { itemNutrients } from "../../../domain/nutrition/calc.ts";
-import { searchFoods, snapshotOf } from "../../../domain/nutrition/food.ts";
-import { formatKcal, formatMacros, formatNumber, toInputText } from "../../../domain/nutrition/numbers.ts";
-import { validateAmount } from "../../../domain/nutrition/plan.ts";
-import type { Food } from "../../../domain/nutrition/types.ts";
-import { BottomSheet, Button, GroupedList, ListRow, NumberField, SearchField } from "../../../ui/index.ts";
+import { useEffect, useMemo, useState } from "react";
+import { entryFromFood, searchEntries, type FoodEntry } from "../../../domain/nutrition/entries.ts";
+import { editableFromEntry, parseQuantity, type EditableItem } from "../../../domain/nutrition/items.ts";
+import { formatAmount, formatKcal, formatMacros } from "../../../domain/nutrition/numbers.ts";
+import type { Food, ItemPortion } from "../../../domain/nutrition/types.ts";
+import { BottomSheet, Button, GroupedList, ListRow, SearchField } from "../../../ui/index.ts";
 import { IconAdd } from "../../../ui/icons.ts";
-import { useNutrition } from "../state.ts";
+import { AmountPanel } from "../shared/AmountPanel.tsx";
+import { sourceTag } from "../shared/labels.tsx";
+import { newId, useEntries } from "../state.ts";
 import { FoodEditorSheet } from "./FoodEditorSheet.tsx";
+
+export interface PickedFood {
+  entry: FoodEntry;
+  amount: number;
+  portion: ItemPortion | null;
+}
 
 interface FoodPickerSheetProps {
   open: boolean;
   onClose: () => void;
-  onPick: (food: Food, amount: number) => void;
+  onPick: (picked: PickedFood) => void;
+  /** Texto do botão de confirmação (ex.: "Adicionar ao Almoço"). */
+  confirmLabel?: string;
 }
 
-/** Busca um alimento (ou cadastra um novo) e escolhe a quantidade. */
-export function FoodPickerSheet({ open, onClose, onPick }: FoodPickerSheetProps) {
-  const { foods } = useNutrition();
+/** Valores por porção de referência, em uma linha. */
+export function perLine(entry: Pick<FoodEntry, "referenceAmount" | "unit" | "per">): string {
+  return `${formatAmount(entry.referenceAmount, entry.unit)}: ${formatKcal(entry.per.kcal)} kcal, ${formatMacros(entry.per)}`;
+}
+
+/**
+ * Adicionar alimento em dois passos na mesma folha: buscar (catálogo + seus alimentos) e informar a quantidade.
+ * Os valores aparecem calculados antes de confirmar.
+ */
+export function FoodPickerSheet({ open, onClose, onPick, confirmLabel = "Adicionar" }: FoodPickerSheetProps) {
+  const entries = useEntries();
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Food | null>(null);
-  const [amount, setAmount] = useState("");
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [selected, setSelected] = useState<FoodEntry | null>(null);
+  const [item, setItem] = useState<EditableItem | null>(null);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setQuery("");
     setSelected(null);
-    setError(undefined);
+    setItem(null);
   }, [open]);
 
-  function choose(food: Food) {
-    setSelected(food);
-    setAmount(toInputText(food.referenceAmount));
-    setError(undefined);
+  function choose(entry: FoodEntry) {
+    setSelected(entry);
+    // Começa pela primeira medida documentada (ex.: 1 unidade) ou pela porção de referência.
+    const first = entry.portions[0];
+    setItem(first ? editableFromEntry(entry, first.amount, { label: first.label, amount: first.amount, count: 1 }, newId()) : editableFromEntry(entry, entry.referenceAmount, null, newId()));
   }
 
-  const results = searchFoods(foods, query).slice(0, 40);
-  const parsed = validateAmount(amount);
-  const preview = selected && "value" in parsed ? itemNutrients(snapshotOf(selected, parsed.value)) : null;
+  const results = useMemo(() => searchEntries(entries.values(), query, { limit: 40 }), [entries, query]);
+  const parsed = item ? parseQuantity(item) : null;
 
   return (
     <>
@@ -47,18 +63,19 @@ export function FoodPickerSheet({ open, onClose, onPick }: FoodPickerSheetProps)
         open={open && !creating}
         onClose={onClose}
         title={selected ? selected.name : "Adicionar alimento"}
-        description={selected ? `${formatNumber(selected.referenceAmount)} ${selected.unit}: ${formatKcal(selected.per.kcal)} kcal, ${formatMacros(selected.per)}` : undefined}
+        description={selected ? `${perLine(selected)}${selected.sourceLabel ? `. ${selected.sourceLabel}` : ""}` : undefined}
         actions={
-          selected ? (
+          selected && item ? (
             <>
               <Button
                 variant="primary"
                 onClick={() => {
-                  if ("error" in parsed) return setError(parsed.error);
-                  onPick(selected, parsed.value);
+                  if (!parsed || "error" in parsed) return;
+                  onPick({ entry: selected, amount: parsed.amount, portion: parsed.portion });
                 }}
+                disabled={!parsed || "error" in parsed}
               >
-                Adicionar
+                {confirmLabel}
               </Button>
               <Button onClick={() => setSelected(null)}>Escolher outro</Button>
             </>
@@ -67,27 +84,26 @@ export function FoodPickerSheet({ open, onClose, onPick }: FoodPickerSheetProps)
           )
         }
       >
-        {selected ? (
-          <div className="picker__amount">
-            <NumberField label="Quantidade" value={amount} suffix={selected.unit} error={error} onChange={(v) => setAmount(v)} autoFocus />
-            <p className="picker__preview num" aria-live="polite">
-              {preview ? `≈ ${formatKcal(preview.kcal)} kcal, ${formatMacros(preview)}` : "Informe a quantidade."}
-            </p>
-          </div>
+        {selected && item ? (
+          <AmountPanel item={item} portions={selected.portions} onChange={setItem} autoFocus />
         ) : (
           <div className="picker">
-            <SearchField label="Buscar alimento" value={query} onChange={setQuery} placeholder="Ex.: arroz" />
+            <SearchField label="Buscar alimento" value={query} onChange={setQuery} placeholder="Ex.: arroz cozido, pão francês" autoFocus />
             {results.length > 0 ? (
-              <GroupedList label="Alimentos">
-                {results.map((f) => (
-                  <ListRow key={f.id} title={f.name} detail={`${formatNumber(f.referenceAmount)} ${f.unit}: ${formatKcal(f.per.kcal)} kcal`} onClick={() => choose(f)} />
+              <GroupedList label={query.trim() ? "Resultados" : "Usados recentemente e seus alimentos"}>
+                {results.map((e) => (
+                  <ListRow key={e.id} title={e.name} trailing={sourceTag(e)} detail={perLine(e)} onClick={() => choose(e)} />
                 ))}
               </GroupedList>
             ) : (
-              <p className="picker__empty">{foods.length === 0 ? "Você ainda não cadastrou alimentos." : `Nenhum alimento encontrado para "${query}".`}</p>
+              <p className="picker__empty">
+                {query.trim()
+                  ? `Nada encontrado para "${query.trim()}". Tente outra palavra (ex.: "cozido", "cru") ou cadastre o alimento.`
+                  : "Busque entre os alimentos da TACO e da TBCA ou cadastre o seu. Os que você usar aparecem aqui."}
+              </p>
             )}
             <Button icon={<IconAdd />} onClick={() => setCreating(true)}>
-              {query.trim() ? `Cadastrar "${query.trim()}"` : "Cadastrar novo alimento"}
+              {query.trim() ? `Cadastrar "${query.trim()}"` : "Cadastrar alimento próprio"}
             </Button>
           </div>
         )}
@@ -97,9 +113,11 @@ export function FoodPickerSheet({ open, onClose, onPick }: FoodPickerSheetProps)
         food={null}
         initialName={query.trim()}
         onClose={() => setCreating(false)}
-        onSaved={(food) => {
+        onSaved={(food: Food) => {
           setCreating(false);
-          choose(food);
+          const entry = entries.get(food.id);
+          // O mapa ainda pode não ter o alimento recém-salvo; monta a entrada direto do cadastro.
+          choose(entry ?? entryFromFood(food));
         }}
       />
     </>

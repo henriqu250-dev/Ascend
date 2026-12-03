@@ -27,8 +27,8 @@ export function HomeScreen() {
   const nutritionDetail =
     !day || day.meals.length === 0
       ? plan.length === 0
-        ? "Nenhuma refeição planejada"
-        : "Nenhuma refeição planejada para hoje"
+        ? "Nenhuma dieta montada"
+        : "Nenhuma refeição para hoje"
       : `${formatKcal(day.totals.consumed.kcal)} de ${formatKcal(day.totals.planned.kcal)} kcal${next ? `, próxima: ${next.name} às ${next.time}` : ""}`;
   const region = regionForLevel(LEVEL);
 

@@ -1,28 +1,26 @@
-// Plano de refeições: montado do zero pelo usuário (nome, horário, dias da semana, itens).
+// Dietas e suas refeições: montadas do zero pelo usuário (nome, horário, dias da semana, alimentos).
+// Uma dieta salva pode ser a ativa (vale por padrão) ou escolhida para um dia específico.
 import { cleanText, invalid, isIsoDateTime, isPlainObject, ok, type FieldErrors, type ValidationResult } from "../shared/validation.ts";
 import { compareTimes, isTimeOfDay, weekdayOfKey, weekdayOrder, weekdayShortLabel, type DayKey, type TimeOfDay, type WeekStart } from "../time/dates.ts";
-import { REFERENCE_MAX, snapshotOf } from "./food.ts";
-import { parseDecimal, toInputText } from "./numbers.ts";
-import type { Food, ItemSnapshot, PlanItem, PlanMeal } from "./types.ts";
+import { itemsTotal, sumTotals, type Totals } from "./calc.ts";
+import { snapshotOf, type FoodEntry } from "./entries.ts";
+import { isItemPortion, REFERENCE_MAX } from "./food.ts";
+import { parseEditableItems, type EditableItem } from "./items.ts";
+import type { Diet, ItemSnapshot, NutritionPrefs, PlanItem, PlanMeal } from "./types.ts";
 
 export const MEAL_NAME_MAX = 40;
+export const DIET_NAME_MAX = 40;
 
 /** Atalhos de digitação ao criar uma refeição. Nada é criado automaticamente. */
-export const MEAL_NAME_SUGGESTIONS = ["Café da manhã", "Lanche da manhã", "Almoço", "Café da tarde", "Pré-treino", "Pós-treino", "Jantar", "Ceia"] as const;
+export const MEAL_NAME_SUGGESTIONS = ["Café da manhã", "Lanche da manhã", "Almoço", "Lanche da tarde", "Pré-treino", "Pós-treino", "Jantar", "Ceia"] as const;
 
 export const ALL_WEEKDAYS: readonly number[] = [0, 1, 2, 3, 4, 5, 6];
-
-export interface ItemForm {
-  id: string;
-  foodId: string;
-  amount: string;
-}
 
 export interface MealForm {
   name: string;
   time: string;
   weekdays: number[];
-  items: ItemForm[];
+  items: EditableItem[];
 }
 
 export interface MealBasics {
@@ -39,15 +37,6 @@ export function emptyMealForm(): MealForm {
   return { name: "", time: "", weekdays: [...ALL_WEEKDAYS], items: [] };
 }
 
-export function mealFormFrom(meal: PlanMeal): MealForm {
-  return {
-    name: meal.name,
-    time: meal.time,
-    weekdays: [...meal.weekdays],
-    items: meal.items.map((i) => ({ id: i.id, foodId: i.foodId, amount: toInputText(i.amount) })),
-  };
-}
-
 export function validateMealBasics(name: string, time: string, errors: FieldErrors): MealBasics {
   const clean = cleanText(name);
   if (clean.length === 0) errors.name = "Dê um nome à refeição.";
@@ -56,48 +45,36 @@ export function validateMealBasics(name: string, time: string, errors: FieldErro
   return { name: clean, time };
 }
 
-/** Quantidade de um item: maior que zero e até 10.000. */
-export function validateAmount(raw: string): { value: number } | { error: string } {
-  const n = parseDecimal(raw);
-  if (n === null) return { error: raw.trim() === "" ? "Informe a quantidade." : "Use apenas números." };
-  if (n <= 0) return { error: "Precisa ser maior que zero." };
-  if (n > REFERENCE_MAX) return { error: `Use no máximo ${REFERENCE_MAX.toLocaleString("pt-BR")}.` };
-  return { value: n };
-}
-
-export function validateMealForm(form: MealForm, foodsById: ReadonlyMap<string, Food>): ValidationResult<PlanMealData> {
+/** Erros dos itens ficam em `item-<id>`. */
+export function validateMealForm(form: MealForm, entries: ReadonlyMap<string, FoodEntry>): ValidationResult<PlanMealData> {
   const errors: FieldErrors = {};
   const basics = validateMealBasics(form.name, form.time, errors);
   const weekdays = [...new Set(form.weekdays)].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort();
   if (weekdays.length === 0) errors.weekdays = "Escolha ao menos um dia da semana.";
-  const items: PlanItem[] = [];
-  for (const item of form.items) {
-    if (!foodsById.has(item.foodId)) {
-      errors[`item-${item.id}`] = "Alimento não encontrado.";
-      continue;
-    }
-    const amount = validateAmount(item.amount);
-    if ("error" in amount) errors[`item-${item.id}`] = amount.error;
-    else items.push({ id: item.id, foodId: item.foodId, amount: amount.value });
-  }
-  if (Object.keys(errors).length > 0) return invalid(errors);
+  for (const item of form.items) if (!entries.has(item.foodId)) errors[`item-${item.id}`] = "Alimento não encontrado.";
+  const parsed = parseEditableItems(form.items);
+  if (!parsed.ok) for (const [id, message] of Object.entries(parsed.errors)) errors[`item-${id}`] = message;
+  if (Object.keys(errors).length > 0 || !parsed.ok) return invalid(errors);
+  const items = parsed.items.map<PlanItem>((i) => ({ id: i.id, foodId: i.foodId, amount: i.amount, portion: i.portion }));
   return ok({ ...basics, weekdays, items });
 }
 
-export function createPlanMeal(data: PlanMealData, id: string, now: Date): PlanMeal {
+export function createPlanMeal(data: PlanMealData, dietId: string, id: string, now: Date): PlanMeal {
   const at = now.toISOString();
-  return { id, ...data, createdAt: at, updatedAt: at };
+  return { id, dietId, ...data, createdAt: at, updatedAt: at };
 }
 
 export function updatePlanMeal(meal: PlanMeal, data: PlanMealData, now: Date): PlanMeal {
   return { ...meal, ...data, updatedAt: now.toISOString() };
 }
 
+function withSuffix(name: string, suffix: string, max: number): string {
+  return name.length + suffix.length > max ? name.slice(0, max - suffix.length).trimEnd() + suffix : name + suffix;
+}
+
 export function duplicatePlanMeal(meal: PlanMeal, newId: string, newItemId: () => string, now: Date): PlanMeal {
-  const suffix = " (cópia)";
-  const name = meal.name.length + suffix.length > MEAL_NAME_MAX ? meal.name.slice(0, MEAL_NAME_MAX - suffix.length).trimEnd() + suffix : meal.name + suffix;
   const at = now.toISOString();
-  return { ...meal, id: newId, name, items: meal.items.map((i) => ({ ...i, id: newItemId() })), createdAt: at, updatedAt: at };
+  return { ...meal, id: newId, name: withSuffix(meal.name, " (cópia)", MEAL_NAME_MAX), items: meal.items.map((i) => ({ ...i, id: newItemId() })), createdAt: at, updatedAt: at };
 }
 
 /** Ordena pelo horário no dia lógico (04:00 primeiro); empate pela ordem de criação. */
@@ -105,22 +82,42 @@ export function sortByTime<T extends { time: TimeOfDay; createdAt: string }>(mea
   return [...meals].sort((a, b) => compareTimes(a.time, b.time) || a.createdAt.localeCompare(b.createdAt));
 }
 
-export function mealsForDay(plan: readonly PlanMeal[], dayKey: DayKey): PlanMeal[] {
-  const weekday = weekdayOfKey(dayKey);
-  return sortByTime(plan.filter((m) => m.weekdays.includes(weekday)));
+export function mealsOfDiet(plan: readonly PlanMeal[], dietId: string | null): PlanMeal[] {
+  return dietId === null ? [] : sortByTime(plan.filter((m) => m.dietId === dietId));
 }
 
-export function planSnapshot(meal: PlanMeal, foodsById: ReadonlyMap<string, Food>): ItemSnapshot[] {
+/** Refeições de uma dieta que valem naquele dia da semana. */
+export function mealsForDay(plan: readonly PlanMeal[], dietId: string | null, dayKey: DayKey): PlanMeal[] {
+  const weekday = weekdayOfKey(dayKey);
+  return mealsOfDiet(plan, dietId).filter((m) => m.weekdays.includes(weekday));
+}
+
+export function planSnapshot(meal: PlanMeal, entries: ReadonlyMap<string, FoodEntry>): ItemSnapshot[] {
   const out: ItemSnapshot[] = [];
   for (const item of meal.items) {
-    const food = foodsById.get(item.foodId);
-    if (food) out.push(snapshotOf(food, item.amount));
+    const entry = entries.get(item.foodId);
+    if (entry) out.push(snapshotOf(entry, item.amount, item.portion));
   }
   return out;
 }
 
+export function mealTotals(meal: PlanMeal, entries: ReadonlyMap<string, FoodEntry>): Totals {
+  return itemsTotal(planSnapshot(meal, entries));
+}
+
+/** Total de um dia típico da dieta (refeições de todos os dias + as daquele dia da semana). */
+export function dietDayTotals(plan: readonly PlanMeal[], dietId: string, dayKey: DayKey, entries: ReadonlyMap<string, FoodEntry>): Totals {
+  return sumTotals(mealsForDay(plan, dietId, dayKey).map((m) => mealTotals(m, entries)));
+}
+
 export function isFoodInPlan(plan: readonly PlanMeal[], foodId: string): boolean {
   return plan.some((m) => m.items.some((i) => i.foodId === foodId));
+}
+
+/** Onde um alimento é usado: "Almoço (Dieta de treino)". */
+export function foodUsage(plan: readonly PlanMeal[], diets: readonly Diet[], foodId: string): string[] {
+  const names = new Map(diets.map((d) => [d.id, d.name]));
+  return plan.filter((m) => m.items.some((i) => i.foodId === foodId)).map((m) => `${m.name} (${names.get(m.dietId) ?? "dieta"})`);
 }
 
 export function weekdaysLabel(weekdays: readonly number[], weekStartsOn: WeekStart): string {
@@ -134,14 +131,97 @@ export function weekdaysLabel(weekdays: readonly number[], weekStartsOn: WeekSta
     .join(", ");
 }
 
+// ---------- Dietas ----------
+
+export function validateDietName(raw: string, diets: readonly Diet[], exceptId?: string): ValidationResult<string> {
+  const name = cleanText(raw);
+  if (!name) return invalid({ name: "Dê um nome à dieta." });
+  if (name.length > DIET_NAME_MAX) return invalid({ name: `Use no máximo ${DIET_NAME_MAX} caracteres.` });
+  if (diets.some((d) => d.id !== exceptId && d.name.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) return invalid({ name: "Já existe uma dieta com esse nome." });
+  return ok(name);
+}
+
+export function createDiet(name: string, id: string, now: Date): Diet {
+  const at = now.toISOString();
+  return { id, name, createdAt: at, updatedAt: at };
+}
+
+export function renameDiet(diet: Diet, name: string, now: Date): Diet {
+  return { ...diet, name, updatedAt: now.toISOString() };
+}
+
+/** Nome livre para uma cópia: "Dieta (cópia)", "Dieta (cópia 2)"… */
+export function copyName(name: string, diets: readonly Diet[]): string {
+  const taken = new Set(diets.map((d) => d.name.toLocaleLowerCase("pt-BR")));
+  for (let n = 1; n < 100; n++) {
+    const candidate = withSuffix(name, n === 1 ? " (cópia)" : ` (cópia ${n})`, DIET_NAME_MAX);
+    if (!taken.has(candidate.toLocaleLowerCase("pt-BR"))) return candidate;
+  }
+  return withSuffix(name, ` (${Date.now()})`, DIET_NAME_MAX);
+}
+
+/** Copia a dieta e todas as refeições, com ids novos. */
+export function duplicateDiet(diet: Diet, plan: readonly PlanMeal[], diets: readonly Diet[], newId: () => string, now: Date): { diet: Diet; meals: PlanMeal[] } {
+  const copy = createDiet(copyName(diet.name, diets), newId(), now);
+  const at = now.toISOString();
+  const meals = mealsOfDiet(plan, diet.id).map((m) => ({ ...m, id: newId(), dietId: copy.id, items: m.items.map((i) => ({ ...i, id: newId() })), createdAt: at, updatedAt: at }));
+  return { diet: copy, meals };
+}
+
+/** Uma dieta nova a partir das refeições de um dia (o que foi comido nas consumidas; o planejado nas demais). */
+export function dietFromDay(
+  meals: ReadonlyArray<{ name: string; time: TimeOfDay; status: string; items: ReadonlyArray<ItemSnapshot & { eaten: boolean }> }>,
+  name: string,
+  newId: () => string,
+  now: Date,
+): { diet: Diet; meals: PlanMeal[] } {
+  const diet = createDiet(name, newId(), now);
+  const at = now.toISOString();
+  const planMeals = meals
+    .filter((m) => m.status !== "ignorada")
+    .map<PlanMeal>((m, i) => ({
+      id: newId(),
+      dietId: diet.id,
+      name: m.name,
+      time: m.time,
+      weekdays: [...ALL_WEEKDAYS],
+      items: m.items
+        .filter((it) => m.status !== "consumida" || it.eaten)
+        .map((it) => ({ id: newId(), foodId: it.foodId, amount: it.amount, portion: it.portion ? { ...it.portion } : null })),
+      // Mantém a ordem do dia mesmo com horários iguais.
+      createdAt: new Date(now.getTime() + i).toISOString(),
+      updatedAt: at,
+    }));
+  return { diet, meals: planMeals };
+}
+
+// ---------- Validação estrutural (banco e backup) ----------
+
+export function isPlanItem(i: unknown): i is PlanItem {
+  return (
+    isPlainObject(i) &&
+    Object.keys(i).sort().join(",") === "amount,foodId,id,portion" &&
+    typeof i.id === "string" &&
+    typeof i.foodId === "string" &&
+    i.foodId.length > 0 &&
+    typeof i.amount === "number" &&
+    Number.isFinite(i.amount) &&
+    i.amount > 0 &&
+    i.amount <= REFERENCE_MAX &&
+    (i.portion === null || isItemPortion(i.portion))
+  );
+}
+
 export function isPlanMealRecord(v: unknown): v is PlanMeal {
   if (!isPlainObject(v)) return false;
-  if (Object.keys(v).sort().join(",") !== "createdAt,id,items,name,time,updatedAt,weekdays") return false;
+  if (Object.keys(v).sort().join(",") !== "createdAt,dietId,id,items,name,time,updatedAt,weekdays") return false;
   const items = v.items;
   const weekdays = v.weekdays;
   return (
     typeof v.id === "string" &&
     v.id.length > 0 &&
+    typeof v.dietId === "string" &&
+    v.dietId.length > 0 &&
     typeof v.name === "string" &&
     v.name === cleanText(v.name) &&
     v.name.length >= 1 &&
@@ -153,18 +233,33 @@ export function isPlanMealRecord(v: unknown): v is PlanMeal {
     new Set(weekdays).size === weekdays.length &&
     weekdays.every((d) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6) &&
     Array.isArray(items) &&
-    items.every(
-      (i) =>
-        isPlainObject(i) &&
-        Object.keys(i).sort().join(",") === "amount,foodId,id" &&
-        typeof i.id === "string" &&
-        typeof i.foodId === "string" &&
-        typeof i.amount === "number" &&
-        Number.isFinite(i.amount) &&
-        i.amount > 0 &&
-        i.amount <= REFERENCE_MAX,
-    ) &&
+    items.every(isPlanItem) &&
     isIsoDateTime(v.createdAt) &&
+    isIsoDateTime(v.updatedAt)
+  );
+}
+
+export function isDietRecord(v: unknown): v is Diet {
+  return (
+    isPlainObject(v) &&
+    Object.keys(v).sort().join(",") === "createdAt,id,name,updatedAt" &&
+    typeof v.id === "string" &&
+    v.id.length > 0 &&
+    typeof v.name === "string" &&
+    v.name === cleanText(v.name) &&
+    v.name.length >= 1 &&
+    v.name.length <= DIET_NAME_MAX &&
+    isIsoDateTime(v.createdAt) &&
+    isIsoDateTime(v.updatedAt)
+  );
+}
+
+export function isNutritionPrefsRecord(v: unknown): v is NutritionPrefs {
+  return (
+    isPlainObject(v) &&
+    Object.keys(v).sort().join(",") === "activeDietId,id,updatedAt" &&
+    v.id === "prefs" &&
+    (v.activeDietId === null || (typeof v.activeDietId === "string" && v.activeDietId.length > 0)) &&
     isIsoDateTime(v.updatedAt)
   );
 }

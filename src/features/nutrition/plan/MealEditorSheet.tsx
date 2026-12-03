@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useServices } from "../../../app/services.ts";
 import { settingsStore } from "../../../app/state.ts";
-import { sumNutrients } from "../../../domain/nutrition/calc.ts";
+import { addValues, EMPTY_TOTALS } from "../../../domain/nutrition/calc.ts";
+import { editableFromPlanItem, editableValues, type EditableItem } from "../../../domain/nutrition/items.ts";
 import { formatKcal, formatMacros } from "../../../domain/nutrition/numbers.ts";
 import {
   ALL_WEEKDAYS,
@@ -18,19 +19,21 @@ import { weekdayOrder, weekdayShortLabel } from "../../../domain/time/dates.ts";
 import { BottomSheet, Button, Chip, ConfirmSheet, showToast, TextField, TimeField, useStore, WeekdayPicker } from "../../../ui/index.ts";
 import { IconDelete, IconDuplicate } from "../../../ui/icons.ts";
 import { ItemsEditor } from "../shared/ItemsEditor.tsx";
-import { editableFromPlanItem, editableNutrients, type EditableItem } from "../shared/items.ts";
-import { deletePlanMeal, foodsMap, newId, savePlanMeal, useNutrition } from "../state.ts";
+import { deletePlanMeal, newId, savePlanMeal, useEntries, useNutrition } from "../state.ts";
 
 interface MealEditorSheetProps {
   open: boolean;
   /** null = nova refeição. */
   meal: PlanMeal | null;
+  /** Dieta da refeição nova. */
+  dietId: string;
   onClose: () => void;
 }
 
-export function MealEditorSheet({ open, meal, onClose }: MealEditorSheetProps) {
+export function MealEditorSheet({ open, meal, dietId, onClose }: MealEditorSheetProps) {
   const services = useServices();
-  const { foods, plan } = useNutrition();
+  const { plan } = useNutrition();
+  const entries = useEntries();
   const settings = useStore(settingsStore);
   const [name, setName] = useState("");
   const [time, setTime] = useState("");
@@ -43,25 +46,24 @@ export function MealEditorSheet({ open, meal, onClose }: MealEditorSheetProps) {
 
   useEffect(() => {
     if (!open) return;
-    const map = foodsMap(foods);
     setName(meal?.name ?? "");
     setTime(meal?.time ?? "");
     setWeekdays(meal ? [...meal.weekdays] : [...ALL_WEEKDAYS]);
-    setItems(meal ? meal.items.map((i) => editableFromPlanItem(i, map)).filter((i): i is EditableItem => i !== null) : []);
+    setItems(meal ? meal.items.map((i) => editableFromPlanItem(i, entries)).filter((i): i is EditableItem => i !== null) : []);
     setErrors({});
   }, [open, meal?.id]);
 
   const itemErrors = Object.fromEntries(Object.entries(errors).filter(([k]) => k.startsWith("item-")).map(([k, v]) => [k.slice(5), v]));
-  const total = sumNutrients(items.map(editableNutrients));
-  const usedNames = new Set(plan.map((m) => m.name));
+  const total = items.map(editableValues).reduce(addValues, EMPTY_TOTALS);
+  const usedNames = new Set(plan.filter((m) => m.dietId === (meal?.dietId ?? dietId)).map((m) => m.name));
   const suggestions = MEAL_NAME_SUGGESTIONS.filter((s) => !usedNames.has(s) || s === meal?.name);
 
   async function onSave() {
-    const result = validateMealForm({ name, time, weekdays, items: items.map((i) => ({ id: i.id, foodId: i.foodId, amount: i.amountText })) }, foodsMap(foods));
+    const result = validateMealForm({ name, time, weekdays, items }, entries);
     if (!result.ok) return setErrors(result.errors);
     setSaving(true);
     try {
-      const saved = meal ? updatePlanMeal(meal, result.value, new Date()) : createPlanMeal(result.value, newId(), new Date());
+      const saved = meal ? updatePlanMeal(meal, result.value, new Date()) : createPlanMeal(result.value, dietId, newId(), new Date());
       await savePlanMeal(services, saved);
       showToast({ tone: "success", message: meal ? "Refeição atualizada." : "Refeição criada." });
       onClose();
@@ -88,7 +90,7 @@ export function MealEditorSheet({ open, meal, onClose }: MealEditorSheetProps) {
     setDeleting(true);
     try {
       await deletePlanMeal(services, meal.id);
-      showToast({ tone: "success", message: "Refeição excluída do plano." });
+      showToast({ tone: "success", message: "Refeição excluída da dieta." });
       setConfirmDelete(false);
       onClose();
     } catch {
@@ -141,7 +143,7 @@ export function MealEditorSheet({ open, meal, onClose }: MealEditorSheetProps) {
             <h3 className="meal-form__subtitle">Alimentos</h3>
             <ItemsEditor items={items} onChange={setItems} errors={itemErrors} />
             <p className="meal-form__total num">
-              Total ≈ {formatKcal(total.kcal)} kcal, {formatMacros(total)}
+              Total da refeição ≈ {formatKcal(total.kcal)} kcal, {formatMacros(total)}
             </p>
           </div>
           {meal ? (
@@ -150,7 +152,7 @@ export function MealEditorSheet({ open, meal, onClose }: MealEditorSheetProps) {
                 Duplicar refeição
               </Button>
               <Button variant="quiet" icon={<IconDelete />} onClick={() => setConfirmDelete(true)}>
-                Excluir do plano
+                Excluir da dieta
               </Button>
             </div>
           ) : null}
@@ -158,8 +160,8 @@ export function MealEditorSheet({ open, meal, onClose }: MealEditorSheetProps) {
       </BottomSheet>
       <ConfirmSheet
         open={open && confirmDelete}
-        title={`Excluir "${meal?.name ?? ""}" do plano?`}
-        description="Ela deixa de aparecer nos próximos dias. O que já foi registrado continua no histórico."
+        title={`Excluir "${meal?.name ?? ""}" da dieta?`}
+        description="Ela deixa de aparecer nos próximos dias com esta dieta. O que já foi registrado continua no histórico."
         confirmLabel="Excluir refeição"
         busy={deleting}
         onConfirm={() => void onDelete()}

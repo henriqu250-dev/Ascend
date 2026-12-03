@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { useServices } from "../../../app/services.ts";
-import { sumNutrients } from "../../../domain/nutrition/calc.ts";
 import { applyMealEdit, deleteExtraMeal, restorePlanned, type MealView } from "../../../domain/nutrition/day.ts";
-import { formatKcal } from "../../../domain/nutrition/numbers.ts";
+import { editableFromDayItem, editableTotal, parseEditableItems, type EditableItem } from "../../../domain/nutrition/items.ts";
+import { formatKcal, formatMacros } from "../../../domain/nutrition/numbers.ts";
 import type { MealStatus } from "../../../domain/nutrition/types.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
 import { BottomSheet, Button, ChoiceGrid, ConfirmSheet, showToast } from "../../../ui/index.ts";
 import { IconDelete, IconUndo } from "../../../ui/icons.ts";
 import { ItemsEditor } from "../shared/ItemsEditor.tsx";
-import { editableFromDayItem, editableNutrients, toDayItems, type EditableItem } from "../shared/items.ts";
 import { STATUS_CHOICES } from "../shared/labels.tsx";
 import { applyDayChange, newId } from "../state.ts";
 
@@ -53,13 +52,13 @@ export function MealSheet({ meal, dayKey, editable, closed, onClose }: MealSheet
 
   function onSave() {
     if (!meal) return;
-    const parsed = toDayItems(items);
+    const parsed = parseEditableItems(items);
     if (!parsed.ok) return setErrors(parsed.errors);
     void run(applyMealEdit(meal, { status, items: parsed.items }, ctx()), "Refeição atualizada.");
   }
 
-  const eaten = sumNutrients(items.filter((i) => i.eaten).map(editableNutrients));
-  const planned = meal?.plannedTotals.kcal ?? 0;
+  const eaten = editableTotal(items.filter((i) => i.eaten));
+  const planned = meal?.plannedTotals;
 
   return (
     <>
@@ -68,7 +67,7 @@ export function MealSheet({ meal, dayKey, editable, closed, onClose }: MealSheet
         onClose={onClose}
         dismissible={!saving}
         title={meal?.name ?? ""}
-        description={meal ? `${meal.time}, ${meal.extra ? "refeição extra" : "do plano"}${editable ? "" : ". Prévia: registros ficam disponíveis no dia."}` : undefined}
+        description={meal ? `${meal.time}, ${meal.extra ? "refeição extra" : "da dieta"}${editable ? "" : ". Prévia: registros ficam disponíveis no dia."}` : undefined}
         actions={
           editable ? (
             <>
@@ -94,11 +93,13 @@ export function MealSheet({ meal, dayKey, editable, closed, onClose }: MealSheet
             <dl className="meal-sheet__totals">
               <div>
                 <dt>Planejado</dt>
-                <dd className="num">≈ {formatKcal(status === "ignorada" ? 0 : meal.extra ? 0 : planned)} kcal</dd>
+                <dd className="num">{planned && !meal.extra && status !== "ignorada" ? `≈ ${formatKcal(planned.kcal)} kcal` : "—"}</dd>
+                {planned && !meal.extra && status !== "ignorada" ? <dd className="meal-sheet__macros num">{formatMacros(planned)}</dd> : null}
               </div>
               <div>
                 <dt>Consumido</dt>
-                <dd className="num">≈ {formatKcal(status === "consumida" ? eaten.kcal : 0)} kcal</dd>
+                <dd className="num">{status === "consumida" ? `≈ ${formatKcal(eaten.kcal)} kcal` : "—"}</dd>
+                {status === "consumida" ? <dd className="meal-sheet__macros num">{formatMacros(eaten)}</dd> : null}
               </div>
             </dl>
             {editable && meal.customized && !meal.extra ? (

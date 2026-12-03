@@ -1,0 +1,181 @@
+{
+  "_fonte": "Medidas caseiras publicadas na TBCA (USP/FoRC), página de cada alimento, consultadas em 02/12/2026. 'Pedaço/Unidade/Fatia (M)' é a medida média da TBCA; o rótulo abaixo usa o nome mais natural para o alimento e a nota guarda o rótulo original. Volumes (mL) são convertidos considerando 1 mL ≈ 1 g, e isso aparece na nota.",
+  "medidas": [
+    {
+      "alimentos": ["taco:53"],
+      "fonte": { "codigo": "BRC0002A", "nome": "Pão francês, de padaria, c/ farinha de trigo refinada" },
+      "medidas": [{ "rotulo": "unidade média", "gramas": 50, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["tbca:BRC0003A"],
+      "fonte": { "codigo": "BRC0003A", "nome": "Pão, forma, c/ farinha de trigo refinada, tradicional" },
+      "medidas": [{ "rotulo": "fatia média", "gramas": 25, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["taco:52"],
+      "fonte": { "codigo": "BRC0155A", "nome": "Pão, integral, forma (média de diferentes marcas)" },
+      "medidas": [{ "rotulo": "fatia média", "gramas": 25, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["taco:488"],
+      "fonte": { "codigo": "BRC0010J", "nome": "Ovo, galinha, inteiro, cozido, s/ sal" },
+      "medidas": [{ "rotulo": "unidade média", "gramas": 50, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["taco:489"],
+      "fonte": { "codigo": "BRC0011J", "nome": "Ovo, galinha, inteiro, cru" },
+      "medidas": [{ "rotulo": "unidade média", "gramas": 50, "original": "Unidade média" }]
+    },
+    {
+      "alimentos": ["taco:490"],
+      "fonte": { "codigo": "BRC0015J", "nome": "Ovo, galinha, inteiro, frito (c/ óleo de soja), s/ sal" },
+      "medidas": [{ "rotulo": "unidade média", "gramas": 50, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["taco:182"],
+      "fonte": { "codigo": "BRC0011C", "nome": "Banana, prata, in natura" },
+      "medidas": [{ "rotulo": "unidade média", "gramas": 40, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["taco:179"],
+      "fonte": { "codigo": "BRC0007C", "nome": "Banana, var. Nanica, in natura" },
+      "medidas": [{ "rotulo": "unidade média", "gramas": 50, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["taco:214"],
+      "fonte": { "codigo": "BRC0020C", "nome": "Laranja, Pera, in natura" },
+      "medidas": [{ "rotulo": "unidade média", "gramas": 140, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["taco:222"],
+      "fonte": { "codigo": "BRC0064C", "nome": "Maçã, Fuji, c/ casca, in natura" },
+      "medidas": [{ "rotulo": "unidade média", "gramas": 130, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["taco:226"],
+      "fonte": { "codigo": "BRC0044C", "nome": "Mamão, Papaia, polpa, in natura" },
+      "medidas": [{ "rotulo": "unidade média (polpa)", "gramas": 310, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["taco:3", "taco:5"],
+      "fonte": { "codigo": "BRC0018A", "nome": "Arroz polido, cozido, s/ óleo, s/ sal" },
+      "medidas": [
+        { "rotulo": "colher de servir cheia", "gramas": 55 },
+        { "rotulo": "colher de sopa cheia", "gramas": 20 },
+        { "rotulo": "escumadeira cheia", "gramas": 85 }
+      ]
+    },
+    {
+      "alimentos": ["taco:561"],
+      "fonte": { "codigo": "BRC0001T", "nome": "Feijão, carioca, cozido (50% grão e 50% caldo), s/ óleo, s/ sal" },
+      "medidas": [
+        { "rotulo": "concha cheia", "gramas": 140 },
+        { "rotulo": "concha rasa", "gramas": 80 },
+        { "rotulo": "colher de servir cheia", "gramas": 35 },
+        { "rotulo": "colher de sopa cheia", "gramas": 17 }
+      ]
+    },
+    {
+      "alimentos": ["tbca:BRC0116A"],
+      "fonte": { "codigo": "BRC0116A", "nome": "Macarrão, farinha de trigo refinada, seco, cozido, drenado, s/ óleo, s/ sal" },
+      "medidas": [
+        { "rotulo": "colher de servir cheia", "gramas": 50 },
+        { "rotulo": "colher de servir rasa", "gramas": 25 },
+        { "rotulo": "escumadeira cheia", "gramas": 110 },
+        { "rotulo": "escumadeira rasa", "gramas": 75 },
+        { "rotulo": "prato fundo", "gramas": 200 },
+        { "rotulo": "prato raso", "gramas": 280 }
+      ]
+    },
+    {
+      "alimentos": ["taco:7"],
+      "fonte": { "codigo": "BRC0026A", "nome": "Aveia, flocos, finos" },
+      "medidas": [
+        { "rotulo": "colher de sopa cheia", "gramas": 15 },
+        { "rotulo": "colher de sopa rasa", "gramas": 7 },
+        { "rotulo": "colher de sobremesa cheia", "gramas": 7 },
+        { "rotulo": "colher de sobremesa rasa", "gramas": 5 },
+        { "rotulo": "colher de chá cheia", "gramas": 4 },
+        { "rotulo": "colher de chá rasa", "gramas": 1.7 }
+      ]
+    },
+    {
+      "alimentos": ["taco:260"],
+      "fonte": { "codigo": "BRC0002D", "nome": "Azeite, oliva" },
+      "medidas": [
+        { "rotulo": "colher de sopa rasa", "gramas": 8 },
+        { "rotulo": "colher de sobremesa rasa", "gramas": 5 },
+        { "rotulo": "colher de chá rasa", "gramas": 2 },
+        { "rotulo": "colher de café rasa", "gramas": 1 }
+      ]
+    },
+    {
+      "alimentos": ["taco:494"],
+      "fonte": { "codigo": "BRC0007K", "nome": "Açúcar, refinado" },
+      "medidas": [
+        { "rotulo": "colher de sopa cheia", "gramas": 24 },
+        { "rotulo": "colher de sopa rasa", "gramas": 15 },
+        { "rotulo": "colher de sobremesa cheia", "gramas": 16 },
+        { "rotulo": "colher de sobremesa rasa", "gramas": 9 },
+        { "rotulo": "colher de chá cheia", "gramas": 5 },
+        { "rotulo": "colher de chá rasa", "gramas": 3 },
+        { "rotulo": "colher de café cheia", "gramas": 2 },
+        { "rotulo": "colher de café rasa", "gramas": 1 },
+        { "rotulo": "xícara de chá", "gramas": 170 },
+        { "rotulo": "copo americano duplo", "gramas": 219 },
+        { "rotulo": "copo americano pequeno", "gramas": 160 }
+      ]
+    },
+    {
+      "alimentos": ["taco:463"],
+      "fonte": { "codigo": "BRC0059G", "nome": "Queijo, leite de vaca, muçarela" },
+      "medidas": [{ "rotulo": "fatia média", "gramas": 20, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["taco:461"],
+      "fonte": { "codigo": "BRC0052G", "nome": "Queijo, Minas, frescal" },
+      "medidas": [{ "rotulo": "fatia média", "gramas": 30 }]
+    },
+    {
+      "alimentos": ["taco:468"],
+      "fonte": { "codigo": "BRC0066G", "nome": "Queijo, requeijão (média de diferentes amostras)" },
+      "medidas": [
+        { "rotulo": "colher de sopa cheia", "gramas": 30 },
+        { "rotulo": "colher de sopa rasa", "gramas": 15 }
+      ]
+    },
+    {
+      "alimentos": ["taco:261", "taco:262"],
+      "fonte": { "codigo": "BRC0004D", "nome": "Manteiga (média várias amostras, c/ e s/ sal)" },
+      "medidas": [
+        { "rotulo": "colher de sopa cheia", "gramas": 32 },
+        { "rotulo": "colher de sopa rasa", "gramas": 19 },
+        { "rotulo": "colher de sobremesa cheia", "gramas": 23 },
+        { "rotulo": "colher de sobremesa rasa", "gramas": 13 },
+        { "rotulo": "colher de chá cheia", "gramas": 8 },
+        { "rotulo": "colher de chá rasa", "gramas": 4 }
+      ]
+    },
+    {
+      "alimentos": ["taco:88"],
+      "fonte": { "codigo": "BRC0042B", "nome": "Batata, doce, s/ casca, cozida, drenada, s/ óleo, s/ sal" },
+      "medidas": [
+        { "rotulo": "colher de sopa cheia", "gramas": 42 },
+        { "rotulo": "colher de sopa rasa", "gramas": 30 }
+      ]
+    },
+    {
+      "alimentos": ["tbca:BRC0906B"],
+      "fonte": { "codigo": "BRC0906B", "nome": "Tapioca, sem manteiga, sem recheio" },
+      "medidas": [{ "rotulo": "unidade média", "gramas": 60, "original": "Pedaço/Unidade/Fatia (M)" }]
+    },
+    {
+      "alimentos": ["tbca:BRC0044G", "tbca:BRC0046G", "tbca:BRC0070G"],
+      "fonte": { "codigo": "BRC0044G", "nome": "Leite, vaca, integral, fluído, UHT" },
+      "medidas": [
+        { "rotulo": "copo americano duplo", "gramas": 240, "original": "Copo americano duplo (240 mL)", "volumeMl": 240 },
+        { "rotulo": "copo americano pequeno", "gramas": 165, "original": "Copo americano pequeno (165 mL)", "volumeMl": 165 }
+      ]
+    }
+  ]
+}

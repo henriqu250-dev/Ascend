@@ -3,11 +3,11 @@ import { nutritionHref } from "../../../app/router.ts";
 import { settingsStore } from "../../../app/state.ts";
 import { buildDayView } from "../../../domain/nutrition/day.ts";
 import { summarizeDay, weekAverage, type DaySummary } from "../../../domain/nutrition/history.ts";
-import { formatGrams, formatKcal } from "../../../domain/nutrition/numbers.ts";
+import { formatKcal, formatMacros } from "../../../domain/nutrition/numbers.ts";
 import { addDays, formatDayCompact, isDayKey, relativeDayLabel, weekOfKey, weekStartKey } from "../../../domain/time/dates.ts";
 import { GroupedList, ListRow, LoadingRegion, Section, Skeleton, useStore, WeekBars, type WeekBar } from "../../../ui/index.ts";
 import { IconBack, IconChevron } from "../../../ui/icons.ts";
-import { foodsMap, useNutrition, useRangeRecords, useToday } from "../state.ts";
+import { dayDietId, entriesOf, isClosed, useNutrition, useRangeRecords, useToday } from "../state.ts";
 
 export function HistorySection() {
   const today = useToday();
@@ -28,9 +28,10 @@ export function HistorySection() {
       dayKey: d.key,
       todayKey: today,
       plan: state.plan,
+      dietId: dayDietId(state, d.key),
       records: records.filter((r) => r.dayKey === d.key),
-      foodsById: foodsMap(state.foods),
-      closed: state.closedDays.has(d.key),
+      entries: entriesOf(state),
+      closed: isClosed(state, d.key),
     });
     return { key: d.key, summary: summarizeDay(view) };
   });
@@ -72,7 +73,7 @@ export function HistorySection() {
               <p className="section-note">Nenhum dia com registros nesta semana.</p>
             ) : (
               <p className="history__avg num">
-                ≈ {formatKcal(avg.consumed.kcal)} kcal por dia, P {formatGrams(avg.consumed.protein)} g, C {formatGrams(avg.consumed.carbs)} g, G {formatGrams(avg.consumed.fat)} g.{" "}
+                ≈ {formatKcal(avg.consumed.kcal)} kcal por dia, {formatMacros(avg.consumed)}.{" "}
                 <span className="history__days">
                   Média de {avg.days} {avg.days === 1 ? "dia" : "dias"} com registros.
                 </span>

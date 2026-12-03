@@ -1,0 +1,581 @@
+ASCEND — Alimentação v2: execução completa de npm test em 02/12/2026 22:17 -0300
+
+
+> ascend@0.3.0 test
+> npm run typecheck && npm run test:unit && npm run build && npm run test:e2e
+
+
+> ascend@0.3.0 typecheck
+> tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.node.json
+
+
+> ascend@0.3.0 test:unit
+> node --test "tests/unit/**/*.test.ts"
+
+TAP version 13
+# Subtest: rotas: hash vazio abre o Início; rotas conhecidas e desconhecidas
+ok 1 - rotas: hash vazio abre o Início; rotas conhecidas e desconhecidas
+# Subtest: cinco abas na ordem aprovada, cada uma com endereço próprio
+ok 2 - cinco abas na ordem aprovada, cada uma com endereço próprio
+# Subtest: título da janela por rota
+ok 3 - título da janela por rota
+# Subtest: próximo passo: nome, primeira refeição, primeiro backup, depois nada
+ok 4 - próximo passo: nome, primeira refeição, primeiro backup, depois nada
+# Subtest: Valcinza: região por nível e as três classes aprovadas
+ok 5 - Valcinza: região por nível e as três classes aprovadas
+# Subtest: hora curta no fuso local
+ok 6 - hora curta no fuso local
+# Subtest: sub-rotas da Alimentação e parâmetros
+ok 7 - sub-rotas da Alimentação e parâmetros
+# Subtest: backup com dados de alimentação faz ida e volta completa
+ok 8 - backup com dados de alimentação faz ida e volta completa
+# Subtest: backup da Fase 0 (v2) continua importável, com alimentação vazia
+ok 9 - backup da Fase 0 (v2) continua importável, com alimentação vazia
+# Subtest: registros inválidos ou inconsistentes são recusados com o motivo
+ok 10 - registros inválidos ou inconsistentes são recusados com o motivo
+# Subtest: JSON canônico ordena chaves e ignora undefined
+ok 11 - JSON canônico ordena chaves e ignora undefined
+# Subtest: JSON canônico rejeita valores que não sobrevivem ao JSON
+ok 12 - JSON canônico rejeita valores que não sobrevivem ao JSON
+# Subtest: SHA-256 confere com o vetor de teste conhecido
+ok 13 - SHA-256 confere com o vetor de teste conhecido
+# Subtest: ida e volta: criar, serializar e ler o backup
+ok 14 - ida e volta: criar, serializar e ler o backup
+# Subtest: reordenar campos no arquivo não invalida o checksum
+ok 15 - reordenar campos no arquivo não invalida o checksum
+# Subtest: qualquer alteração nos dados é detectada pelo checksum
+ok 16 - qualquer alteração nos dados é detectada pelo checksum
+# Subtest: arquivos que não são backup são rejeitados com motivo claro
+ok 17 - arquivos que não são backup são rejeitados com motivo claro
+# Subtest: backup criptografado é reconhecido, mas ainda não suportado
+ok 18 - backup criptografado é reconhecido, mas ainda não suportado
+# Subtest: arquivo grande demais é recusado antes de ser interpretado
+ok 19 - arquivo grande demais é recusado antes de ser interpretado
+# Subtest: store desconhecida, contagem divergente ou registro inválido são rejeitados
+ok 20 - store desconhecida, contagem divergente ou registro inválido são rejeitados
+# Subtest: backup da versão 1 é convertido para a versão atual na leitura
+ok 21 - backup da versão 1 é convertido para a versão atual na leitura
+# Subtest: store ausente no backup é tratada como vazia
+ok 22 - store ausente no backup é tratada como vazia
+# Subtest: checksum depende da versão do schema e dos dados
+ok 23 - checksum depende da versão do schema e dos dados
+# Subtest: nome do arquivo de backup
+ok 24 - nome do arquivo de backup
+# Subtest: service worker: ausente, bloqueado ou disponível, sem lançar exceção
+ok 25 - service worker: ausente, bloqueado ou disponível, sem lançar exceção
+# Subtest: armazenamento bloqueado pelo navegador vira o erro 'indisponível', com orientação clara
+ok 26 - armazenamento bloqueado pelo navegador vira o erro 'indisponível', com orientação clara
+# Subtest: migrações começam em 1, são contíguas e a última define a versão atual
+ok 27 - migrações começam em 1, são contíguas e a última define a versão atual
+# Subtest: backup v1 é levado à v2: ajustes ganham início da semana
+ok 28 - backup v1 é levado à v2: ajustes ganham início da semana
+# Subtest: migração v2 preserva um início de semana válido já existente
+ok 29 - migração v2 preserva um início de semana válido já existente
+# Subtest: backup já na versão atual não é alterado
+ok 30 - backup já na versão atual não é alterado
+# Subtest: erros do IndexedDB viram códigos estáveis com mensagem em português
+ok 31 - erros do IndexedDB viram códigos estáveis com mensagem em português
+# Subtest: estado do armazenamento com a API completa
+ok 32 - estado do armazenamento com a API completa
+# Subtest: estado do armazenamento sem suporte ou com falhas
+ok 33 - estado do armazenamento sem suporte ou com falhas
+# Subtest: pedido de armazenamento persistente
+ok 34 - pedido de armazenamento persistente
+# Subtest: formatação de tamanhos e plurais em pt-BR
+ok 35 - formatação de tamanhos e plurais em pt-BR
+# Subtest: data de calendário usa o fuso local, não UTC
+ok 36 - data de calendário usa o fuso local, não UTC
+# Subtest: dia lógico: até 03:59 ainda é o dia anterior; 04:00 já é o dia novo
+ok 37 - dia lógico: até 03:59 ainda é o dia anterior; 04:00 já é o dia novo
+# Subtest: dia lógico atravessa virada de mês e de ano
+ok 38 - dia lógico atravessa virada de mês e de ano
+# Subtest: aritmética e validação de chaves de dia
+ok 39 - aritmética e validação de chaves de dia
+# Subtest: saudação segue o relógio real
+ok 40 - saudação segue o relógio real
+# Subtest: datas por extenso e curtas
+ok 41 - datas por extenso e curtas
+# Subtest: rótulos relativos usam dias lógicos
+ok 42 - rótulos relativos usam dias lógicos
+# Subtest: semana começando na segunda e no domingo
+ok 43 - semana começando na segunda e no domingo
+# Subtest: semana do dia lógico: domingo 02:00 ainda é sábado
+ok 44 - semana do dia lógico: domingo 02:00 ainda é sábado
+# Subtest: semana atravessando a virada do ano
+ok 45 - semana atravessando a virada do ano
+# Subtest: horários: validação e ordem a partir das 04:00
+ok 46 - horários: validação e ordem a partir das 04:00
+# Subtest: Cabeçalhos de produção (_headers)
+    # Subtest: a política de segurança do cabeçalho é a mesma do index.html, mais o bloqueio de molduras
+    ok 1 - a política de segurança do cabeçalho é a mesma do index.html, mais o bloqueio de molduras
+    # Subtest: todo caminho recebe os cabeçalhos de segurança, cada um uma só vez
+    ok 2 - todo caminho recebe os cabeçalhos de segurança, cada um uma só vez
+    # Subtest: o que traz versões novas nunca fica preso em cache; arquivos com hash ficam
+    ok 3 - o que traz versões novas nunca fica preso em cache; arquivos com hash ficam
+    # Subtest: o leitor rejeita arquivos malformados
+    ok 4 - o leitor rejeita arquivos malformados
+    1..4
+ok 47 - Cabeçalhos de produção (_headers)
+# Subtest: netlify.toml
+    # Subtest: publica dist/ com o build do projeto
+    ok 1 - publica dist/ com o build do projeto
+    # Subtest: versões de Node e Bun compatíveis com package.json
+    ok 2 - versões de Node e Bun compatíveis com package.json
+    # Subtest: o build só usa dependências de execução
+    ok 3 - o build só usa dependências de execução
+    1..3
+ok 48 - netlify.toml
+# Subtest: Registro de erros
+    # Subtest: descreve erros de qualquer tipo, sem textos gigantes
+    ok 1 - descreve erros de qualquer tipo, sem textos gigantes
+    # Subtest: guarda só os 20 mais recentes
+    ok 2 - guarda só os 20 mais recentes
+    # Subtest: ignora ruídos conhecidos do navegador
+    ok 3 - ignora ruídos conhecidos do navegador
+    # Subtest: erros globais e promessas sem tratamento: registra e avisa no máximo uma vez por intervalo
+    ok 4 - erros globais e promessas sem tratamento: registra e avisa no máximo uma vez por intervalo
+    1..4
+ok 49 - Registro de erros
+# Subtest: Catálogo de alimentos
+    # Subtest: o catálogo do app é exatamente o gerado das fontes conferidas (duas transcrições da TACO + TBCA)
+    ok 1 - o catálogo do app é exatamente o gerado das fontes conferidas (duas transcrições da TACO + TBCA)
+    # Subtest: valores conferidos com a publicação da TACO (4ª ed., Tabela 1, por 100 g)
+    ok 2 - valores conferidos com a publicação da TACO (4ª ed., Tabela 1, por 100 g)
+    # Subtest: referência de 100 g, fonte identificada em cada alimento
+    ok 3 - referência de 100 g, fonte identificada em cada alimento
+    # Subtest: cobre os grupos pedidos: grãos, carnes bovina, de frango e suína, ovos, pães, leite e derivados, frutas, massas e cereais
+    ok 4 - cobre os grupos pedidos: grãos, carnes bovina, de frango e suína, ovos, pães, leite e derivados, frutas, massas e cereais
+    # Subtest: cru e cozido são alimentos diferentes, com valores diferentes
+    ok 5 - cru e cozido são alimentos diferentes, com valores diferentes
+    # Subtest: medidas caseiras: todas com peso documentado e fonte; pão francês = 50 g (TBCA)
+    ok 6 - medidas caseiras: todas com peso documentado e fonte; pão francês = 50 g (TBCA)
+    1..6
+ok 50 - Catálogo de alimentos
+# Subtest: Busca
+    # Subtest: sem acentos, palavras em qualquer ordem e apelidos comuns
+    ok 1 - sem acentos, palavras em qualquer ordem e apelidos comuns
+    # Subtest: seus alimentos aparecem junto e com prioridade; sem busca, os usados recentemente
+    ok 2 - seus alimentos aparecem junto e com prioridade; sem busca, os usados recentemente
+    1..2
+ok 51 - Busca
+# Subtest: Quantidade em gramas ou medidas
+    # Subtest: 2 unidades de pão francês = 100 g = 300 kcal
+    ok 1 - 2 unidades de pão francês = 100 g = 300 kcal
+    # Subtest: trocar entre gramas e medidas não muda a quantidade
+    ok 2 - trocar entre gramas e medidas não muda a quantidade
+    # Subtest: trocar de uma medida para outra guarda a quantidade exata, mesmo com o texto arredondado
+    ok 3 - trocar de uma medida para outra guarda a quantidade exata, mesmo com o texto arredondado
+    # Subtest: snapshot guarda a medida e os valores; o histórico não depende do catálogo
+    ok 4 - snapshot guarda a medida e os valores; o histórico não depende do catálogo
+    # Subtest: quantidade inválida explica o motivo
+    ok 5 - quantidade inválida explica o motivo
+    1..5
+ok 52 - Quantidade em gramas ou medidas
+# Subtest: Dietas salvas
+    # Subtest: nome obrigatório, sem repetir; cópias com nome livre
+    ok 1 - nome obrigatório, sem repetir; cópias com nome livre
+    # Subtest: duplicar copia todas as refeições com ids novos
+    ok 2 - duplicar copia todas as refeições com ids novos
+    # Subtest: salvar um dia como dieta: o que foi comido nas consumidas, o planejado nas demais, sem as ignoradas
+    ok 3 - salvar um dia como dieta: o que foi comido nas consumidas, o planejado nas demais, sem as ignoradas
+    # Subtest: dieta do dia: a escolhida para ele ou a ativa
+    ok 4 - dieta do dia: a escolhida para ele ou a ativa
+    # Subtest: distribuição por refeição: planejado enquanto nada foi consumido, depois o consumido
+    ok 5 - distribuição por refeição: planejado enquanto nada foi consumido, depois o consumido
+    1..5
+ok 53 - Dietas salvas
+# Subtest: Migração da Alimentação para a v4
+    # Subtest: o esquema atual é o 4
+    ok 1 - o esquema atual é o 4
+    # Subtest: backup da Fase 1 (v3) é convertido: plano vira a dieta ativa, medidas e macros opcionais passam a existir
+    ok 2 - backup da Fase 1 (v3) é convertido: plano vira a dieta ativa, medidas e macros opcionais passam a existir
+    # Subtest: sem plano na v3, nenhuma dieta é inventada
+    ok 3 - sem plano na v3, nenhuma dieta é inventada
+    # Subtest: backup v4 recusa refeição de dieta inexistente e alimento desconhecido; aceita alimento do catálogo
+    ok 4 - backup v4 recusa refeição de dieta inexistente e alimento desconhecido; aceita alimento do catálogo
+    1..4
+ok 54 - Migração da Alimentação para a v4
+# Subtest: plano: refeições aparecem só nos dias escolhidos, em ordem a partir das 04:00
+ok 55 - plano: refeições aparecem só nos dias escolhidos, em ordem a partir das 04:00
+# Subtest: plano: validação de nome, horário, dias e quantidades
+ok 56 - plano: validação de nome, horário, dias e quantidades
+# Subtest: plano: editar, duplicar e registro válido; alimento em uso detectado
+ok 57 - plano: editar, duplicar e registro válido; alimento em uso detectado
+# Subtest: dia novo: refeições do plano pendentes, totais planejados e nada consumido
+ok 58 - dia novo: refeições do plano pendentes, totais planejados e nada consumido
+# Subtest: marcar como consumida soma; desmarcar subtrai e volta a acompanhar o plano
+ok 59 - marcar como consumida soma; desmarcar subtrai e volta a acompanhar o plano
+# Subtest: Não consumida conta só no planejado; Ignorada sai do planejado
+ok 60 - Não consumida conta só no planejado; Ignorada sai do planejado
+# Subtest: ajustar itens no dia: só aquele dia muda; 'voltar ao plano' desfaz
+ok 61 - ajustar itens no dia: só aquele dia muda; 'voltar ao plano' desfaz
+# Subtest: ajustado e pendente continua como registro; sem ajustes some
+ok 62 - ajustado e pendente continua como registro; sem ajustes some
+# Subtest: mudar alimento ou plano atualiza pendentes de hoje, mas não registros feitos
+ok 63 - mudar alimento ou plano atualiza pendentes de hoje, mas não registros feitos
+# Subtest: excluir refeição do plano preserva o que já foi registrado
+ok 64 - excluir refeição do plano preserva o que já foi registrado
+# Subtest: um registro por refeição do plano no dia
+ok 65 - um registro por refeição do plano no dia
+# Subtest: refeição extra: criar, entra no consumido, planejado zero, excluir só no dia
+ok 66 - refeição extra: criar, entra no consumido, planejado zero, excluir só no dia
+# Subtest: encerrar o dia congela as pendentes; o histórico não muda com o plano
+ok 67 - encerrar o dia congela as pendentes; o histórico não muda com o plano
+# Subtest: dias futuros são só prévia; passados podem ser editados
+ok 68 - dias futuros são só prévia; passados podem ser editados
+# Subtest: próxima refeição pendente considera a virada das 04:00
+ok 69 - próxima refeição pendente considera a virada das 04:00
+# Subtest: registros gerados são válidos para o banco e o backup
+ok 70 - registros gerados são válidos para o banco e o backup
+# Subtest: resumo do dia, média só dos dias com registro e metas opcionais
+ok 71 - resumo do dia, média só dos dias com registro e metas opcionais
+# Subtest: números no padrão brasileiro
+ok 72 - números no padrão brasileiro
+# Subtest: cálculo proporcional: valor por 100 g × quantidade ÷ 100 (e por porção de referência em ml e unidade)
+ok 73 - cálculo proporcional: valor por 100 g × quantidade ÷ 100 (e por porção de referência em ml e unidade)
+# Subtest: somas de muitos itens não acumulam erro relevante; arredondamento só na exibição
+ok 74 - somas de muitos itens não acumulam erro relevante; arredondamento só na exibição
+# Subtest: consumido soma só os itens marcados como comidos
+ok 75 - consumido soma só os itens marcados como comidos
+# Subtest: macronutriente não informado não vira zero escondido: o total indica quantos itens não têm o dado
+ok 76 - macronutriente não informado não vira zero escondido: o total indica quantos itens não têm o dado
+# Subtest: alimento próprio: padrão 100 g; só calorias é aceito; valores com vírgula
+ok 77 - alimento próprio: padrão 100 g; só calorias é aceito; valores com vírgula
+# Subtest: alimento próprio: cada erro diz o motivo
+ok 78 - alimento próprio: cada erro diz o motivo
+# Subtest: alimento próprio: medidas (fatia = 25 g) validadas; não há medidas para alimento contado em unidades
+ok 79 - alimento próprio: medidas (fatia = 25 g) validadas; não há medidas para alimento contado em unidades
+# Subtest: em gramas, macronutrientes não podem passar do peso da porção; em ml e unidade, não há essa regra
+ok 80 - em gramas, macronutrientes não podem passar do peso da porção; em ml e unidade, não há essa regra
+# Subtest: aviso de consistência das kcal não bloqueia, só aparece com diferença grande e só com todos os macros
+ok 81 - aviso de consistência das kcal não bloqueia, só aparece com diferença grande e só com todos os macros
+# Subtest: editar alimento preserva id e criação; registro válido para o banco
+ok 82 - editar alimento preserva id e criação; registro válido para o banco
+# Subtest: padrões: sem nome e semana começando na segunda
+ok 83 - padrões: sem nome e semana começando na segunda
+# Subtest: nome é limpo: espaços extras e caracteres de controle
+ok 84 - nome é limpo: espaços extras e caracteres de controle
+# Subtest: nome longo demais e início de semana inválido são rejeitados
+ok 85 - nome longo demais e início de semana inválido são rejeitados
+# Subtest: nome vazio é permitido (saudação sem nome)
+ok 86 - nome vazio é permitido (saudação sem nome)
+# Subtest: aplicar alterações atualiza a data de modificação
+ok 87 - aplicar alterações atualiza a data de modificação
+# Subtest: registro com campo extra, tipo errado ou data inválida não passa na validação
+ok 88 - registro com campo extra, tipo errado ou data inválida não passa na validação
+# Subtest: Folhas e o voltar do sistema
+    # Subtest: voltar fecha a folha aberta e não sai da tela
+    ok 1 - voltar fecha a folha aberta e não sai da tela
+    # Subtest: fechar por botão remove o marcador depois do commit
+    ok 2 - fechar por botão remove o marcador depois do commit
+    # Subtest: trocar uma folha por outra no mesmo commit não fecha a nova
+    ok 3 - trocar uma folha por outra no mesmo commit não fecha a nova
+    # Subtest: folhas aninhadas fecham uma por vez
+    ok 4 - folhas aninhadas fecham uma por vez
+    # Subtest: folha fechada pela de dentro não desfaz o marcador da de fora
+    ok 5 - folha fechada pela de dentro não desfaz o marcador da de fora
+    # Subtest: folha que não pode ser dispensada segura o voltar
+    ok 6 - folha que não pode ser dispensada segura o voltar
+    1..6
+ok 89 - Folhas e o voltar do sistema
+# Subtest: avisos: mensagem repetida substitui a anterior, máximo de 3 visíveis, persistente só sai ao dispensar
+ok 90 - avisos: mensagem repetida substitui a anterior, máximo de 3 visíveis, persistente só sai ao dispensar
+# Subtest: avisos temporários somem sozinhos
+ok 91 - avisos temporários somem sozinhos
+1..91
+# tests 121
+# suites 9
+# pass 121
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 61632.132018
+
+> ascend@0.3.0 build
+> bun tools/build.ts
+
+ASCEND 0.3.0 — build 812843a4800f em dist/
+  _headers                                      1.2 KB  gzip   0.6 KB
+  assets/main-a2ee55t7.js                     372.6 KB  gzip 115.2 KB
+  assets/main-ktvbghs3.css                     36.3 KB  gzip   7.0 KB
+  favicon.ico                                   0.9 KB  gzip   1.0 KB
+  fonts/cardo-400-italic.woff                  22.2 KB  gzip  22.2 KB
+  fonts/cardo-400.woff                         23.1 KB  gzip  23.1 KB
+  fonts/cardo-700.woff                         21.2 KB  gzip  21.2 KB
+  fonts/fira-sans-400.woff                     31.9 KB  gzip  31.8 KB
+  fonts/fira-sans-500.woff                     32.1 KB  gzip  32.1 KB
+  fonts/fira-sans-600.woff                     33.4 KB  gzip  33.4 KB
+  icons/apple-touch-icon.png                    4.0 KB  gzip   3.9 KB
+  icons/favicon-32.png                          0.9 KB  gzip   0.9 KB
+  icons/favicon.svg                             0.5 KB  gzip   0.3 KB
+  icons/icon-192.png                            5.4 KB  gzip   5.3 KB
+  icons/icon-512.png                           16.2 KB  gzip  15.3 KB
+  icons/icon-maskable-192.png                   4.3 KB  gzip   4.1 KB
+  icons/icon-maskable-512.png                  13.5 KB  gzip  12.3 KB
+  index.html                                    1.7 KB  gzip   0.7 KB
+  licenses/Cardo-OFL.txt                        4.3 KB  gzip   1.9 KB
+  licenses/FiraSans-OFL.txt                     4.3 KB  gzip   1.9 KB
+  manifest.webmanifest                          0.8 KB  gzip   0.3 KB
+  sw.js                                         1.4 KB  gzip   0.6 KB
+  total transferido (gzip): 335.4 KB
+
+> ascend@0.3.0 test:e2e
+> node --test --test-concurrency=1 "tests/e2e/**/*.test.ts"
+
+TAP version 13
+# Subtest: Inicialização
+    # Subtest: o app abre no Início com saudação, data, sigilo e resumo de hoje
+    ok 1 - o app abre no Início com saudação, data, sigilo e resumo de hoje
+    # Subtest: todas as requisições são do próprio app (nenhuma CDN ou serviço externo)
+    ok 2 - todas as requisições são do próprio app (nenhuma CDN ou serviço externo)
+    1..2
+ok 1 - Inicialização
+# Subtest: Navegação
+    # Subtest: as cinco abas funcionam pela navegação inferior e marcam a aba atual
+    ok 1 - as cinco abas funcionam pela navegação inferior e marcam a aba atual
+    # Subtest: voltar e avançar do navegador seguem o histórico de telas
+    ok 2 - voltar e avançar do navegador seguem o histórico de telas
+    # Subtest: ao trocar de tela, o foco vai para o título (acessibilidade)
+    ok 3 - ao trocar de tela, o foco vai para o título (acessibilidade)
+    # Subtest: endereço direto abre a tela; endereço inexistente mostra aviso e volta ao início
+    ok 4 - endereço direto abre a tela; endereço inexistente mostra aviso e volta ao início
+    # Subtest: Ajustes abre pelo ícone do Início e volta pelo link
+    ok 5 - Ajustes abre pelo ícone do Início e volta pelo link
+    1..5
+ok 2 - Navegação
+# Subtest: Ajustes e persistência
+    # Subtest: nome e início da semana são salvos no IndexedDB e sobrevivem à recarga
+    ok 1 - nome e início da semana são salvos no IndexedDB e sobrevivem à recarga
+    # Subtest: os dados continuam lá depois de fechar e reabrir o navegador
+    ok 2 - os dados continuam lá depois de fechar e reabrir o navegador
+    # Subtest: o próximo passo do Início acompanha o estado real
+    ok 3 - o próximo passo do Início acompanha o estado real
+    1..3
+ok 3 - Ajustes e persistência
+# Subtest: Banco de dados no app real
+    # Subtest: um banco da versão 1 é migrado ao abrir o app, sem perder dados
+    ok 1 - um banco da versão 1 é migrado ao abrir o app, sem perder dados
+    # Subtest: banco de uma versão mais nova mostra uma tela de erro clara, sem quebrar
+    ok 2 - banco de uma versão mais nova mostra uma tela de erro clara, sem quebrar
+    1..2
+ok 4 - Banco de dados no app real
+# Subtest: Navegadores que bloqueiam APIs
+    # Subtest: sem service worker (ex.: frame isolado, janela anônima), o app funciona e Ajustes informa
+    ok 1 - sem service worker (ex.: frame isolado, janela anônima), o app funciona e Ajustes informa
+    # Subtest: com o armazenamento bloqueado, aparece a tela 'Armazenamento indisponível' com orientação
+    ok 2 - com o armazenamento bloqueado, aparece a tela 'Armazenamento indisponível' com orientação
+    1..2
+ok 5 - Navegadores que bloqueiam APIs
+# Subtest: Erros
+    # Subtest: nenhum erro de JavaScript ou de console em toda a suíte
+    ok 1 - nenhum erro de JavaScript ou de console em toda a suíte
+    1..1
+ok 6 - Erros
+# Subtest: Exportação
+    # Subtest: gera um JSON com versão do schema e checksum SHA-256 que confere
+    ok 1 - gera um JSON com versão do schema e checksum SHA-256 que confere
+    1..1
+ok 7 - Exportação
+# Subtest: Importação
+    # Subtest: mostra a prévia, pede confirmação e restaura os dados
+    ok 1 - mostra a prévia, pede confirmação e restaura os dados
+    # Subtest: cancelar (botão ou Esc) não altera nada
+    ok 2 - cancelar (botão ou Esc) não altera nada
+    # Subtest: backup da versão 1 do schema é convertido e importado
+    ok 3 - backup da versão 1 do schema é convertido e importado
+    1..3
+ok 8 - Importação
+# Subtest: Arquivos inválidos
+    # Subtest: cada problema é explicado e os dados existentes ficam intactos
+    ok 1 - cada problema é explicado e os dados existentes ficam intactos
+    1..1
+ok 9 - Arquivos inválidos
+# Subtest: Erros
+    # Subtest: nenhum erro de JavaScript ou de rede nos testes de backup
+    ok 1 - nenhum erro de JavaScript ou de rede nos testes de backup
+    1..1
+ok 10 - Erros
+# Subtest: IndexedDB: schema e migrações
+    # Subtest: banco novo nasce na versão atual, com stores, histórico e identificação da instalação
+    ok 1 - banco novo nasce na versão atual, com stores, histórico e identificação da instalação
+    # Subtest: migração v1 → v2 preserva os dados e completa os ajustes
+    ok 2 - migração v1 → v2 preserva os dados e completa os ajustes
+    # Subtest: migração com erro é desfeita: banco continua na versão anterior com os dados intactos
+    ok 3 - migração com erro é desfeita: banco continua na versão anterior com os dados intactos
+    # Subtest: app mais antigo que o banco recebe erro claro em vez de corromper dados
+    ok 4 - app mais antigo que o banco recebe erro claro em vez de corromper dados
+    # Subtest: conexão antiga é fechada e avisada quando outra aba atualiza o banco
+    ok 5 - conexão antiga é fechada e avisada quando outra aba atualiza o banco
+    1..5
+ok 11 - IndexedDB: schema e migrações
+# Subtest: IndexedDB: transações e repositórios
+    # Subtest: erro no meio de uma transação desfaz todas as gravações dela
+    ok 1 - erro no meio de uma transação desfaz todas as gravações dela
+    # Subtest: ajustes persistem depois de fechar e reabrir a conexão
+    ok 2 - ajustes persistem depois de fechar e reabrir a conexão
+    # Subtest: ajustes inválidos não são gravados
+    ok 3 - ajustes inválidos não são gravados
+    # Subtest: histórico de backup devolve a entrada mais recente por tipo
+    ok 4 - histórico de backup devolve a entrada mais recente por tipo
+    1..4
+ok 12 - IndexedDB: transações e repositórios
+# Subtest: Alimentação no banco (v4)
+    # Subtest: banco da Fase 0 (v2) migra para a v4 sem perder os ajustes
+    ok 1 - banco da Fase 0 (v2) migra para a v4 sem perder os ajustes
+    # Subtest: banco da Fase 1 (v3) com dados reais migra para a v4: o plano vira a dieta ativa, nada se perde
+    ok 2 - banco da Fase 1 (v3) com dados reais migra para a v4: o plano vira a dieta ativa, nada se perde
+    # Subtest: repositório: dietas, refeições, registros por dia e período, uso dos alimentos e encerramento
+    ok 3 - repositório: dietas, refeições, registros por dia e período, uso dos alimentos e encerramento
+    # Subtest: excluir dieta leva as refeições dela; dias encerrados ficam, escolhas de dias abertos saem
+    ok 4 - excluir dieta leva as refeições dela; dias encerrados ficam, escolhas de dias abertos saem
+    # Subtest: alimento usado numa dieta não pode ser excluído; os outros podem
+    ok 5 - alimento usado numa dieta não pode ser excluído; os outros podem
+    # Subtest: registro inválido não é gravado e a transação inteira é desfeita
+    ok 6 - registro inválido não é gravado e a transação inteira é desfeita
+    1..6
+ok 13 - Alimentação no banco (v4)
+# Subtest: Backup na camada de dados
+    # Subtest: exportar e restaurar devolve exatamente os mesmos dados
+    ok 1 - exportar e restaurar devolve exatamente os mesmos dados
+    # Subtest: restauração que falha no meio não altera os dados existentes
+    ok 2 - restauração que falha no meio não altera os dados existentes
+    # Subtest: erro ao desenhar uma tela fica contido e a tela pode tentar de novo
+    ok 3 - erro ao desenhar uma tela fica contido e a tela pode tentar de novo
+    # Subtest: nenhum erro de JavaScript na página de integração
+    ok 4 - nenhum erro de JavaScript na página de integração
+    1..4
+ok 14 - Backup na camada de dados
+# Subtest: Catálogo e alimentos próprios
+    # Subtest: começa sem dieta nem refeição; o catálogo já vem com os alimentos da TACO e da TBCA
+    ok 1 - começa sem dieta nem refeição; o catálogo já vem com os alimentos da TACO e da TBCA
+    # Subtest: busca sem acento mostra o valor por 100 g, a fonte e a medida caseira documentada
+    ok 2 - busca sem acento mostra o valor por 100 g, a fonte e a medida caseira documentada
+    # Subtest: alimento próprio: só calorias basta; erros explicados; medida própria; aparece na busca
+    ok 3 - alimento próprio: só calorias basta; erros explicados; medida própria; aparece na busca
+    1..3
+ok 15 - Catálogo e alimentos próprios
+# Subtest: Montar a dieta
+    # Subtest: do Dia até a primeira refeição: buscar, escolher, quantidade em medida, valor calculado antes de confirmar
+    ok 1 - do Dia até a primeira refeição: buscar, escolher, quantidade em medida, valor calculado antes de confirmar
+    # Subtest: segunda refeição em gramas; cru e cozido não se confundem; total da dieta
+    ok 2 - segunda refeição em gramas; cru e cozido não se confundem; total da dieta
+    # Subtest: editar refeição: mudar quantidade e excluir alimento atualizam os totais na hora e depois de salvar
+    ok 3 - editar refeição: mudar quantidade e excluir alimento atualizam os totais na hora e depois de salvar
+    1..3
+ok 16 - Montar a dieta
+# Subtest: O dia
+    # Subtest: a dieta ativa vale no dia; marcar soma; distribuição por refeição
+    ok 1 - a dieta ativa vale no dia; marcar soma; distribuição por refeição
+    # Subtest: adicionar alimento numa refeição do dia muda só o dia; macros sem dado aparecem como mínimo
+    ok 2 - adicionar alimento numa refeição do dia muda só o dia; macros sem dado aparecem como mínimo
+    # Subtest: metas opcionais mostram o progresso
+    ok 3 - metas opcionais mostram o progresso
+    1..3
+ok 17 - O dia
+# Subtest: Dietas salvas e reutilizadas
+    # Subtest: outra dieta, escolhida só para um dia futuro
+    ok 1 - outra dieta, escolhida só para um dia futuro
+    # Subtest: salvar o dia como dieta, para repetir depois
+    ok 2 - salvar o dia como dieta, para repetir depois
+    # Subtest: histórico da semana usa os registros do dia, com macros mínimos quando falta dado
+    ok 3 - histórico da semana usa os registros do dia, com macros mínimos quando falta dado
+    # Subtest: alimento próprio usado em dieta não pode ser excluído (só arquivado)
+    ok 4 - alimento próprio usado em dieta não pode ser excluído (só arquivado)
+    1..4
+ok 18 - Dietas salvas e reutilizadas
+# Subtest: Persistência, backup, offline, virada do dia e Android
+    # Subtest: tudo continua depois de recarregar, inclusive offline
+    ok 1 - tudo continua depois de recarregar, inclusive offline
+    # Subtest: backup leva dietas, refeições, registros, alimentos próprios e escolhas; importar desfaz uma exclusão
+    ok 2 - backup leva dietas, refeições, registros, alimentos próprios e escolhas; importar desfaz uma exclusão
+    # Subtest: às 02:30 ainda é o dia anterior (virada às 04:00)
+    ok 3 - às 02:30 ainda é o dia anterior (virada às 04:00)
+    # Subtest: o voltar do Android fecha só a folha de cima
+    ok 4 - o voltar do Android fecha só a folha de cima
+    1..4
+ok 19 - Persistência, backup, offline, virada do dia e Android
+# Subtest: Celular e desktop
+    # Subtest: telas sem transbordo, alvos de toque e texto legível em 360 e 1280 px, com dados
+    ok 1 - telas sem transbordo, alvos de toque e texto legível em 360 e 1280 px, com dados
+    # Subtest: nenhum erro de JavaScript na jornada
+    ok 2 - nenhum erro de JavaScript na jornada
+    1..2
+ok 20 - Celular e desktop
+# Subtest: Manifest e ícones
+    # Subtest: manifest completo para instalação em tela cheia
+    ok 1 - manifest completo para instalação em tela cheia
+    # Subtest: ícones em várias resoluções, incluindo maskable, com o tamanho declarado
+    ok 2 - ícones em várias resoluções, incluindo maskable, com o tamanho declarado
+    1..2
+ok 21 - Manifest e ícones
+# controle negativo: manifest-parsing-or-network-error, start-url-not-valid, manifest-missing-name-or-short-name, manifest-display-not-supported, manifest-missing-suitable-icon, no-acceptable-icon
+# Subtest: Instalação
+    # Subtest: o Chrome não aponta nenhum impedimento de instalação
+    ok 1 - o Chrome não aponta nenhum impedimento de instalação
+    1..1
+ok 22 - Instalação
+# Subtest: Offline
+    # Subtest: depois do primeiro carregamento, o app abre e navega sem internet, com os dados
+    ok 1 - depois do primeiro carregamento, o app abre e navega sem internet, com os dados
+    1..1
+ok 23 - Offline
+# Subtest: Atualização
+    # Subtest: nova versão é avisada, aplicada ao tocar em Atualizar, e o cache antigo é removido
+    ok 1 - nova versão é avisada, aplicada ao tocar em Atualizar, e o cache antigo é removido
+    1..1
+ok 24 - Atualização
+# Subtest: Servidor de produção
+    # Subtest: cabeçalhos do _headers: segurança em tudo, cache longo só no que tem hash
+    ok 1 - cabeçalhos do _headers: segurança em tudo, cache longo só no que tem hash
+    1..1
+ok 25 - Servidor de produção
+# Subtest: Erros
+    # Subtest: nenhum erro de JavaScript ou de rede nos testes de PWA
+    ok 1 - nenhum erro de JavaScript ou de rede nos testes de PWA
+    1..1
+ok 26 - Erros
+# Subtest: Android compacto (360×740)
+    # Subtest: nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    ok 1 - nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    1..1
+ok 27 - Android compacto (360×740)
+# Subtest: celular padrão (390×844)
+    # Subtest: nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    ok 1 - nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    1..1
+ok 28 - celular padrão (390×844)
+# Subtest: Android grande (412×915)
+    # Subtest: nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    ok 1 - nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    1..1
+ok 29 - Android grande (412×915)
+# Subtest: tablet (768×1024)
+    # Subtest: nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    ok 1 - nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    1..1
+ok 30 - tablet (768×1024)
+# Subtest: desktop (1280×800)
+    # Subtest: nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    ok 1 - nenhuma tela transborda na horizontal; navegação, textos e alvos de toque adequados
+    1..1
+ok 31 - desktop (1280×800)
+# Subtest: Movimento
+    # Subtest: com 'reduzir movimento' ativado, as transições de tela são desligadas
+    ok 1 - com 'reduzir movimento' ativado, as transições de tela são desligadas
+    1..1
+ok 32 - Movimento
+# Subtest: Erros
+    # Subtest: nenhum erro de JavaScript em nenhum tamanho de tela
+    ok 1 - nenhum erro de JavaScript em nenhum tamanho de tela
+    1..1
+ok 33 - Erros
+1..33
+# tests 73
+# suites 33
+# pass 73
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 58853.887215
