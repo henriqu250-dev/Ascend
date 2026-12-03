@@ -1,15 +1,17 @@
 # ASCEND — PROGRESS
 
-Última atualização: 02/12/2026
+Última atualização: 03/12/2026
 
 ## Estado atual
 
-**Alimentação reformulada (v2) implementada e testada:** catálogo TACO/TBCA, medidas caseiras, alimentos próprios com macros opcionais, dietas salvas e reutilizáveis, painel com distribuição por refeição. A publicação continua preparada e **não executada**: o deploy depende da sua autorização explícita.
+**Fase 2 (Treino): auditoria e planejamento concluídos, aguardando sua aprovação. Nada da Fase 2 foi implementado.** Planejamento completo em [`docs/fase-2-escopo.md`](docs/fase-2-escopo.md); resumo abaixo.
 
-- Branch `fase-1/alimentacao`. `main` intocada. Sem repositório remoto, push, merge ou deploy.
-- Versão `0.3.0`. Esquema do banco: 4 (migração automática da 3, com teste em banco real).
-- `npm test`: 3 configurações de tipos, 121 testes unitários e 73 testes no Chrome, todos aprovados.
-- Prévia privada no Claude atualizada com este build (o frame bloqueia service worker e downloads: instalação, uso offline e o arquivo do backup só funcionam num endereço próprio).
+Antes disso: Alimentação v2 implementada e testada (catálogo TACO/TBCA, medidas caseiras, alimentos próprios, dietas salvas, painel). A publicação está preparada e **não executada**: o deploy depende da sua autorização explícita.
+
+- Branch `fase-2/treino` (só documentação), criado a partir de `fase-1/alimentacao`. `main` intocada. Sem repositório remoto, push, merge ou deploy.
+- Versão `0.3.0`. Esquema do banco: 4. A Fase 2 propõe o esquema 5.
+- Última execução de `npm test` (Alimentação v2): 3 configurações de tipos, 121 testes unitários e 73 testes no Chrome, todos aprovados.
+- Prévia privada no Claude com a versão 0.3.0.
 
 ### Como rodar
 
@@ -32,8 +34,75 @@ Publicação: [`docs/PUBLICACAO.md`](docs/PUBLICACAO.md). Fontes nutricionais: [
 | 02/12/2026 | Virada do dia às 04:00: o que é registrado entre 00:00 e 03:59 pertence ao dia anterior | Regra do dia lógico no app inteiro |
 | 02/12/2026 | Continuar a implementação real, preparar publicação funcional (Netlify ou alternativa gratuita), trabalhar em etapas e aguardar aprovação entre elas | Fase 1 implementada; publicação preparada, não executada |
 | 02/12/2026 | Reformular a Alimentação: catálogo TACO/TBCA com fonte, medidas caseiras documentadas, alimentos próprios (só calorias permitido), dietas montadas e reutilizadas, painel com distribuição por refeição; sem IA; seguir direto, sem aprovar cada detalhe | Alimentação v2 (relatório abaixo) |
+| 03/12/2026 | **Mudança de escopo do Treino:** o ASCEND deixa de ser só um registro de atividades feitas em outro app ("não substitui o app de treino", Etapa 1) e passa a ser um **sistema completo de musculação**: montar fichas, executar o treino no app, biblioteca de exercícios com ajuda e evolução. Regras de XP e de saúde da Etapa 1 mantidas. Auditoria e plano antes de implementar; depois etapas A–E, cada uma com aprovação | Fase 2 planejada (abaixo); a descrição do Treino na seção 6 do plano original fica substituída |
 
 Decisões técnicas da Fase 1 adotadas como propostas no planejamento (seção 11 do escopo): atalhos de nome ao criar refeição; dias futuros só como prévia; alimento usado no plano só pode ser arquivado; horário obrigatório; virada das 04:00 fixa (informada em Ajustes → Sobre); medidas caseiras depois.
+
+## Fase 2 — Treino: planejamento (aguardando aprovação)
+
+Documento completo: [`docs/fase-2-escopo.md`](docs/fase-2-escopo.md).
+
+**Estado real do módulo:**
+
+- `TrainingScreen.tsx` mostra a semana atual e um estado vazio "Em construção", com o subtítulo antigo "O detalhe continua no seu app de treino", que contradiz a nova decisão.
+- `WeekStrip.tsx` desenha os 7 dias pelo dia lógico, com a marca de atividade sempre vazia.
+- Não há dados, domínio, store nem rotas de treino. O Início mostra o texto fixo "Nenhuma atividade registrada".
+
+**Reaproveitado:** dia lógico e semanas, migrações e transações do IndexedDB, backup (validação, referências, conversão de versões), padrão de repositório e de estado da Alimentação, folhas com voltar do Android, campos e listas, gráfico com tabela acessível, contenção de erros e a infraestrutura de testes.
+
+**Arquitetura:**
+
+- `src/domain/training/`: ficha, sessão, descanso, semana, histórico e ponto de conexão com o XP.
+- `trainingRepository.ts`.
+- `src/features/training/`: Semana, Fichas, Histórico e Exercícios, mais a tela do treino.
+- Biblioteca gerada por `tools/exercises/`, como o catálogo de alimentos.
+
+**Modelo de dados:**
+
+- ficha = um documento com dias e exercícios;
+- sessão = um documento com a cópia da ficha, as séries, as pausas e o descanso;
+- exercícios personalizados;
+- preferências.
+
+**Migração v5:** quatro stores novas (`customExercises`, `trainingPrograms`, `trainingSessions` com índices por dia, status e exercício, e `trainingPrefs`). Nenhum registro existente muda.
+
+**Backup:** as stores novas entram com validadores e verificação de referências. Backups antigos continuam importáveis.
+
+**Biblioteca de exercícios:**
+
+- base: Free Exercise DB (domínio público), cerca de 150 exercícios curados e traduzidos frase a frase, com o original guardado;
+- sem imagens, porque a licença delas não é declarada;
+- o que a fonte não diz aparece como "Ainda não cadastrado";
+- aviso de segurança em todas as páginas;
+- nenhuma base aberta é revisada por profissionais, e isso fica explícito.
+
+**Integração:**
+
+- o Início mostra o estado real do Treino;
+- calendário, Rotina e missões consultam o repositório sem ciclo de dependência;
+- o XP (Fase 4) lerá `trainingFacts`, com as regras da Etapa 1 preservadas (sem XP por duração, volume, séries, carga ou peso; 1ª sessão intensa do dia 100%, 2ª 50%, 3ª em diante 0; limite semanal; descanso valorizado).
+
+**Etapas:**
+
+| Etapa | Conteúdo |
+| --- | --- |
+| A | Fundação: domínio, dados, migração, backup |
+| B | Fichas e biblioteca |
+| C | Execução: séries, descanso, pausa, recuperação, finalização |
+| D | Histórico e evolução |
+| E | Integração (semana e Início), responsividade, acessibilidade e regressão |
+
+**Critérios e testes:** 25 critérios objetivos de aceitação e testes unitários, de integração e E2E (os 17 passos pedidos, em 360, 390, 430, 768 e 1280 px). Riscos T1–T9. Detalhes no documento.
+
+**Decisões pedidas a você:**
+
+1. biblioteca;
+2. planejamento na semana;
+3. tipos de execução;
+4. cardio, mobilidade e descanso fora desta fase;
+5. unidades e passos de carga;
+6. tela acesa durante o treino;
+7. gráficos.
 
 ## Alimentação v2 — Relatório
 
@@ -124,7 +193,7 @@ O que foi testado de verdade:
 1. **Alimentação v2 (e Fase 1):** aprovar o resultado ou pedir ajustes.
 2. **Publicação:** autorizar o deploy na Netlify (proposta: primeiro um rascunho para você conferir no Android; depois a versão oficial). Também autorizar criar o repositório privado no GitHub e enviar os branches, se quiser o deploy pelo Git.
 3. **Merge na `main`** das Fases 0 e 1, quando quiser.
-4. **Escopo do Treino (mudança significativa):** sua mensagem pede divisão de treinos, exercícios, séries, repetições, cargas, descanso e evolução. A Etapa 1 aprovou "registro de treino sem substituir o app de treino". Preciso que você confirme qual dos dois vale antes de planejar a Fase 2.
+4. **Escopo do Treino:** decidido em 03/12/2026 (sistema completo de musculação). O planejamento da Fase 2 aguarda aprovação, com as 7 decisões da seção 11 de `docs/fase-2-escopo.md`.
 5. Ainda aberto desde a Etapa 1: lembretes só dentro do app na v1 (afeta a Rotina).
 
 ## Próximas etapas propostas
@@ -134,7 +203,7 @@ Cada uma começa com objetivo, arquivos e critérios de aceitação para sua apr
 | Fase | Conteúdo |
 | --- | --- |
 | Publicação | Rascunho na Netlify, conferência no seu Android, versão oficial (só com autorização) |
-| 2 Treino | Conforme a decisão do item 4: divisões, exercícios, séries, cargas e descanso, ou registro simples de sessões |
+| 2 Treino | Sistema completo de musculação em 5 etapas (A–E), conforme `docs/fase-2-escopo.md` |
 | 3 Rotina | Hábitos e tarefas com dias da semana, no dia lógico, lembretes dentro do app |
 | 4 Motor de progressão | XP transparente e rastreável de alimentação, treino e rotina; valoriza constância e recuperação; sem estímulo a excesso |
 | 5 Jornada e Personagem | Valcinza: regiões, chefes, missões, atributos e equipamentos ligados à progressão |
@@ -746,6 +815,8 @@ Exemplo, Charco de Cinzalume:
 - Metas opcionais, sempre definidas por você.
 
 ### Treino
+
+> Substituído em 03/12/2026 pela decisão de transformar o Treino num sistema completo de musculação (ver Fase 2). O texto abaixo fica como histórico do plano original.
 
 - Registro rápido: tipo, data, duração e intensidade opcionais, rótulo opcional (Push, Pull, Legs, Upper e Lower já sugeridos e editáveis), observações.
 - Percepções opcionais (esforço, disposição, pump), identificadas como subjetivas.
