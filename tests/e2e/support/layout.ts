@@ -10,6 +10,16 @@ export interface Audit {
 }
 
 export async function auditLayout(page: Page): Promise<Audit> {
+  // Mede a tela já parada: a animação de entrada desloca a tela por frações de pixel, e no meio dela
+  // um botão de 40 px chega a medir 39,9999 px (erro de arredondamento, não um alvo pequeno de verdade).
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   return (await page.evaluate(() => {
           const nav = document.querySelector(".tabbar")!.getBoundingClientRect();
           let minFont = { size: 99, text: "" };

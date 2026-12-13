@@ -34,8 +34,8 @@
     color var(--dur-fast) var(--ease);
 }
 .weekdays__day.is-on {
-  border-color: var(--lume);
-  background: var(--lume-veu);
+  border-color: var(--area);
+  background: var(--area-veil);
   color: var(--text);
   font-weight: 500;
 }
@@ -61,8 +61,8 @@
     color var(--dur-fast) var(--ease);
 }
 .choice-grid__option.is-selected {
-  border-color: var(--lume);
-  background: var(--lume-veu);
+  border-color: var(--area);
+  background: var(--area-veil);
   color: var(--text);
 }
 .choice-grid__option:has(:focus-visible) {

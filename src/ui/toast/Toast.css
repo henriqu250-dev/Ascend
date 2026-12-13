@@ -36,7 +36,7 @@
   color: var(--text-muted);
 }
 .toast--success .toast__icon {
-  color: var(--lume);
+  color: var(--area);
 }
 .toast--error .toast__icon {
   color: var(--danger-text);
@@ -52,11 +52,11 @@
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
-  color: var(--lume-claro);
+  color: var(--area);
   font-weight: 600;
 }
 .toast__action:hover {
-  background: var(--lume-veu);
+  background: var(--area-veil);
 }
 .toast__close {
   display: grid;

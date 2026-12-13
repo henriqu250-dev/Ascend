@@ -14,7 +14,7 @@ const header = (pathname: string, name: string) =>
     .filter(([n]) => n.toLowerCase() === name.toLowerCase())
     .map(([, v]) => v);
 
-const SAMPLE_PATHS = ["/", "/index.html", "/sw.js", "/manifest.webmanifest", "/build-info.json", "/assets/main-e7kh9wq1.js", "/assets/main-e4m2zn7c.css", "/fonts/cardo-400.woff", "/icons/icon-192.png", "/favicon.ico"];
+const SAMPLE_PATHS = ["/", "/index.html", "/sw.js", "/manifest.webmanifest", "/build-info.json", "/assets/main-e7kh9wq1.js", "/assets/main-e4m2zn7c.css", "/fonts/fira-sans-400.woff", "/icons/icon-192.png", "/favicon.ico"];
 
 describe("Cabeçalhos de produção (_headers)", () => {
   test("a política de segurança do cabeçalho é a mesma do index.html, mais o bloqueio de molduras", () => {

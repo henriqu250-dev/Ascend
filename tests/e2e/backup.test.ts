@@ -50,6 +50,8 @@ async function chooseBackup(page: Page, name: string, text: string): Promise<voi
 }
 
 async function storedName(page: Page): Promise<string> {
+  // Fechar uma folha volta uma entrada do histórico (voltar do Android); recarregar antes disso aborta a navegação.
+  await page.waitForFunction(() => !(history.state && (history.state as Record<string, unknown>).ascendSheet));
   await page.reload();
   await page.waitForSelector("[data-route]");
   await goToRoute(page, "inicio");
@@ -65,9 +67,9 @@ describe("Exportação", () => {
     assert.match(file.name, /^ascend-backup-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
     const parsed = JSON.parse(file.text) as { format: string; schemaVersion: number; checksum: { algorithm: string }; counts: unknown };
     assert.equal(parsed.format, "ascend-backup");
-    assert.equal(parsed.schemaVersion, 4);
+    assert.equal(parsed.schemaVersion, 5);
     assert.equal(parsed.checksum.algorithm, "SHA-256");
-    assert.deepEqual(parsed.counts, { settings: 1, foods: 0, foodPrefs: 0, diets: 0, mealPlan: 0, dayMeals: 0, nutritionGoals: 0, nutritionPrefs: 0, nutritionDays: 0 });
+    assert.deepEqual(parsed.counts, { settings: 1, foods: 0, foodPrefs: 0, diets: 0, mealPlan: 0, dayMeals: 0, nutritionGoals: 0, nutritionPrefs: 0, nutritionDays: 0, customExercises: 0, exercisePrefs: 0, trainingPrograms: 0, trainingPrefs: 0, trainingSessions: 0 });
     // O arquivo é conferido fora do navegador, com o mesmo leitor usado na importação.
     const read = await readBackupFile(file.text);
     assert.ok(read.ok, "o arquivo exportado é válido");

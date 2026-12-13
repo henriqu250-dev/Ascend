@@ -1,0 +1,349 @@
+{
+ "meta": {
+  "name": "wger",
+  "url": "https://github.com/wger-project/wger",
+  "license": "CC-BY-SA-4.0 por registro (autor em cada um)",
+  "commit": "1aab357745d7d8b8999b43a2305b684e174dc56e",
+  "commitDate": "2026-12-04"
+ },
+ "records": {
+  "1923": {
+   "id": "1923",
+   "name": "Side plank right",
+   "description": "<p>Starting position:</p>\n<p>Lie down on your side, with your bottom elbow at a right angle, arm sticking out. Lift your pelvis off the floor by lifting your bottom shoulder up, keeping the forearm on the floor; your head, pelvis, and feet should be in a straight line.</p>\n<p>Steps:</p>\n<ol>\n<li>Hold this position.</li>\n</ol>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "",
+   "url": "https://wger.de/exercise/1019/view/",
+   "category": "Abs",
+   "muscles": [],
+   "musclesSecondary": [],
+   "equipment": [
+    "none (bodyweight exercise)"
+   ]
+  },
+  "2161": {
+   "id": "2161",
+   "name": "Side Lying Hip Abduction",
+   "description": "<ul>\n<li>Begin by lying down on your side with your top leg straight and your bottom leg bent for support.</li>\n<li>Lift your top leg off the ground</li>\n<li><em>(optional) -</em> Hold position at the top</li>\n</ul>\n<p>Resources:</p>\n<ul>\n<li>40 seconds YouTube video: https://www.youtube.com/watch?v=g9FtnmsIYgI</li>\n</ul>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "wakanda90",
+   "url": "https://wger.de/exercise/1202/view/",
+   "category": "Legs",
+   "muscles": [],
+   "musclesSecondary": [],
+   "equipment": [
+    "none (bodyweight exercise)"
+   ]
+  },
+  "2199": {
+   "id": "2199",
+   "name": "Dumbbell Single-leg Hip Thrust",
+   "description": "<p>The single-leg hip thrust is performed by placing your upper back on a weight bench, raising one leg, and extending the hip of the other leg to achieve an isolated contraction of the glute.\nBy working each side separately, you can fully isolate your glutes unilaterally, providing maximal training stimulus.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "carlos3c",
+   "url": "https://wger.de/exercise/1234/view/",
+   "category": "Legs",
+   "muscles": [
+    "Glutes"
+   ],
+   "musclesSecondary": [
+    "Hamstrings",
+    "Quads"
+   ],
+   "equipment": [
+    "Barbell"
+   ]
+  },
+  "2465": {
+   "id": "2465",
+   "name": "Dumbbell Frog Press",
+   "description": "<p>Similar to hip thrust, but with feet put up together, lifting the butt off the ground in a frog like position.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "JohnPreston",
+   "url": "https://wger.de/exercise/1503/view/",
+   "category": "Legs",
+   "muscles": [
+    "Glutes"
+   ],
+   "musclesSecondary": [],
+   "equipment": [
+    "Dumbbell"
+   ]
+  },
+  "2520": {
+   "id": "2520",
+   "name": "Bird Dog",
+   "description": "<p>The Bird Dog is a core stability exercise that enhances balance, coordination, and spinal alignment. It’s a low-impact movement ideal for strengthening the posterior chain and improving overall functional control.</p>\n<ol>\n<li>Begin on all fours with hands under shoulders and knees under hips, keeping your spine neutral.</li>\n<li>Extend your right arm forward and left leg backward simultaneously, keeping hips square.</li>\n<li>Pause briefly at full extension while engaging your core and glutes.</li>\n<li>Return to the starting position and repeat on the opposite side</li>\n</ol>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "Settebello",
+   "url": "https://wger.de/exercise/1572/view/",
+   "category": "Abs",
+   "muscles": [
+    "Abs"
+   ],
+   "musclesSecondary": [
+    "Shoulders",
+    "Glutes"
+   ],
+   "equipment": [
+    "none (bodyweight exercise)"
+   ]
+  },
+  "2576": {
+   "id": "2576",
+   "name": "Sliding Lateral Lunge",
+   "description": "<p>Stand upright with your feet hip-width apart, holding a kettlebell close to your chest in goblet position. Place one foot on a slider, gliding disc, or towel. Keep your chest tall and core engaged. Slowly slide the foot outward to the side while bending the opposite knee, lowering your hips into a lateral lunge. Keep the working leg’s knee aligned with the toes and avoid letting it collapse inward. The non-working leg remains straight and slides smoothly along the floor. Push through the heel of the bent leg to return to the starting position while maintaining control of the kettlebell.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "RiccaBaro",
+   "url": "https://wger.de/exercise/1604/view/",
+   "category": "Legs",
+   "muscles": [
+    "Hamstrings",
+    "Glutes",
+    "Quads"
+   ],
+   "musclesSecondary": [
+    "Calves",
+    "Obliquus externus abdominis"
+   ],
+   "equipment": [
+    "Barbell"
+   ]
+  },
+  "2578": {
+   "id": "2578",
+   "name": "Copenhagen Adduction Exercise",
+   "description": "<p>Lie on your side with the elbow placed directly under the shoulder, similar to a side plank position. Place the upper leg on a bench with the inside of the foot or ankle resting on it. Lift your hips and hold your body in a straight line while keeping the lower leg off the floor. The exercise strongly activates the adductors of the upper leg while also challenging the core and hip stabilizers.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "RiccaBaro",
+   "url": "https://wger.de/exercise/1605/view/",
+   "category": "Legs",
+   "muscles": [
+    "Glutes",
+    "Quads"
+   ],
+   "musclesSecondary": [
+    "Obliquus externus abdominis",
+    "Serratus anterior",
+    "Trapezius"
+   ],
+   "equipment": [
+    "Bench"
+   ]
+  },
+  "2588": {
+   "id": "2588",
+   "name": "rubber band glute kickback",
+   "description": "<p>A rubber band glute kickback is an exercise performed on hands and knees, where you anchor a resistance band to your foot and kick your heel back and up, squeezing your glute at the top of the movement, while maintaining a stable core and flat back to target and strengthen the gluteal muscles.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "Tierrasverdes",
+   "url": "https://wger.de/exercise/1613/view/",
+   "category": "Legs",
+   "muscles": [
+    "Glutes"
+   ],
+   "musclesSecondary": [],
+   "equipment": [
+    "Resistance band"
+   ]
+  },
+  "2590": {
+   "id": "2590",
+   "name": "Dumbbell Hip Thrust",
+   "description": "<p>Dumbbell hip thrust\nBegin seated on the ground with a bench placed horizontally behind you and your knees bent. Lay a dumbbell across your hips, holding either end with both hands. You may wish to place a pad or towel on your hips to increase comfort. With knees bent and feet firmly planted on the floor, lean back onto the bench so that it is gently pressing into your upper back. This is your starting position.\nInhale. Exhale. Holding onto the dumbbell, press your heels into the mat and raise your hips off the floor until your body forms one straight line from chin to knee, resting your shoulders on the bench and ensuring that your head is an extension of your spine.\nInhale. Lower your hips to return to the starting position but without resting your glutes on the mat. Repeat for the specified number of repetitions.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "Tierrasverdes",
+   "url": "https://wger.de/exercise/1614/view/",
+   "category": "Legs",
+   "muscles": [
+    "Glutes"
+   ],
+   "musclesSecondary": [],
+   "equipment": [
+    "Bench"
+   ]
+  },
+  "2770": {
+   "id": "2770",
+   "name": "Dumbbell Romanian Deadlift",
+   "description": "<p>This exercise involves holding a dumbbell in each hand and bending forward at the hips while keeping the back straight, then returning to a standing position. It primarily targets the hamstrings and glutes.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "AlucardEvil40",
+   "url": "https://wger.de/exercise/1652/view/",
+   "category": "Legs",
+   "muscles": [
+    "Hamstrings",
+    "Glutes"
+   ],
+   "musclesSecondary": [],
+   "equipment": [
+    "Dumbbell"
+   ]
+  },
+  "2849": {
+   "id": "2849",
+   "name": "Glute Kickback (Machine)",
+   "description": "<p>Drive through your heel, not your toes, to hit the glute.</p>\n<p>Don’t hyperextend your lower back at the top.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "barry",
+   "url": "https://wger.de/exercise/1723/view/",
+   "category": "Legs",
+   "muscles": [
+    "Glutes"
+   ],
+   "musclesSecondary": [],
+   "equipment": []
+  },
+  "2865": {
+   "id": "2865",
+   "name": "Single-Leg Deadlift with Dumbbell",
+   "description": "<p>Starting Position: Stand upright with a slight bend in your knees, holding a dumbbell in one or both hands. Shift your weight onto your supporting leg (e.g., your right leg) and lift your non-supporting foot slightly off the floor.</p>\n<p>The Hinge: Keeping your back flat and core engaged, hinge at your hips, pushing your glutes backward. As your torso lowers, extend your non-supporting leg straight back behind you for balance, keeping your hips square to the floor. The dumbbell(s) should lower toward the ground along the line of your supporting leg.</p>\n<p>Range of Motion: Continue lowering your torso until it is nearly parallel to the floor, or you feel an intense stretch in your supporting hamstring, ensuring your back remains neutral throughout the movement.</p>\n<p>Return to Start: Pause at the bottom, then contract your glutes and hamstrings to slowly raise your torso back to the starting position. Your non-supporting leg should return in line with the supporting one.</p>\n<p>Switch Sides: After completing your desired number of repetitions on one side, switch your weight and repeat the movement on the other leg.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "Tierrasverdes",
+   "url": "https://wger.de/exercise/1736/view/",
+   "category": "Legs",
+   "muscles": [
+    "Hamstrings",
+    "Glutes"
+   ],
+   "musclesSecondary": [],
+   "equipment": [
+    "Dumbbell"
+   ]
+  },
+  "2874": {
+   "id": "2874",
+   "name": "Machine Side Lateral Raises",
+   "description": "<p>Machine side lateral raises are an isolation exercise for the side (lateral) deltoids, performed on a machine for stability, targeting the outer shoulder by lifting pads or handles out to the sides to shoulder height, then lowering slowly, keeping elbows slightly bent and traps down to focus on the delts. This exercise helps build shoulder width by preventing swinging and providing constant tension, making it great for beginners or as a finisher.</p>\n<p>How to Perform Machine Lateral Raises</p>\n<p>Setup: Adjust the seat so your shoulders align with the machine's pivot point, your chest is against the pad (or back if facing out), and your arms are at a 90-degree angle with the pads/handles.</p>\n<p>Starting Position: Grip the handles with a relaxed grip, elbows slightly bent, and shoulders down (depressed) away from your ears.</p>\n<p>Lifting Phase: Exhale and lift your arms out to the sides, moving your upper arms laterally, until they are parallel to the floor.</p>\n<p>Peak Contraction: Pause briefly at the top, squeezing the side delts, but don't shrug your shoulders up.</p>\n<p>Lowering Phase: Inhale and slowly lower the weight back down with control, resisting the weight on the way down.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "Tierrasverdes",
+   "url": "https://wger.de/exercise/1744/view/",
+   "category": "Shoulders",
+   "muscles": [
+    "Shoulders"
+   ],
+   "musclesSecondary": [],
+   "equipment": []
+  },
+  "2887": {
+   "id": "2887",
+   "name": "Cable pull through",
+   "description": "<p>The <strong>Cable Pull Through</strong> is a lower-body exercise that targets the glutes and hamstrings using a \"hip hinge\" motion. To perform it, attach a rope to the lowest pulley setting, face away from the machine with the rope between your legs, and step forward to create tension. Keeping your back flat and knees slightly soft, push your hips backward as if trying to close a door behind you until you feel a deep stretch in your hamstrings.</p>\n<p>To finish the rep, explosively drive your hips forward to return to a standing position, squeezing your glutes hard at the top. It is vital to remember that this is <strong>not a squat</strong>; your knees should not bend deeply, and your arms should remain straight and relaxed, acting only as hooks for the rope. This movement provides constant tension on the glutes while placing less stress on the lower back than a traditional deadlift.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "manuher89",
+   "url": "https://wger.de/exercise/1751/view/",
+   "category": "Legs",
+   "muscles": [
+    "Glutes"
+   ],
+   "musclesSecondary": [
+    "Hamstrings",
+    "Calves",
+    "Quads",
+    "Soleus"
+   ],
+   "equipment": []
+  },
+  "2910": {
+   "id": "2910",
+   "name": "Suitcase Carry",
+   "description": "<p>Walk forward and backward with holding dumbbell on one side without leaning to counter the weight.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "aboksz",
+   "url": "https://wger.de/exercise/1776/view/",
+   "category": "Abs",
+   "muscles": [],
+   "musclesSecondary": [],
+   "equipment": [
+    "Dumbbell"
+   ]
+  },
+  "2957": {
+   "id": "2957",
+   "name": "Clamshell",
+   "description": "<p><strong>Position</strong>\nSide plank with the elbow and the forearm on the ground and the legs slightly bent.</p>\n<p><strong>Execution</strong>\nLift your upper knee while keeping your feet close together, like a “shell opening,” then slowly return to the starting position. Keep your core stable and your hips aligned.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "teus_ergaster",
+   "url": "https://wger.de/exercise/1823/view/",
+   "category": "Abs",
+   "muscles": [
+    "Glutes",
+    "Abs"
+   ],
+   "musclesSecondary": [],
+   "equipment": [
+    "none (bodyweight exercise)"
+   ]
+  },
+  "2977": {
+   "id": "2977",
+   "name": "Banded Clamshell",
+   "description": "<p><strong>Position</strong>\nSide plank with the elbow and the forearm on the ground and the legs slightly bent. Stretch a doubled-up resistance band between your thighs, just above the knee.</p>\n<p><strong>Execution</strong>\nLift\nyour upper knee while keeping your feet close together, like a “shell\nopening,” then slowly return to the starting position. Keep your core\nstable and your hips aligned.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "Croak6728",
+   "url": "https://wger.de/exercise/1842/view/",
+   "category": "Legs",
+   "muscles": [
+    "Glutes",
+    "Abs"
+   ],
+   "musclesSecondary": [
+    "Quads"
+   ],
+   "equipment": [
+    "Resistance band"
+   ]
+  },
+  "3032": {
+   "id": "3032",
+   "name": "Supine Hip Abduction",
+   "description": "<ul>\n<li><strong>Starting Position:</strong>\nLie on your back (supine) on a mat, with your legs extended and\nrelaxed. Arms can be placed alongside your body or out to the sides for\nstability.</li>\n<li><strong>The Movement:</strong>\nSlightly lift one leg off the floor (keeping it straight or with a\nslight bend). Move it laterally outward, away from the other leg, as if\nstepping over a small obstacle.</li>\n<li><strong>Range of Motion:</strong>\nMove the leg as far as comfortable without lifting your pelvis or\nrotating your torso, feeling a stretch in the inner thigh and hip.</li>\n<li><strong>Return:</strong> Slowly bring the leg back to the starting position with controlled movement.</li>\n<li><strong>Goal:</strong> Improves lateral hip mobility (abduction) and strengthens the pelvic stabilizer muscles.</li>\n</ul>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "teus_ergaster",
+   "url": "https://wger.de/exercise/1886/view/",
+   "category": "Legs",
+   "muscles": [
+    "Glutes",
+    "Quads"
+   ],
+   "musclesSecondary": [],
+   "equipment": [
+    "Dumbbell"
+   ]
+  },
+  "3062": {
+   "id": "3062",
+   "name": "Quadruped Hip Abduction",
+   "description": "<p>Distribute your body weight evenly on all knees and arms.\nKeep the torso stable, with the abdomen engaged and the lumbar spine\nstraight without twisting the back (imagine: a glass on your lower back\nwon't fall off). Raise one leg outwards without twisting it.</p>\n<p>Pay attention to the right angle at the hips and knees.&nbsp;Always train both sides of the body.</p>\n<p>To increase resistance, a resistance band can be used.</p>\n",
+   "license": "CC-BY-SA-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.en",
+   "author": "treder",
+   "url": "https://wger.de/exercise/1915/view/",
+   "category": "Calves",
+   "muscles": [],
+   "musclesSecondary": [],
+   "equipment": [
+    "Resistance band",
+    "none (bodyweight exercise)"
+   ]
+  }
+ }
+}

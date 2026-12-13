@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="112" fill="#06070A"/>
-  <circle cx="256" cy="256" r="168" fill="none" stroke="#2A2E37" stroke-width="10"/>
-  <circle cx="256" cy="256" r="168" fill="none" stroke="#4A86FF" stroke-width="12" stroke-linecap="round"
-    stroke-dasharray="760.0 1055.6" transform="rotate(-90 256 256)"/>
-  <path d="M 256 144 L 330 342 L 256 302 L 182 342 Z" fill="#E9E5DB"/>
-  <circle cx="256" cy="106" r="9" fill="#B8975A"/>
+  <rect width="512" height="512" rx="112" fill="#000000"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#FF4F9A" stroke-width="22" stroke-linecap="round"
+    stroke-dasharray="317.9 737.7" stroke-dashoffset="-17.0" transform="rotate(-90 256 256)"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#3BD98A" stroke-width="22" stroke-linecap="round"
+    stroke-dasharray="317.9 737.7" stroke-dashoffset="-368.9" transform="rotate(-90 256 256)"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#A07CFF" stroke-width="22" stroke-linecap="round"
+    stroke-dasharray="317.9 737.7" stroke-dashoffset="-720.7" transform="rotate(-90 256 256)"/>
+  <path d="M 256 152 L 326 336 L 256 298 L 186 336 Z" fill="#F4F4F6"/>
 </svg>

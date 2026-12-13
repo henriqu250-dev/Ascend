@@ -7,7 +7,7 @@
 .screen {
   max-width: var(--content-max);
   margin: 0 auto;
-  animation: screen-in var(--dur) var(--ease);
+  animation: screen-in var(--dur) var(--ease-out);
 }
 .screen-stack {
   display: flex;
@@ -34,6 +34,6 @@
 @keyframes screen-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(8px);
   }
 }

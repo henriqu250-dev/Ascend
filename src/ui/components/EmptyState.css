@@ -4,26 +4,25 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-8) var(--space-5);
-  border: 1px dashed var(--border);
   border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--surface-highlight);
   text-align: center;
 }
-/* Selo: anel duplo gravado, ecoando o sigilo do Início. */
+/* Ícone num círculo com o véu da cor da área. */
 .empty__seal {
   display: grid;
   place-items: center;
   width: 64px;
   height: 64px;
   margin-bottom: var(--space-1);
-  border: 1px solid var(--border-strong);
   border-radius: 50%;
-  outline: 1px solid var(--border);
-  outline-offset: 4px;
-  color: var(--text-muted);
-  font-size: 26px;
+  background: var(--area-veil);
+  color: var(--area);
+  font-size: 28px;
 }
 .empty__title {
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
 }
 .empty__text {
   max-width: 34ch;
@@ -31,8 +30,8 @@
 }
 .empty__status {
   padding: 2px var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
   color: var(--text-muted);
   font-size: var(--text-sm);
 }

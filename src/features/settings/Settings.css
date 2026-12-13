@@ -13,3 +13,8 @@
   text-decoration-color: var(--border-strong);
   text-underline-offset: 3px;
 }
+.settings__trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}

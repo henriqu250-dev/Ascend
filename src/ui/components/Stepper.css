@@ -1,0 +1,39 @@
+.stepper__row {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow: hidden;
+}
+.stepper__btn {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-xl);
+  line-height: 1;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.stepper__btn:hover {
+  background: var(--surface-raised);
+}
+.stepper__btn:active {
+  background: var(--surface-pressed);
+}
+.stepper__btn:disabled {
+  color: var(--text-muted);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.stepper__value {
+  min-width: 7.5rem;
+  padding: 0 var(--space-2);
+  text-align: center;
+  font-size: var(--text-md);
+  border-inline: 1px solid var(--border);
+  line-height: var(--touch);
+}

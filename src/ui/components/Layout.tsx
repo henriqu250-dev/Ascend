@@ -56,13 +56,12 @@ export function Section({ title, children, description, id }: SectionProps) {
 
 interface SurfaceProps {
   children: ReactNode;
-  tone?: "default" | "reward" | "boss";
   className?: string;
 }
 
 /** Superfície elevada (grafite com borda fina). Usar com parcimônia. */
-export function Surface({ children, tone = "default", className }: SurfaceProps) {
-  return <div className={cx("surface", tone !== "default" && `surface--${tone}`, className)}>{children}</div>;
+export function Surface({ children, className }: SurfaceProps) {
+  return <div className={cx("surface", className)}>{children}</div>;
 }
 
 interface SkeletonProps {

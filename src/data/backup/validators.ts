@@ -10,6 +10,7 @@ import { getCatalog } from "../catalog/catalog.ts";
 import { isSettingsRecord } from "../../domain/settings/settings.ts";
 import type { BackupData, BackupStoreName } from "../db/schema.ts";
 import type { StoreValidator } from "./format.ts";
+import { TRAINING_STORE_VALIDATORS, trainingCrossCheck } from "./trainingValidators.ts";
 
 function every(label: string, check: (r: unknown) => boolean): StoreValidator {
   return (records) => {
@@ -57,6 +58,7 @@ export const STORE_VALIDATORS: Record<BackupStoreName, StoreValidator> = {
   nutritionGoals: (records) => (records.length > 1 ? "há mais de um registro de metas" : every("metas", isGoalsRecord)(records)),
   nutritionPrefs: (records) => (records.length > 1 ? "há mais de um registro de preferências da alimentação" : every("preferências da alimentação", isNutritionPrefsRecord)(records)),
   nutritionDays: combine(every("dias da alimentação", isNutritionDayRecord), (r) => uniqueBy(r, (d: { dayKey: string }) => d.dayKey, "dia")),
+  ...TRAINING_STORE_VALIDATORS,
 };
 
 /** Verificações entre stores, feitas depois de cada store passar na própria validação. */
@@ -78,5 +80,5 @@ export function crossCheck(data: BackupData): string | null {
   for (const d of (data.nutritionDays as NutritionDay[] | undefined) ?? []) {
     if (d.dietId && !dietIds.has(d.dietId)) return `o dia ${d.dayKey} usa uma dieta que não está no backup`;
   }
-  return null;
+  return trainingCrossCheck(data);
 }

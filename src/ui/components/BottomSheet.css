@@ -17,7 +17,7 @@
   animation: sheet-in var(--dur-slow) var(--ease);
 }
 .sheet::backdrop {
-  background: rgba(3, 4, 6, 0.72);
+  background: rgba(0, 0, 0, 0.72);
 }
 .sheet__panel {
   display: flex;

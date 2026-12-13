@@ -1,8 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { documentTitle, hrefFor, nutritionHref, parseHash, parseLocation, tabFor, TAB_ROUTES } from "../../src/app/router.ts";
+import { areaFor, documentTitle, hrefFor, nutritionHref, parseHash, parseLocation, tabFor, TAB_ROUTES, trainingHref } from "../../src/app/router.ts";
 import { nextStep } from "../../src/features/home/nextStep.ts";
-import { CLASSES, regionForLevel } from "../../src/domain/lore/valcinza.ts";
 import { formatTime } from "../../src/domain/time/dates.ts";
 
 test("rotas: hash vazio abre o Início; rotas conhecidas e desconhecidas", () => {
@@ -13,8 +12,8 @@ test("rotas: hash vazio abre o Início; rotas conhecidas e desconhecidas", () =>
   assert.equal(parseHash("#/TREINO"), "nao-encontrado");
 });
 
-test("cinco abas na ordem aprovada, cada uma com endereço próprio", () => {
-  assert.deepEqual([...TAB_ROUTES], ["inicio", "alimentacao", "treino", "rotina", "jornada"]);
+test("quatro abas na ordem aprovada, cada uma com endereço próprio", () => {
+  assert.deepEqual([...TAB_ROUTES], ["inicio", "alimentacao", "treino", "rotina"]);
   for (const r of TAB_ROUTES) {
     assert.equal(parseHash(hrefFor(r)), r);
     assert.equal(tabFor(r), r);
@@ -36,15 +35,13 @@ test("próximo passo: nome, primeira refeição, primeiro backup, depois nada", 
   assert.equal(nextStep({ displayName: "Ana", hasPlan: true, hasExported: true }), null);
 });
 
-test("Valcinza: região por nível e as três classes aprovadas", () => {
-  assert.equal(regionForLevel(1).name, "O Limiar");
-  assert.equal(regionForLevel(4).name, "O Limiar");
-  assert.equal(regionForLevel(5).name, "Charco de Cinzalume");
-  assert.equal(regionForLevel(29).name, "Ulthen, a Cidadela Submersa");
-  assert.equal(regionForLevel(99).name, "Pináculo do Alvorecer");
+test("sem RPG: quatro abas, cada uma com a sua área; endereços antigos da Jornada levam ao Início", () => {
+  assert.deepEqual([...TAB_ROUTES], ["inicio", "alimentacao", "treino", "rotina"]);
+  assert.deepEqual(parseLocation("#/jornada"), { route: "inicio", section: null, params: {} });
+  assert.equal(parseHash("#/jornada/personagem"), "inicio");
   assert.deepEqual(
-    CLASSES.map((c) => c.name),
-    ["Sentinela", "Andarilho", "Tecelão do Lume"],
+    (["inicio", "alimentacao", "treino", "rotina", "ajustes", "nao-encontrado"] as const).map(areaFor),
+    ["neutra", "alimentacao", "treino", "rotina", "neutra", "neutra"],
   );
 });
 
@@ -65,4 +62,17 @@ test("sub-rotas da Alimentação e parâmetros", () => {
   assert.equal(nutritionHref("dia", { dia: "2026-12-01" }), "#/alimentacao?dia=2026-12-01");
   assert.equal(nutritionHref("alimentos"), "#/alimentacao/alimentos");
   assert.equal(nutritionHref("dietas", { nova: undefined }), "#/alimentacao/dietas");
+});
+
+test("sub-rotas do Treino (esqueleto da Fase 2) sem afetar as da Alimentação", () => {
+  assert.deepEqual(parseLocation("#/treino"), { route: "treino", section: "semana", params: {} });
+  assert.deepEqual(parseLocation("#/treino/fichas?ficha=f1"), { route: "treino", section: "fichas", params: { ficha: "f1" } });
+  for (const section of ["historico", "exercicios", "sessao"]) assert.equal(parseLocation(`#/treino/${section}`).section, section);
+  assert.equal(parseLocation("#/treino/dietas").route, "nao-encontrado", "seções da Alimentação não valem no Treino");
+  assert.equal(parseLocation("#/treino/fichas/extra").route, "nao-encontrado");
+  assert.equal(parseLocation("#/alimentacao/fichas").route, "nao-encontrado");
+  assert.equal(tabFor(parseLocation("#/treino/sessao").route), "treino");
+  assert.equal(trainingHref(), "#/treino");
+  assert.equal(trainingHref("fichas", { ficha: "f1" }), "#/treino/fichas?ficha=f1");
+  assert.equal(hrefFor("treino"), "#/treino");
 });

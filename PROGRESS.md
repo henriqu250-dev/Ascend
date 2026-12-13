@@ -1,17 +1,78 @@
 # ASCEND — PROGRESS
 
-Última atualização: 03/12/2026
+Última atualização: 12/12/2026
 
 ## Estado atual
 
-**Fase 2 (Treino): auditoria e planejamento concluídos, aguardando sua aprovação. Nada da Fase 2 foi implementado.** Planejamento completo em [`docs/fase-2-escopo.md`](docs/fase-2-escopo.md); resumo abaixo.
+**Bonecos em 2D (12/12/2026, pedido das 16:37): implementado e testado, aguardando sua avaliação.**
+- O boneco virou um desenho chapado em 2D: cores sem luz e sem sombra, contorno e câmera sem perspectiva.
+- Os ângulos são fixos: Lado, Frente e Trás. O primeiro é o que mais mostra o músculo principal. Não dá mais para girar arrastando; o ângulo troca pelos botões, pelas setas do teclado ou deslizando o dedo no boneco.
+- As cores ficaram fixas: o músculo principal deixou de acender no esforço, como você escolheu.
+- As duas prévias foram atualizadas.
+
+Relatório na seção "Bonecos em 2D", abaixo.
+
+**Bonecos: músculos certos, esforço, FPS e acabamento (12/12/2026, pedido das 16:03): implementado e testado, aguardando sua avaliação.**
+- **Cores:** cada um dos 28 exercícios tem o seu principal (rosa forte) e os seus secundários (rosa claro). A ajuda mostra o nome de cada músculo pintado.
+- **Pintura no lugar certo:** a panturrilha só atrás da perna, os adutores na parte de dentro da coxa e o trapézio de cima entre o pescoço e o ombro.
+- **Novidade:** o músculo principal acende na fase de esforço e volta a um rosa mais fundo no descanso.
+- **Movimento e desenho:** o movimento ficou mais macio, as juntas do boneco ficaram arredondadas, as bordas ficaram suaves e o desenho ficou mais rápido.
+- **Prévias:** as duas foram atualizadas.
+
+Relatório na seção "Músculos certos, esforço e FPS", abaixo.
+
+**Estética antiga de volta, com as cores novas (12/12/2026, pedido das 15:53): implementado e testado, aguardando sua avaliação.**
+- O boneco voltou a ser o que você aprovou às 13:27 ("Ficou ótimo"): o mesmo corpo, a mesma luz e os mesmos ângulos. O manequim da referência (cabeça sem rosto, short preto, brilho azul) saiu.
+- Ficou só a melhora das cores pedida às 13:27: rosa forte mais vivo e com a forma do músculo, rosa claro maior e mais visível, passagem suave para a pele e a legenda com as duas cores.
+- As duas prévias foram atualizadas.
+
+Relatório na seção "Estética antiga de volta", abaixo.
+
+**Ângulos e músculos dos bonecos (12/12/2026, pedido das 12:34): implementado e testado, aguardando sua avaliação.**
+- Ao girar o boneco, os músculos não somem nem aparecem de repente: cada um aparece conforme o lado dele vira para a câmera e só fica escondido quando o corpo ou um aparelho está mesmo na frente.
+- As duas prévias foram atualizadas.
+
+Relatório na seção "Ângulos e músculos", abaixo.
+
+**Bonecos 3D dos 28 exercícios (12/12/2026): implementados, corrigidos às 10:34 e testados, aguardando sua avaliação.**
+- Os 28 exercícios da rotina "Push Pull Legs e Upper Lower" têm boneco animado na ajuda do exercício, com o corpo esculpido, as cores por músculo e a câmera suave que você aprovou às 02:24.
+- Correções do seu pedido das 10:34: o crucifixo inverso agora é feito de frente para a máquina, com o peito no apoio, e os aparelhos não atravessam mais o corpo nem uns aos outros.
+- As duas prévias foram atualizadas: a do app e a só das animações.
+
+Relatórios nas seções "Crucifixo inverso e física dos aparelhos" e "Bonecos 3D dos 28 exercícios", abaixo.
+
+**Rotina do Lyfta e bonecos 3D de amostra (12/12/2026): implementados e testados, aguardando sua avaliação.**
+- A rotina pronta agora é **"Push Pull Legs e Upper Lower"**, copiada do seu programa no Lyfta como está hoje. Ela traz os dias da semana: seg Push, ter Pull, qua Legs, sex Upper e sáb Lower.
+- A amostra de 3 bonecos foi aprovada e virou a base dos 28 (seção acima).
+
+**Saiyan Project — Etapa 1, integridade dos registros (11/12/2026): implementada e testada, aguardando sua avaliação.**
+- Concluir uma série sem valores agora pede confirmação e fica marcado como "sem registro". Isso não entra em volume, recordes, evolução nem no Anterior.
+- No primeiro treino nada vem preenchido.
+- A carga sugerida vem só da mesma série, do mesmo dia, da mesma ficha. Repetições nunca vêm preenchidas.
+- A evolução tem filtro por dia.
+
+Relatório na seção "Saiyan Project — Etapa 1", abaixo. As Etapas 2, 3 e 4 não foram iniciadas. O cartão do Início (D4) não foi alterado.
+
+**Saiyan Project (08/12/2026): implementado e testado, aguardando sua avaliação.** A rotina pronta Saiyan Project (Push, Pull, Legs, Upper, Lower) é adicionada com um toque em Treino → Fichas. O treino começa direto do dia ou do cartão da semana, registra séries e cargas, tem descanso e grava a cada toque. Histórico e evolução por exercício funcionando. Relatório completo na seção "Saiyan Project: relatório", abaixo. Para isso, uma parte da T4 e da T5 veio antes da fundação 3D e da T2/T3. A fundação 3D e as pendências de documentação da T1 continuam pausadas.
+
+**Treino — T1 (biblioteca oficial) implementada e testada, aguardando sua avaliação (07/12/2026).** 360 exercícios com nome brasileiro, outros nomes, classificação completa, ajuda traduzida frase a frase e fonte; busca nova; créditos em Ajustes → Sobre. Um critério ficou abaixo do mínimo: **adutores (3 de 4)**, por falta de conteúdo licenciado, sem inventar exercício (decisão sua). A fundação 3D **não foi iniciada**: espera sua avaliação da T1. Relatório logo abaixo das decisões.
+
+**07/12/2026, 15:38: decisões registradas e T1 autorizada.** Você aprovou a arquitetura 3D híbrida e a sequência T1 → fundação 3D e protótipo isolados → avaliação dos cinco → T2 e T3 → visualizador depois da T3 → expansão. As decisões T-D1 a T-D7 já estavam aprovadas. **A T1 (biblioteca) é o trabalho em curso**; a fundação 3D só começa depois da sua avaliação da T1. A R1 continua pausada (T-D1: retomar depois da T6).
+
+**Demonstrações 3D (07/12/2026, 13:37): etapa 1 (pesquisa e viabilidade) concluída, aguardando sua avaliação.** Só pesquisa e documentação, em [`docs/demonstracoes-3d-viabilidade.md`](docs/demonstracoes-3d-viabilidade.md); nada implementado, nenhuma dependência adicionada. A T0 do Treino continua aguardando avaliação e a R1 continua pausada. Relatório logo abaixo das decisões.
+
+**Nova direção (07/12/2026): reformulação completa do Treino.** A etapa **T0** (pesquisa, auditoria e planejamento) está concluída e aguarda sua avaliação; nada foi implementado. **A R1 (Rotina) está pausada** por sua decisão e não foi iniciada. Plano em [`docs/treino-reformulacao.md`](docs/treino-reformulacao.md), arquitetura da biblioteca em [`docs/biblioteca-exercicios.md`](docs/biblioteca-exercicios.md), fontes e licenças em [`docs/fontes-exercicios.md`](docs/fontes-exercicios.md); relatório logo abaixo das decisões.
+
+Antes disso: **Reformulação: etapa R0 (fundação visual e fim do RPG) implementada e testada, aguardando sua avaliação. A R1 (Rotina) não foi iniciada.** Em 06/12/2026 você decidiu abandonar o RPG e reformular o app: nova identidade (preto, grafite, rosa no Treino, verde na Alimentação, roxo na Rotina), Início como painel de progresso, Treino mais simples de consultar e editar, Alimentação com seleção de alimentos mais direta e Rotina como checklist. Plano completo em [`docs/reformulacao.md`](docs/reformulacao.md); resumo logo abaixo.
+
+Antes disso: Fase 2 (Treino), etapas A (dados) e B (fichas e exercícios) implementadas e testadas; as etapas C a E estão suspensas pela reformulação. A curadoria da biblioteca do Free Exercise DB continua pendente (o arquivo não pôde ser baixado neste ambiente).
 
 Antes disso: Alimentação v2 implementada e testada (catálogo TACO/TBCA, medidas caseiras, alimentos próprios, dietas salvas, painel). A publicação está preparada e **não executada**: o deploy depende da sua autorização explícita.
 
-- Branch `fase-2/treino` (só documentação), criado a partir de `fase-1/alimentacao`. `main` intocada. Sem repositório remoto, push, merge ou deploy.
-- Versão `0.3.0`. Esquema do banco: 4. A Fase 2 propõe o esquema 5.
-- Última execução de `npm test` (Alimentação v2): 3 configurações de tipos, 121 testes unitários e 73 testes no Chrome, todos aprovados.
-- Prévia privada no Claude com a versão 0.3.0.
+- Branch `fase-2/treino`, criado a partir de `fase-1/alimentacao`. A versão 1 do planejamento está no commit `c7ff128`. **A revisão do planejamento e as etapas A e B não têm commit:** tudo está no diretório de trabalho, como pedido. `main` intocada. Sem repositório remoto, push, merge ou deploy.
+- Versão `0.5.0-dev.1` (em desenvolvimento; era `0.4.0-dev.3` até a R0). Esquema do banco: **5** (nem a T1 nem o Saiyan Project mudaram o banco). Biblioteca: versão **2**, 361 exercícios.
+- Última execução de `npm test` (12/12/2026, depois do pedido das 18:56): 3 configurações de tipos, 399 testes unitários e build de produção aprovados. No Chrome, passaram 147 de 148 na rodada completa. O que falhou foi o teste já instável da Alimentação offline (tempo esgotado); rodando o arquivo inteiro de novo, passaram 19 de 19.
+- Prévias privadas no Claude, atualizadas em 12/12/2026 (depois do pedido das 18:56): a do app (versão 0.5.0-dev.1, com a rotina do Lyfta e os 28 bonecos) e a só das animações ("Bonecos 2D da sua rotina").
 
 ### Como rodar
 
@@ -20,10 +81,965 @@ sh tools/link-deps.sh      # ambiente sem rede: liga node_modules aos pacotes lo
 npm test                   # tipos + testes unitários + build de produção + testes no Chrome
 npm run serve              # serve dist/ em http://127.0.0.1:4173, com os cabeçalhos de produção
 node tools/catalog/build.ts             # regera o catálogo a partir das fontes conferidas
+bun tools/exercises/build.ts            # regera a biblioteca de exercícios (ver tools/exercises/README.md)
 node tools/screenshots-alimentacao.ts   # capturas em docs/capturas/alimentacao-v2
 ```
 
 Publicação: [`docs/PUBLICACAO.md`](docs/PUBLICACAO.md). Fontes nutricionais: [`docs/fontes-nutricionais.md`](docs/fontes-nutricionais.md).
+
+## Últimas mudanças do boneco: relatório (aguardando sua avaliação)
+
+**Seu pedido (12/12/2026, 18:56):** "Vamos melhorando aos poucos, eu ainda acho que a qualidade pode melhorar, e o aspecto de mexer na tela eu quero que volte, eu quero que os músculos estejam mais visíveis, essas são as últimas mudanças, se conseguir, faça a imagem com alta resolução 4k. Os aspectos do personagem suaves e limpos, músculos visíveis e movimentos fluídos, setas indicando onde o movimento vai e vem, rosa forte e rosa fraco como já havia dito."
+
+### Desenho na placa de vídeo (qualidade, lisura e 4K)
+
+- O boneco agora é desenhado pela **placa de vídeo** (WebGL 2), com código do próprio app (`src/features/training/library/demoGL.ts`), sem biblioteca, sem rede e sem mudar a política de segurança. As peças, a profundidade e a pintura dos músculos são as mesmas do desenho no processador.
+- **Bordas lisas:** o boneco é calculado em até **2× a resolução da tela** e reduzido pela média dos pixels, o que tira o serrilhado. No celular, a tela de 1080 px vira um cálculo de 2160 px; em telas maiores, o cálculo vai até **3840 px de largura (4K)**.
+- **Sobre o 4K:** a tela do celular tem uns 1080 px de largura, então 4K "de verdade" não aparece nela. A resolução extra é usada para alisar as bordas.
+- **Contorno liso por fora das peças**, com espessura constante. Cabos muito finos ficam sem contorno, para não parecerem grossos.
+- **Fluidez:** se os quadros começarem a atrasar, o cálculo desce um passo (2× → 1,5× → 1× → 0,75× → 0,5×); quando sobra tempo, sobe de novo.
+- **Sem placa de vídeo** (ou se ela falhar), o app volta sozinho para o desenho no processador, como antes (até 1080 px).
+
+### Músculos mais visíveis
+
+- O rosa tem **borda nítida e lisa**, um pouco maior que antes, e uma **linha mais escura em volta**, que deixa a forma de cada músculo clara. Continua o rosa forte no principal e o rosa claro nos secundários.
+- **Linhas finas nos músculos do corpo inteiro** (abdômen, peitoral, coxas, braços), onde o músculo sai do corpo, como num desenho. Elas nunca aparecem na borda do boneco contra o fundo.
+
+### Giro arrastando de volta
+
+- **Arrastar** o dedo para os lados gira o boneco junto com o dedo; ao soltar, ele continua girando um pouco e para. Um toque curto não gira. A rolagem da página continua funcionando ao arrastar para cima e para baixo.
+- Os botões **Trás, Lado e Frente** levam até o ângulo numa passagem suave de meio segundo, pelo caminho mais curto.
+- **Setas do teclado:** giram 30° por vez.
+- Com "reduzir movimento", tudo muda na hora, sem passagem e sem embalo.
+
+### Setas de ida e volta
+
+- A trajetória tracejada ganhou **uma seta em cada ponta**: ela mostra para onde o movimento vai e para onde volta.
+- A seta do sentido de agora fica cheia e maior; a outra, mais apagada. O ponto mostra onde o movimento está.
+
+### Velocidade
+
+- **Computador de testes:** ele não tem placa de vídeo, e o Chrome dos testes imita uma no processador. Ali o cálculo desce até 0,5× (486 px) e fica em 28–33 fps com um boneco na tela.
+- **Celular:** a placa de vídeo de um celular é muitas vezes mais rápida que essa imitação. Mas não consegui medir num celular de verdade; a resolução que ele alcança depende do aparelho.
+
+### Testes
+
+- **Unitários novos** (`training-demo-turntable.test.ts`, 7 testes):
+  - o arraste gira no sentido do dedo;
+  - um toque curto não gira;
+  - o embalo vai parando;
+  - os botões levam até o ângulo pelo caminho mais curto;
+  - as setas somam 30° por vez;
+  - arrastar interrompe a passagem;
+  - com "reduzir movimento", tudo muda na hora.
+- **No Chrome, novo** (`training-demo-gl.test.ts`, 8 testes):
+  - o Chrome dos testes desenha pela placa de vídeo, em 2× a resolução;
+  - em 6 exercícios e ângulos, o desenho da placa é comparado com o do processador. A silhueta coincide, a menos de 3 px, e o rosa forte e o rosa claro ficam nos mesmos lugares (mais de 85% a 90% dos pixels a até 3 px).
+- **No Chrome, atualizado** (`training-demos.test.ts`):
+  - o boneco do app é desenhado pela placa;
+  - pausado, não muda;
+  - os botões levam aos ângulos;
+  - as setas giram e voltam ao mesmo ângulo;
+  - um toque curto não gira;
+  - arrastar gira e o embalo termina.
+  - Como a resolução do cálculo se ajusta durante o teste, a comparação de "mesmo ângulo" aceita até 1% de pixels diferentes. O teste continua exigindo que o desenho mude ao girar.
+
+- **Suíte completa** (`npm test`):
+  - 3 configurações de tipos, **399 testes unitários** e build aprovados;
+  - no Chrome, **147 de 148**. Falhou de novo "tudo continua depois de recarregar, inclusive offline" (Alimentação), por tempo esgotado. É a instabilidade de antes, sem relação com o boneco: rodando o arquivo inteiro de novo, passaram 19 de 19.
+
+### Riscos
+
+- **Celular:** não foi medido num aparelho de verdade. Num celular com placa de vídeo fraca, a resolução desce para manter a fluidez.
+- **Primeira demonstração:** o primeiro boneco aberto pode levar uma fração de segundo a mais, enquanto a placa de vídeo prepara o desenho.
+- **Desenho sem placa de vídeo:** quando o app volta para o processador, o boneco fica sem as linhas dos músculos e com a borda do rosa suave, como antes.
+
+## Boneco mais fino e 1080p: relatório (substituído pelo de cima na resolução)
+
+**Seu pedido (12/12/2026, 18:28):** "Deixa o personagem mais fino, ele tá muito largo, e se puder melhora qualidade da imagem para 1080p".
+
+### Corpo mais fino
+
+- **Tronco** (raios em metros): quadril 0,10 → 0,09; cintura e peito 0,092–0,100 → 0,088–0,096; ombros 17 cm → 13 cm entre os centros. Glúteos, oblíquos, dorsais, peitorais e trapézios acompanharam.
+- **Braços:** braço 0,050–0,038 → 0,044–0,034; antebraço 0,044–0,028 → 0,039–0,026; bíceps, tríceps e as três cabeças do deltoide menores e mais perto do osso.
+- **Pernas:** coxa 0,088–0,056 → 0,080–0,052; perna 0,050–0,032 → 0,046–0,030; quadríceps, adutores, isquiotibiais e panturrilha acompanharam.
+- **Física:** `collision.ts` agora usa as medidas novas. Com o corpo mais fino, duas almofadas ficaram a 1,7 cm e 2,1 cm do corpo (o limite do teste é 1,5 cm): a da elevação lateral na máquina e a dos ombros do abdominal deitado. As duas chegaram 1 cm mais perto; o teste não mudou.
+
+### Imagem em até 1080p
+
+- O canvas usa até 3× a densidade da tela, com no máximo 1080 px de largura (antes, no máximo 2×, com uns 480 px no celular).
+- **Resolução que se ajusta:** o boneco começa em 1080 px. Se o aparelho passar de 15 ms por quadro, a resolução desce 10% por vez, até a metade (o mesmo de antes); quando sobra tempo, volta a subir. Assim o boneco fica nítido em aparelho rápido e continua fluido em aparelho lento.
+- Contorno, grade, tracejado, ponto e setas engrossam junto com a resolução.
+- Para caber em 1080p, o desenho ficou mais rápido: a pintura dos músculos testa primeiro uma esfera em volta de cada área, e o modo chapado pula cálculos de luz que não usa.
+
+### Velocidade (computador de testes, celular simulado de 390 px com 3× de densidade)
+
+- Tempo do desenho por quadro, em 972×729: supino 31 ms, leg press 40 ms, stiff 22 ms na resolução cheia; 8 a 10 ms com 60%.
+- No Chrome, com um boneco na tela: 55 a 58 fps. Com dois bonecos na tela ao mesmo tempo (só acontece na prévia das animações): 31 a 39 fps.
+- Neste computador, a resolução fica entre 60% e 70% (cerca de 600–700 px de largura). Num celular mais rápido, sobe mais.
+
+### Testes
+
+- **Tipos e unitários:** 3 configurações de tipos e 392 testes aprovados (incluindo os 125 de física e os 37 de desenho).
+- **Build:** aprovado.
+- **Chrome:** 139 de 140 na rodada completa. Falhou "tudo continua depois de recarregar, inclusive offline" (Alimentação), por tempo esgotado. É a mesma instabilidade de antes, sem relação com os bonecos; rodando o arquivo inteiro de novo, 19 de 19 passaram.
+
+### Riscos
+
+- A resolução real depende do aparelho; o "1080p" é o teto, não garantia.
+- Num celular lento, a resolução pode ficar na metade, igual a antes.
+
+## Bonecos em 2D: relatório (substituído pelo de cima no corpo e na resolução)
+
+**Seu pedido (12/12/2026, 16:37):** "Deixa o boneco mais 2D, o 3D infelizmente não deu muito certo". Suas respostas: **chapado, com ângulos fixos**; e o rosa forte **com cor fixa** (sem acender no esforço).
+
+### Visual
+
+- **Chapado:** o corpo, o rosa e os aparelhos não têm luz nem sombra; cada um tem uma cor só.
+- **Contorno de 2 pixels:** separa o que fica na frente do que fica atrás (por exemplo, o braço na frente do tronco) e marca a silhueta.
+- **Lado de lá:** visto de lado, o braço e a perna do lado de lá ficam num cinza (ou rosa) mais escuro, como numa ilustração. De frente ou de costas, os dois lados ficam no mesmo tom.
+- **Sem perspectiva:** a câmera fica dez vezes mais longe, com zoom equivalente, então o tamanho das coisas não muda com a distância, como num desenho.
+- **Ângulos fixos:** Lado, Frente e Trás, em 0°, 90°, 180° ou 270° (as diagonais saíram). Para cada exercício, o primeiro ângulo é o que mais mostra o músculo principal; abdominal deitado e supinos ficam um pouco mais de cima, para mostrar o músculo.
+- **Mantidos:** os músculos de cada exercício (principal e secundários), a pintura no lugar de cada um, o movimento sem tranco, a grade do chão, a sombra e a trajetória em rosa.
+
+### Interação
+
+- **Sem giro:** arrastar não gira mais o boneco, e a troca de ângulo acontece na hora, sem animação de giro.
+- **Como trocar o ângulo:**
+  - pelos botões Lado, Frente e Trás;
+  - pelas setas do teclado: direita para o próximo, esquerda para o anterior, voltando ao começo depois do último;
+  - deslizando o dedo no boneco: para a esquerda, o próximo; para a direita, o anterior. Toques curtos não trocam.
+- **Texto do boneco** (para leitor de tela): "Use as setas do teclado ou deslize para trocar o ângulo."
+
+### Saiu
+
+- **O rosa forte que acendia no esforço:** saíram os níveis de esforço das demonstrações, a função que calculava o esforço a cada instante, os testes dela e o aviso na legenda.
+
+### Velocidade
+
+- **Computador de testes:** de 8 a 12 ms por quadro (antes, de 13 a 16; no começo do dia, de 17 a 24). Sem luz, o desenho não calcula sombra nem emendas.
+- **Chrome sem tela, com dois bonecos animando ao mesmo tempo na prévia:** de 51 a 60 quadros por segundo (antes, de 28 a 59).
+
+### Testes
+
+`npm test` completo: 3 configurações de tipos, 392 testes unitários, build e 140 testes no Chrome, todos aprovados.
+
+**Trocados, porque a regra mudou:**
+- **Por exercício** (`training-demo-raster`, 28 testes):
+  - os ângulos são exatamente Lado, Frente e Trás;
+  - ficam em múltiplos de 90°, com Frente e Trás opostas;
+  - o primeiro é o que mais mostra o músculo principal entre os três, e o músculo aparece bem nele.
+  - Continua valendo que o rosa não salta entre ângulos vizinhos.
+- **No Chrome:**
+  - o texto do boneco mudou;
+  - os botões agora são Trás/Lado/Frente no supino e Frente/Lado/Trás na rosca;
+  - o teste novo de setas e deslize confere que a seta para a direita leva ao próximo ângulo e volta ao primeiro depois do último, que deslizar para a esquerda e para a direita troca de ângulo e que um toque curto não troca.
+- **Teste de profundidade:** com o contorno mais largo, o teste confere que a esfera de trás aparece ao lado da da frente, em vez de olhar um pixel fixo.
+
+**O teste instável foi corrigido.**
+- **O que era:** o tamanho dos botões "+ Série" e "Tirar série" falhava às vezes.
+- **Causa:** a tela era medida no meio da animação de entrada (que desce a tela 8 px). Durante a animação, o botão de 40 px media 39,9999 px, um erro de arredondamento.
+- **Correção:** a medição de layout dos testes agora espera as animações de entrada terminarem.
+
+**Outro teste ainda falha às vezes.**
+- **Qual:** "tudo continua depois de recarregar, inclusive offline", da Alimentação.
+- **Como falha:** numa rodada completa, passou do tempo (30 s) esperando a lista de refeições depois de recarregar sem internet. Na rodada seguinte, passou.
+- **Desde quando:** já tinha acontecido antes dos bonecos em 2D. Não achei a causa.
+
+### Riscos
+
+- **Volume:** no desenho chapado, a forma dos músculos (peito, abdômen) não aparece dentro do corpo; o que separa as partes é o contorno e o tom do lado de lá.
+- **Aparelhos na frente:** em alguns ângulos de lado, uma anilha ou um aparelho na frente cobre parte do corpo. Um exemplo é o supino visto de lado: por isso ele abre no ângulo de trás.
+- **Android:** ainda não foi medido num Android de verdade.
+
+## Músculos certos, esforço e FPS: relatório (o esforço saiu às 16:37; o resto continua)
+
+**Seu pedido (12/12/2026, 16:03):** "Melhora a qualidade de execução e de FPS, faz um negócio legal, concerte o esquema de cores, coloque nos devidos músculos, secundários e primários. Melhore o boneco 3d". A estética continua a antiga (pedido das 15:53).
+
+### Músculos certos (cores)
+
+**O problema:** as cores vinham da lista da fonte de cada exercício. Muitas listas não tinham secundários; por exemplo, no voador e no crucifixo inverso nada aparecia em rosa claro. Na puxada aberta (exercício próprio), o secundário saía como "trapézio superior".
+
+**Agora cada demonstração tem a sua classificação (`worked`), e é ela que pinta o boneco.**
+- A classificação é minha, segue o padrão usado em fichas técnicas de musculação e está sem revisão profissional.
+- A ajuda continua mostrando a lista da fonte em "Músculos trabalhados".
+- Um teste confere que o principal da fonte sempre aparece em rosa.
+- A legenda da demonstração agora mostra o nome de cada músculo pintado (Principal: …; Secundários: …).
+
+| Exercício | Principal (rosa forte) | Secundários (rosa claro) |
+|---|---|---|
+| Supino reto, supino deitado articulado | Peitoral médio | Deltoide anterior, tríceps |
+| Supino inclinado com halteres | Peitoral superior | Deltoide anterior, tríceps |
+| Voador | Peitoral médio | Deltoide anterior |
+| Crucifixo inclinado na máquina | Peitoral superior | Deltoide anterior |
+| Crucifixo inverso | Deltoide posterior | Romboides, trapézio médio |
+| Elevação lateral | Deltoide lateral | Deltoide anterior, trapézio superior |
+| Tríceps na polia | Tríceps | — |
+| Rosca direta na polia | Bíceps | Braquiorradial |
+| Remada cavalinho | Romboides, trapézio médio, dorsal | Bíceps, deltoide posterior |
+| Puxada aberta, remada articulada | Dorsal | Bíceps, romboides, trapézio médio, deltoide posterior |
+| Pulldown braços estendidos | Dorsal | Tríceps, deltoide posterior |
+| Hack (os dois), leg press, búlgaro | Quadríceps | Glúteo máximo, adutores, sóleo |
+| Cadeira extensora | Quadríceps | — |
+| Cadeira flexora, mesa flexora, flexora ajoelhada | Isquiotibiais | Gastrocnêmio |
+| Stiff | Isquiotibiais | Glúteo máximo, eretores, adutores |
+| Cadeira abdutora | Glúteo médio | Glúteo máximo |
+| Panturrilha em pé | Gastrocnêmio, sóleo | — |
+| Abdominal na máquina, abdominal deitado | Reto abdominal | Oblíquos |
+| Bicicleta | Quadríceps | Glúteo máximo, isquiotibiais, gastrocnêmio |
+| Esteira | Quadríceps, glúteo máximo | Isquiotibiais, gastrocnêmio |
+
+**Pintura no lugar de cada músculo:** conferi cada músculo pintado sozinho, de frente, de lado e de costas. Corrigi três:
+- **Panturrilha:** pintava a perna inteira, canela incluída. Agora pinta só atrás, e um pouco dos lados.
+- **Adutores:** quase não apareciam. Agora pintam a parte de dentro da coxa, puxando para a frente, onde eles aparecem.
+- **Trapézio superior:** aparecia só uma pontinha. Agora pinta a "rampa" entre o pescoço e o ombro.
+
+### Novidade: o músculo principal acende no esforço
+
+- **Como funciona:** cada fase do movimento tem um nível de esforço (`effort`, um por quadro-chave). No esforço e na contração, o rosa forte acende: mais claro, com menos sombra e mais brilho. Parado, fica num rosa mais fundo e fosco; na volta controlada, fica no meio.
+- **Transição:** a passagem leva 0,3 s, sem piscar.
+- **Legenda:** o texto da ajuda avisa que o músculo principal acende na fase de esforço.
+- **Sem mudar a demonstração:** o rosa claro dos secundários fica fixo, para continuar fácil de distinguir.
+
+### Execução e acabamento do boneco (com a estética antiga)
+
+- **Movimento mais macio:** entre duas poses, o boneco acelera e freia sem tranco. A aceleração também começa e termina em zero (antes só a velocidade).
+- **Juntas arredondadas:** onde duas peças do corpo se encontram (ombro e braço, coxa e quadril, cotovelo), a luz segue uma união suave das duas, e a junta vira curva em vez de vinco. É a mesma técnica do manequim, sem o resto dele (sem sombra de contato, brilho azul, short ou cabeça sem rosto).
+- **Bordas suaves:** em telas densas, o boneco é desenhado a 3/4 da resolução e ampliado com suavização. A grade, a sombra e a trajetória continuam nítidas.
+
+### FPS
+
+- **Esferas:** cada linha da tela testa só a faixa exata que acerta a esfera (antes, um contorno aproximado).
+- **Memória:** as constantes de cada peça usam memória reaproveitada entre quadros (antes, eram criadas de novo a cada quadro).
+- **Resolução:** o boneco é desenhado a 3/4 da resolução, como dito acima.
+- **Resultado no computador de testes:** de 13 a 16 ms por quadro (antes, de 17 a 24 ms), já contando as juntas arredondadas.
+- **Resultado no Chrome sem tela, com dois bonecos animando ao mesmo tempo na prévia:** de 28 a 59 quadros por segundo (antes, de 26 a 54).
+- Ainda não foi medido num Android de verdade.
+
+### Testes
+
+- **`npm test`:** 3 configurações de tipos, 395 testes unitários e build, aprovados.
+- **Chrome (140 testes):** dois testes falharam uma vez cada, em rodadas completas diferentes:
+  - "tudo continua depois de recarregar, inclusive offline", da Alimentação: passou do tempo esperando a lista de refeições;
+  - um tamanho de botão na tela do treino em andamento: os botões "+ Série" e "Tirar série" mediram um pouco menos de 40 px. Esse teste derruba também os 2 de backup que vêm depois dele.
+  - Nenhum dos dois toca o boneco. Rodados sozinhos e em rodadas completas seguintes, passaram. A última rodada completa no Chrome passou nos 140. Parecem depender do tempo da máquina, mas não achei a causa.
+- **Novos e trocados:**
+  - cada demonstração tem principal e secundários válidos, sem músculo repetido;
+  - as cores seguem a classificação da demonstração;
+  - o principal da fonte sempre aparece em rosa;
+  - sem classificação, valem a biblioteca e depois os grupos;
+  - esforço: um valor por quadro-chave, maior na força e na contração do que parado, máximo subindo no supino e nos agachamentos, e sem saltos (menos de 0,06 em 10 ms, inclusive na volta do ciclo);
+  - a faixa exata das esferas não perde nenhum pixel.
+- **Os testes pegam erro:** conferi que o teste "sem piscar" falha sem a transição e que o da faixa das esferas falha se a faixa for cortada.
+- **Testes trocados:** os 2 testes antigos de "músculos em rosa", que exigiam a lista da biblioteca primeiro, foram trocados pelos novos, porque a regra mudou a seu pedido.
+
+### Riscos
+
+- **Classificação:** os músculos pintados são uma classificação minha, sem revisão profissional. Em alguns exercícios, ela é mais completa que a lista da fonte que aparece na ajuda.
+- **Esforço:** o nível de esforço de cada fase também é uma escolha minha (parado, força, contração, volta).
+
+## Estética antiga de volta: relatório (aguardando sua avaliação)
+
+**Seu pedido (12/12/2026, 15:53):** "Pensando bem, volta a estética antiga".
+
+### O que voltou
+
+- **Desenho do boneco** (`demoRender.ts` e `demoRaster.ts`): voltou à versão aprovada às 13:27. Voltaram o corpo, a cabeça com nariz, a luz, o contorno e o desenho em resolução cheia.
+- **Física** (`collision.ts`): voltou às medidas desse corpo.
+- **Primeira vista:** o búlgaro voltou a 128°; a puxada aberta articulada e a remada articulada, a 50°.
+- **Testes:** saíram os 2 testes do elipsoide, que só existia no manequim.
+- **Cópia do manequim:** guardada fora do projeto, para reaproveitar se você quiser.
+
+### O que ficou (a parte das cores do pedido das 13:27)
+
+Entendi "estética" como o visual do boneco, e não as cores, que você tinha pedido à parte ("melhores esse sistema também"). Se quiser as cores antigas também, é só dizer.
+
+- **Rosa forte (principal):** a luz marca mais a forma do músculo (contraste 0,5, antes 0,38) e ele ficou um pouco mais brilhante.
+- **Rosa claro (secundários):** o rosa do Treino misturado com branco rosado.
+- **Passagem suave:** a pele passa para o rosa numa faixa de 1,4 cm, sem borda dura. As áreas de pintura cresceram um pouco para compensar a borda suave.
+- **Prioridade:** onde o principal e o secundário se encontram, vale o principal.
+- **Legenda:** a ajuda mostra a legenda com as duas bolinhas de cor.
+
+### Testes
+
+`npm test` completo, todos aprovados: 3 configurações de tipos, 390 testes unitários, build e 140 testes no Chrome.
+- Continuam passando os 124 testes de física e movimento e os testes de cor ao girar e de primeira vista, nos 28 exercícios.
+- Os 2 testes do rosa continuam: a cor do músculo dentro, a pele fora, a passagem suave e o principal por cima.
+- O teste da passagem suave agora compara o maior salto entre pixels vizinhos com a diferença total de cor, porque o cinza do corpo voltou a ser o antigo. Conferi que ele falha quando a borda fica quase dura.
+
+## Estética do boneco e cores (manequim): relatório (desfeito às 15:53 a seu pedido; ficou só a parte das cores)
+
+**Seu pedido (12/12/2026, 13:27), com 2 imagens de referência (manequim 3D de frente e de costas):** mexer só na estética do boneco, para chegar perto da referência, e melhorar o sistema de cores, porque o rosa forte e o fraco tinham ficado enfraquecidos.
+
+### Corpo
+
+- **Escultura em elipsoides:** os músculos agora são formas ovais (antes, bolas e tubos):
+  - **tronco:** peitoral em placa; abdômen em gomos com o baixo-ventre; oblíquos; dorsais abrindo o "V"; escápulas; trapézio do meio; eretores;
+  - **ombros e braços:** deltoide com as três cabeças formando uma capa; bíceps; tríceps em ferradura; antebraço grosso perto do cotovelo; mão de manequim;
+  - **pernas:** quadríceps em três partes, com a "gota" perto do joelho; adutores; posteriores; joelho; panturrilha com as duas cabeças sobre o sóleo; pé com calcanhar e peito do pé.
+- **Proporções:** cintura mais fina, caixa torácica mais larga, braços e pernas mais grossos. O esqueleto (tamanho dos ossos) e os movimentos não mudaram.
+- **Cabeça lisa, sem rosto:** um oval com queixo, que mostra para onde o boneco olha (o nariz saiu).
+- **Short preto justo:** cobre o quadril, os glúteos e o começo das coxas. Quando glúteo, quadríceps, posteriores ou adutores trabalham, o rosa aparece por cima do short. Assim nenhum músculo fica escondido.
+- **Sem marcas nem textos:** as referências tinham nomes de marca no short. Não copiei nenhum.
+
+### Desenho e luz (`demoRaster.ts`)
+
+- **Elipsoide como forma nova,** com interseção exata.
+- **Pele contínua:** perto da emenda entre duas peças do corpo, a luz segue a união suave das duas. A dobra vira curva, em vez de vinco.
+- **Sombra de contato:** escurece de leve as dobras entre músculos, a axila e onde o corpo encosta no banco.
+- **Luz de estúdio que acompanha a câmera:**
+  - a principal, do alto à esquerda, e uma de preenchimento à direita;
+  - as sombras levemente azuladas;
+  - duas luzes frias de contorno por trás;
+  - um brilho azul suave em volta do corpo (só do corpo; os aparelhos não brilham).
+- **Desempenho:** em telas densas, o boneco é desenhado a 3/4 da resolução e ampliado. A grade, a sombra e a trajetória continuam na resolução cheia.
+
+### Cores
+
+- **Rosa forte (principal):** o rosa do Treino, vivo, com a luz marcando a forma do músculo.
+- **Rosa claro (secundários):** o rosa do Treino misturado com branco. É bem mais claro que o forte e continua claramente rosa perto do cinza.
+- **Passagem suave:** a pele passa para o rosa numa faixa de 1,4 cm, sem borda dura.
+- **Prioridade:** onde principal e secundário se encontram, vale o principal.
+- **Legenda na ajuda:** "Rosa forte: músculo principal; rosa claro: secundários" virou uma legenda com as duas bolinhas de cor ("Músculo principal" e "Secundários").
+
+### Física
+
+`collision.ts` foi atualizado com as medidas do corpo novo: o short e os volumes do bíceps, do tríceps, do antebraço, do quadríceps, dos posteriores, da panturrilha, das dorsais e da lateral do tronco. O short e o quadríceps foram ajustados até caber nos aparelhos como estão. Nenhum aparelho mudou de lugar, e os 124 testes de física e movimento passam.
+
+### Primeira vista
+
+Para mostrar o músculo principal logo ao abrir:
+- búlgaro: de 128° para 140°;
+- puxada aberta articulada e remada articulada: de 50° para 40°.
+
+### Resultado medido
+
+- **Ao girar de 4 em 4 graus,** a área rosa muda no máximo 26% (abdominal na máquina). Na maioria dos exercícios, até 15%.
+- **A primeira vista** mostra de 61% a 100% do músculo principal do melhor ângulo.
+- **Velocidade:**
+  - no computador de testes, de 13 a 18 ms por quadro (antes, de 17 a 24);
+  - no Chrome sem tela, com dois bonecos animando ao mesmo tempo na página da prévia, de 22 a 54 quadros por segundo (antes, de 26 a 54).
+
+### Testes
+
+`npm test` completo, todos aprovados: 3 configurações de tipos, 392 testes unitários, build e 140 testes no Chrome.
+- **Novos (`training-demo-raster`):**
+  - o elipsoide acerta a superfície na primeira vez que o raio a toca, com a normal certa;
+  - o desenho não perde nenhum pixel do elipsoide;
+  - dentro da pintura vale a cor do músculo e fora vale a pele, com passagem suave;
+  - o principal fica por cima do secundário.
+- **Os testes pegam erro:** desfiz de propósito a faixa exata do elipsoide e a passagem suave do rosa. Os testes novos falharam; refiz e voltaram a passar.
+
+### Riscos e limitações
+
+- **Cor nova:** o brilho e o contorno azulados não estão na paleta da R0 (preto, grafite, rosa no Treino). Vieram da sua referência; se preferir, viram branco-frio ou somem.
+- **Short:** cobre glúteos e o começo das coxas. Quando esses músculos trabalham, o short fica rosa nessa parte.
+- **Formas simples:** ainda é um boneco montado com formas simples. As emendas são suavizadas na luz, mas o contorno (a silhueta) ainda mostra as formas.
+- Ainda não foi medido num Android de verdade.
+- O JavaScript principal ficou em 195,3 KB com gzip (era 191,3).
+- Continua sem revisão de profissional de Educação Física.
+
+## Ângulos e músculos: relatório (aguardando sua avaliação)
+
+**Seu pedido (12/12/2026, 12:34), com 2 prints do stiff:** ao mudar o ângulo, músculos desaparecem e outros aparecem. Os músculos não devem sumir: de frente, o deltoide anterior de um exercício pode não aparecer, mas não some; virando para o lado, já se vê peito, ombro e braço.
+
+### O que causava
+
+O boneco era desenhado por camadas: as peças eram pintadas de trás para a frente, em grupos (tronco, braços, pernas). Ao girar, a ordem dos grupos e das peças grandes se invertia de um grau para o outro, e um músculo inteiro passava de "na frente" para "atrás" de uma vez. Medi no navegador: a área rosa mudava de 33% a 74% a cada 3° de giro.
+
+### O que mudou
+
+- **Desenho com profundidade por pixel** (`src/features/training/library/demoRaster.ts`, novo):
+  - cada peça é uma forma 3D exata: esfera, cone de pontas redondas, cilindro (anilhas) e caixa (aparelhos);
+  - para cada pixel, vale a superfície mais perto da câmera. Um músculo só fica escondido quando alguma coisa está de fato na frente dele, e aparece aos poucos conforme o lado dele vira para você;
+  - a luz e o contorno são calculados por pixel, com o mesmo cinza, o mesmo rosa e o mesmo brilho de antes;
+  - é JavaScript puro desenhando no canvas: sem biblioteca, sem rede, sem mudança na CSP.
+- **Músculos pintados na pele:** o corpo é todo cinza, e cada músculo trabalhado é um volume que pinta de rosa a pele por onde passa. Assim a cor segue a forma do corpo e não depende do músculo "sair" dele.
+  - As três cabeças do deltoide (frente, lado e trás), o glúteo médio (lateral da bacia) e o reto abdominal (a faixa inteira, não só os gomos) ganharam uma área de pintura própria, porque ficam por baixo de outras peças. O contorno do boneco não muda.
+- **Corpo e física:** as medidas do corpo continuam as aprovadas. A física (`collision.ts`) não mudou.
+- **Primeira vista:** a da cadeira abdutora passou a ser "Lado" (110°), e a da mesa flexora, "Diagonal" (310°), para mostrar o músculo principal logo ao abrir.
+
+### Resultado medido
+
+- **Ao girar de 4 em 4 graus**, a área rosa muda no máximo 29% (abdominal deitado). Na maioria dos 28 exercícios, muda até 16%. Antes eram 33% a 74% a cada 3°.
+- **A primeira vista** de cada exercício mostra pelo menos 60% do músculo principal do melhor ângulo.
+- **Velocidade:** de 17 a 24 ms por quadro no computador de testes (648 × 486 pixels, o tamanho de um celular com tela densa). No Chrome sem tela, de 26 a 54 quadros por segundo.
+
+### Testes
+
+`npm test` completo, todos aprovados: 3 configurações de tipos, 388 testes unitários, build e 140 testes no Chrome.
+- Na primeira rodada, um teste da Alimentação ("tudo continua depois de recarregar, inclusive offline") passou do tempo esperando a lista de refeições. Rodei esse arquivo 3 vezes e a suíte do Chrome inteira mais 2 vezes: passou em todas. É uma área que esta mudança não toca.
+
+**`training-demo-raster` (unitário, novo, 34 testes):**
+- as 4 formas acertam a superfície, conferidas contra outro método de cálculo em pontos aleatórios;
+- o que está mais perto cobre o que está atrás, em qualquer ordem de desenho, e o fundo fica transparente;
+- para cada um dos 28: girando de 4 em 4 graus, a área rosa não salta mais de 30%; há rosa visível; e a primeira vista mostra pelo menos 60% do músculo principal.
+
+Os 124 testes de física e movimento (`training-demos`) continuam passando sem mudança.
+
+### Riscos e limitações
+
+- **O visual mudou um pouco:** com luz por pixel, o boneco fica mais "3D" que o desenho por camadas aprovado. As cores, o corpo e a câmera são os mesmos. As bordas podem ficar levemente serrilhadas.
+- **Custo no celular:** o desenho agora é feito pixel a pixel no processador. No computador de testes deu de 26 a 54 quadros por segundo; ainda não foi medido num Android de verdade.
+- Músculos pequenos (como o deltoide posterior) ainda ocupam pouca área na tela, porque são pequenos no corpo.
+- Continua sem revisão de profissional de Educação Física.
+- O JavaScript principal ficou em 191,3 KB com gzip (era 191,0).
+
+## Crucifixo inverso e física dos aparelhos: relatório (aguardando sua avaliação)
+
+**Seu pedido (12/12/2026, 10:34), com print do crucifixo inverso:**
+- o movimento parecia de crucifixo para peito, num exercício de ombro: corrigir e procurar o mesmo conflito nos outros;
+- melhorar a física dos aparelhos: em alguns exercícios, o aparelho atravessava alguma coisa ou vice-versa.
+
+### Crucifixo inverso
+
+- **O problema:** o boneco abria os braços para trás, mas sentado como no voador: a coluna e os braços da máquina ficavam atrás dele. O apoio do peito estava preso numa barra que atravessava o tronco. Olhando, parecia um voador.
+- **Agora:**
+  - o boneco senta de frente para a máquina, com o peito no apoio;
+  - a coluna e os braços da máquina ficam na frente, e os eixos ficam bem acima dos ombros;
+  - o esforço é abrir os braços para os lados e para trás, até a linha do corpo. As fases dizem isso.
+- **Músculo:** continua o deltoide posterior, a parte de trás do ombro. É o que a biblioteca diz para esse exercício, e é o que ele trabalha. O deltoide anterior, a parte da frente, é trabalhado pelos supinos.
+- **Os outros 27:** conferi cada movimento contra o músculo marcado. Nenhum outro tinha esse conflito. Um teste novo garante que voador e crucifixo inverso não se confundem: costas no encosto e fechar no voador, peito no apoio e abrir no inverso.
+
+### Física dos aparelhos
+
+Criei `src/domain/training/demos/collision.ts`, com o volume do boneco (as mesmas medidas do desenho) e a distância até cada peça. Cada demonstração é conferida em 49 momentos do ciclo:
+- **nenhuma peça entra no corpo:** estofado pode ceder até 2,5 cm; estrutura, metal e anilha, até 1,2 cm; a mão pode envolver o que segura;
+- **nenhuma peça que se move passa por dentro de outra:** onde duas peças se ligam (eixo, solda, encaixe) não conta;
+- **nada passa do chão;**
+- **todo estofado encosta no corpo em algum momento do ciclo:** nada fica flutuando perto do corpo.
+
+Na primeira rodada, a conferência achou 103 problemas em 23 dos 28 exercícios. Todos foram corrigidos:
+- **atravessando o corpo:**
+  - barra do apoio do peito no crucifixo inverso;
+  - anilhas na remada cavalinho: os braços da máquina agora ficam dos lados, com as anilhas para fora;
+  - selim da bicicleta: agora tem traseira e bico;
+  - barra do pulldown nas coxas: agora encosta na frente delas;
+  - almofadas da elevação lateral, do hack, das cadeiras abdutora e de abdominal;
+  - anilhas do halter no supino inclinado.
+- **peças passando por outras:**
+  - os dois braços do supino deitado articulado se cruzavam;
+  - a alavanca das cadeiras extensora e flexora passava pelo poste;
+  - os trilhos do leg press cortavam a plataforma;
+  - o cabo das polias atravessava a caixa da roldana.
+- **assentos e apoios:**
+  - assentos mais baixos, para o quadril assentar sem afundar;
+  - o encosto das cadeiras segue o ângulo do tronco;
+  - o apoio das coxas da puxada e o do joelho da flexora ajoelhada agora encostam;
+  - o pé de trás do búlgaro, o apoio dos pés do abdominal deitado e o encosto do voador também.
+- **pés:** o pé desenhado agora vai do calcanhar à ponta, na altura da sola (antes ficava na altura do tornozelo, uns 4 cm acima do chão). Os pés pisam no chão, nas plataformas e nos pedais. Na bicicleta, o pedal fica por fora da pedivela, embaixo do pé. Na esteira, o calcanhar sobe sem salto ao rolar para a ponta.
+
+Também mudaram:
+- o halter (anilhas um pouco menores, pegador perpendicular ao antebraço);
+- a câmera da panturrilha, que cortava a cabeça.
+
+### Testes
+
+`npm test` completo, todos aprovados: 3 configurações de tipos, 354 testes unitários, build e 140 testes no Chrome.
+
+**`training-demos` (unitário), de 67 para 124 testes:**
+- para cada um dos 28, nenhum aparelho atravessa o corpo, nenhuma peça passa por outra e os pés ficam no chão ou nos apoios;
+- todo estofado encosta no corpo;
+- voador e crucifixo inverso não se confundem.
+
+Para conferir que os testes pegam erro, desfiz de propósito duas correções (os braços cruzados do supino articulado e o apoio dentro do peito no crucifixo inverso). Os testes falharam; refiz as correções e voltaram a passar.
+
+**Ajustados, com o motivo:**
+- pulldown: a regra "mãos ao lado das coxas" passou a conferir as mãos na altura das coxas, por fora delas, com a barra encostando na frente delas. Com a barra inteira, as mãos não podem ficar ao lado das coxas sem a barra atravessá-las.
+- panturrilha: "calcanhar no chão" agora mede o calcanhar desenhado, porque o pé desceu até a sola.
+
+### Riscos e limitações
+
+- **A física é aproximada:** o corpo vira esferas ao longo dos ossos e as peças são formas simples. Um encosto de até 1,2 cm em peça dura ainda passa.
+- **Peças paradas presas umas nas outras** (poste na base, guias passando pela pilha de anilhas, roldana dentro da caixa) são encaixes de propósito e não entram na conferência.
+- Continua sem revisão de profissional de Educação Física e testado só no Chrome do computador, em tamanho de celular.
+- O JavaScript principal ficou em 191,0 KB com gzip (era 190,2).
+
+## Bonecos 3D dos 28 exercícios: relatório (aguardando sua avaliação)
+
+**Linha do tempo (12/12/2026)**
+- 01:49 a 02:16: você pediu a prévia só das animações e, em quatro rodadas, aprovou a anatomia, o boneco "esculpido", as cores por músculo (rosa forte no principal, rosa claro nos secundários) e a correção de cores em certos ângulos com a câmera mais fluida.
+- 02:24: "agora você tem minha aprovação para fazer a animação do resto de todos os exercícios".
+
+### O que foi feito
+
+- **O boneco aprovado foi para o app.** O mesmo desenho da prévia agora está na ajuda do exercício:
+  - corpo esculpido;
+  - músculos na ordem certa para cada ângulo;
+  - rosa constante;
+  - troca de ângulo deslizando em 0,6 s;
+  - giro que continua um pouco ao soltar o dedo;
+  - setas de 15°.
+
+  Com "reduzir movimento", tudo é instantâneo e o boneco começa parado. A nota da tela agora explica as cores.
+- **Os 25 que faltavam foram animados.** A rotina inteira tem boneco:
+  - **Push:** supino reto, supino inclinado com halteres, voador, crucifixo inverso, elevação lateral e tríceps na polia.
+  - **Pull:** remada cavalinho com apoio no peito, puxada aberta articulada, remada articulada, pulldown com braços estendidos e rosca direta na polia.
+  - **Legs:** hack com base fechada, leg press, cadeira extensora, cadeira flexora, stiff com barra, cadeira abdutora, panturrilha em pé com halteres, abdominal na máquina e bicicleta ergométrica.
+  - **Upper:** supino deitado articulado, crucifixo inclinado na máquina e caminhada na esteira. A rosca e os exercícios repetidos do Push e do Pull usam o mesmo boneco.
+  - **Lower:** agachamento búlgaro sem carga, agachamento hack, mesa flexora, flexora ajoelhada e abdominal deitado na máquina.
+- **Fidelidade às fontes.** Os 20 da biblioteca seguem o texto da fonte (Free Exercise DB ou wger), e os testes conferem cada regra. Por exemplo:
+  - **pausas:** "segure 1 segundo" vira pelo menos 1 s parado, e a volta "devagar" nunca é mais rápida que a ida;
+  - **stiff:** joelhos parados e barra rente às pernas;
+  - **hack:** costas no encosto e coxa um pouco abaixo de 90°; na base fechada, os pés a uns 8 cm um do outro;
+  - **leg press:** tronco e pernas a 90° no alto e joelho a 90° embaixo;
+  - **pulldown:** braços sempre estendidos com o tronco a 30°.
+- **Os 8 exercícios próprios** seguem texto escrito por mim, marcado na tela como sem revisão: búlgaro, puxada aberta articulada, bicicleta, supino deitado articulado, crucifixo inclinado na máquina, esteira, flexora ajoelhada e abdominal deitado.
+- **Músculos em rosa.**
+  - Biblioteca: os músculos dela.
+  - Exercícios próprios: os grupos que você cadastrou.
+  - Exceções:
+    - no supino deitado articulado, o ombro aparece como deltoide anterior;
+    - no crucifixo inclinado, o peito aparece como peitoral superior;
+    - na flexora ajoelhada, só a perna que trabalha (a esquerda do boneco) fica rosa.
+- **Bicicleta e esteira** giram em velocidade constante, sem pausas: pedal num círculo; passada com calcanhar, rolagem e braços em sentido contrário às pernas.
+
+### Arquivos
+
+- **Novos** em `src/domain/training/demos/`:
+  - `types.ts`;
+  - `poses.ts` e `props.ts` (ajudas de pose e aparelhos genéricos);
+  - `push.ts`, `pull.ts`, `legs.ts`, `lower.ts` e `cardio.ts`.
+- **Alterados:**
+  - `rig.ts`: coluna que dobra e quadro sem aceleração;
+  - `catalog.ts`: agora só junta as listas e escolhe os músculos;
+  - `src/features/training/library/demoRender.ts` e `ExerciseDemo.tsx`: o desenho e a câmera aprovados;
+  - `ExerciseHelpSheet.tsx`.
+- **Inalterados:** banco, esquema, migrações, backup, CSP, Início, Alimentação e Rotina. Nenhuma dependência nova; tudo funciona offline.
+- **Tamanho:** o JavaScript principal foi de 175,2 para 190,2 KB com gzip.
+
+### Testes
+
+`npm test` completo, todos aprovados:
+- 3 configurações de tipos;
+- 297 testes unitários;
+- build;
+- 140 testes no Chrome.
+
+**`training-demos` (unitário), de 17 para 67 testes:**
+- para cada um dos 28: ossos de tamanho fixo, alvos alcançados, o que deve ficar parado fica parado, nada atravessa o chão e três ângulos;
+- a rotina inteira tem boneco, e cada boneco serve a um exercício só;
+- texto meu só nos 8 próprios;
+- músculos da biblioteca e dos próprios;
+- as regras de cada fonte.
+
+Três testes novos falharam na primeira rodada e mostraram erros reais nos bonecos, que corrigi; os testes não foram afrouxados:
+- remada cavalinho e remada articulada começavam com os braços dobrados;
+- no pulldown, os braços estavam mais dobrados que "levemente".
+
+Um teste que eu tinha escrito errado (a regra de "voltar devagar" pegava a fase errada) foi reescrito para seguir a fonte.
+
+**`training-demos` (Chrome):** o voador e a flexora ajoelhada agora têm boneco, e a flexora mostra o texto escrito. O exemplo de exercício sem boneco passou a ser o supino reto com halteres, que não está na rotina.
+
+### Riscos e limitações
+
+- **Sem revisão profissional.** Nenhum boneco nem texto meu foi revisado por profissional de Educação Física; a tela diz isso.
+- **Aparelhos genéricos.** Leg press, hack, cadeiras e máquinas articuladas são desenhos simples, não o modelo da sua academia.
+- **Peças na frente.** Em alguns ângulos, uma peça cobre parte do corpo, como as anilhas do stiff na vista de lado. Por isso, no stiff e no leg press, a primeira vista é a diagonal.
+- **Amplitude.** No stiff, com as costas retas e as proporções do boneco, a barra chega ao meio da canela, não aos pés.
+- **Celular.** Testado só no Chrome do computador, em tamanho de celular. Não testei num Android de verdade.
+- **Pendências anteriores:**
+  - o cartão do Início (D4) segue sem ler as sessões;
+  - o trecho repetido na licença CC BY-SA continua lá;
+  - as Etapas 3 e 4 não foram iniciadas.
+
+## Rotina do Lyfta e bonecos 3D: relatório (aguardando sua avaliação)
+
+**Linha do tempo (12/12/2026)**
+- 00:33: você pediu a prévia, e ela foi atualizada.
+- 00:47: você pediu a rotina "Push Pull Legs e Upper Lower" exatamente como está no Lyfta, com os dias da semana, mais um boneco 3D animado com descrição escrita para cada exercício da rotina, "sem adicionar função nem nada".
+- Suas respostas às 4 perguntas:
+  - **descansos**: manter os de hoje;
+  - **boneco**: desenhado pelo próprio app, sem biblioteca;
+  - **descrições**: manter as da fonte e escrever só as que faltam, marcadas;
+  - **ordem**: a rotina já; depois 3 bonecos de amostra.
+
+### Rotina "Push Pull Legs e Upper Lower"
+
+- **Fonte:** seu programa no Lyfta (https://lyfta.app/cp/2yfd0), relido em 12/12. São 5 dias e 33 exercícios, com mesmos exercícios, ordem, séries e repetições.
+- **Dias da semana:** seg Push, ter Pull, qua Legs, sex Upper, sáb Lower. Quinta e domingo ficam livres. Nesses dias, o cartão da semana mostra o próximo treino da sequência.
+- **O que mudou em relação ao Saiyan Project de 08/12**, para ficar igual ao Lyfta:
+  - Push: elevação lateral 3 séries e tríceps 5;
+  - Pull: remada cavalinho 4 × 8–20, puxada, remada e pulldown 2 × 8, rosca 5 × 3–7, e sai a Rosca Scott;
+  - Legs: entra a bicicleta ergométrica;
+  - Upper: rosca e tríceps 5 × 3–7, e entra a caminhada na esteira;
+  - Lower: saem a elevação pélvica e a panturrilha sentado, que não estão no Lyfta.
+- **Descansos:** os que já existiam, como você escolheu. Bicicleta e esteira não tinham descanso, então ficaram com o padrão do app (60 s).
+- **Cardio:** bicicleta ergométrica e caminhada na esteira entram como exercícios próprios por tempo, com 1 série sem meta, porque o Lyfta não mostra o tempo.
+  - O Lyfta marca "Leverage machine" como equipamento dos dois; ficou "Máquina".
+  - Para a bicicleta o Lyfta não lista músculos, mas o app exige um grupo: ficou quadríceps.
+  - Para a esteira, valeram os músculos do Lyfta.
+- **Instalação:** continua com um toque, em "Rotina pronta". O Saiyan Project que já estiver nas suas fichas não muda, e o histórico fica onde está.
+- **Arquivo:** `src/domain/training/templates.ts`. O modelo agora guarda os dias da semana, e o item de cardio pode não ter meta.
+
+### Bonecos 3D (amostra para aprovação)
+
+- **Onde aparecem:** na ajuda do exercício, que abre pela lista de Exercícios ou pelo ícone de ajuda durante o treino.
+- **Amostra:**
+  - Supino reto com barra;
+  - Rosca direta na polia;
+  - Agachamento búlgaro sem carga.
+  
+  Os outros 25 exercícios da rotina ainda não têm boneco e continuam como estavam.
+- **Como funciona:**
+  - boneco articulado, com ossos de tamanho fixo e mãos e pés presos aos apoios, desenhado em perspectiva num canvas, sem biblioteca externa nem rede;
+  - controles: Pausar/Continuar, três ângulos de câmera, e arrastar ou usar as setas do teclado para girar;
+  - mostra a fase do movimento (ex.: "Descendo devagar até o meio do peito");
+  - o músculo principal aparece em rosa e os secundários em rosa claro;
+  - a trajetória aparece em rosa, com seta no sentido do movimento;
+  - com "reduzir movimento" ligado no aparelho, começa parado.
+- **Fidelidade:** o supino e a rosca seguem o texto da fonte da biblioteca (Free Exercise DB). Os testes conferem isso:
+  - supino: pegada média, com cerca de 90 graus no meio do movimento; a barra toca o meio do peito; segura 1 s no alto; a descida dura o dobro da subida;
+  - rosca: só os antebraços se movem; a barra vai até a altura dos ombros; segura 1 s.
+- **Descrições:**
+  - supino e rosca continuam com a descrição da fonte;
+  - o búlgaro não tinha nenhuma: escrevi uma, que aparece marcada "Descrição escrita pelo Claude, sem revisão de profissional de Educação Física".
+- **Estado:** "em desenvolvimento", como ficou decidido em 07/12. Nenhum boneco foi revisado por profissional, e a tela diz isso.
+- **Segurança e dependências:** CSP e cabeçalhos sem mudança, nenhuma dependência nova e tudo funciona offline.
+  - Os tipos locais do React (`types/react/index.d.ts`) ganharam `canvas` e eventos de ponteiro. É só declaração de tipos; o app não muda.
+- **Arquivos novos:**
+  - `src/domain/training/demos/rig.ts`: boneco, cinemática e animação;
+  - `src/domain/training/demos/catalog.ts`: as 3 demonstrações e o texto do búlgaro;
+  - `src/features/training/library/demoRender.ts`: desenho;
+  - `src/features/training/library/ExerciseDemo.tsx`: tela e controles.
+- **Arquivos alterados:**
+  - `ExerciseHelpSheet.tsx`: mostra o boneco e o texto do búlgaro;
+  - `Training.css`.
+- **Tamanho:** o JavaScript principal foi de 167,7 para 175,2 KB com gzip.
+
+### Testes
+
+`npm test` completo, todos aprovados:
+- 247 testes unitários;
+- build;
+- 140 testes no Chrome.
+
+**Atualizados:**
+- `training-templates` (unitário) passou a conferir a rotina linha a linha contra a leitura do Lyfta, com os dias da semana e o cardio sem meta.
+- Os testes no Chrome do Saiyan Project (`saiyan.test.ts`) e da Etapa 1 passaram a usar a nova rotina:
+  - contagens de séries;
+  - 8 exercícios próprios;
+  - o Pull aparece planejado na terça;
+  - o "Push seguinte" foi para a quinta, que é dia livre.
+
+**Novos:**
+- `training-demos` (17 unitários):
+  - ossos fixos;
+  - apoios sem escorregar;
+  - cada regra das fontes;
+  - joelho de trás perto do chão sem encostar;
+  - qual exercício tem boneco.
+  
+  Tirei de propósito duas regras e os testes falharam, como deviam.
+- `training-demos` (8 no Chrome):
+  - desenha e anima;
+  - fases;
+  - pausar congela;
+  - ângulos, setas e arrastar;
+  - exercícios sem boneco;
+  - texto do búlgaro;
+  - ajuda durante o treino;
+  - "reduzir movimento";
+  - 360 px;
+  - nenhum erro de JavaScript.
+
+### Riscos e limitações
+
+- **Amostra de 3.** O visual e o movimento precisam da sua aprovação antes dos outros 25. Aparelhos próprios do Lyfta, como a puxada articulada e a flexora ajoelhada, vão pedir texto escrito por mim, porque não há fonte.
+- **Sem revisão profissional.** Os bonecos e o texto do búlgaro não foram revisados por profissional de Educação Física.
+- **Boneco simples.** O corpo é feito de cápsulas. Em alguns ângulos, uma peça do aparelho pode ficar na frente do corpo; na vista de lado do supino, por exemplo, a anilha cobre a cabeça.
+- **Equipamento genérico.** Banco, suporte e polia são genéricos, não o modelo da sua academia.
+- **Testado só no Chrome do computador**, no tamanho de celular. Não testei num Android de verdade.
+- **Pendências anteriores:**
+  - o cartão do Início (D4) segue sem ler as sessões;
+  - o trecho repetido na licença CC BY-SA continua lá, à espera da sua liberação;
+  - as Etapas 3 e 4 não foram iniciadas.
+
+## Saiyan Project — Etapa 1 (integridade dos registros): relatório (aguardando sua avaliação)
+
+**Linha do tempo**
+- 08/12/2026, 16:23: pedido de auditoria (só leitura). Relatório com 20 problemas entregue fora do repositório.
+- 11/12, 15:18: pedido "Validação e correções controladas", com as Etapas 1 a 5. Plano técnico da Etapa 1 entregue sem alterar arquivos.
+- 11/12, 16:14: Etapa 1 aprovada com D1 a D4.
+- Durante a implementação: sua autorização para afrouxar o validador de sessões (ver "Desvio do plano").
+
+As regras completas estão em [`docs/treino-reformulacao.md`](docs/treino-reformulacao.md), seção 6.1.
+
+### Funcionalidades
+
+- **Série registrada × sem registro (D2).**
+  - Registrada:
+    - exercício com carga: carga e repetições (carga zero vale);
+    - peso do corpo: repetições;
+    - tempo: segundos;
+    - unilateral: os dois lados.
+  - Ao tocar no ✓ com valor faltando, abre "Concluir sem registro?", dizendo o que falta (ex.: "sem carga e sem repetições").
+    - "Voltar e preencher" não conclui nada.
+    - "Concluir sem registro" marca a série como feita e inicia o descanso, sem gravar nenhum valor.
+  - Como aparece:
+    - a série fica com "—" no lugar do ✓ e um aviso na linha;
+    - preencher depois a torna registrada;
+    - apagar um valor de uma série concluída a devolve a "sem registro".
+- **Primeiro treino sem nada preenchido.**
+  - A meta aparece só como dica apagada dentro do campo de repetições (ex.: "8–12").
+  - O "Anterior" mostra "—".
+- **Sugestão de carga (D1, alternativa A).** A carga vem da mesma série registrada no registro equivalente: mesma ficha, mesmo dia e mesma ocorrência do exercício no dia.
+  - Aparece em cinza, com uma legenda que diz de onde veio. Ao concluir, vale como confirmada.
+  - Repetições e segundos nunca são preenchidos. Sem progressão automática.
+  - A rosca do Pull não aparece mais no Upper, nem como Anterior nem como carga.
+- **Contas só com séries registradas.**
+  - Entram só elas em: resumo do treino, volume, séries, exercícios feitos, melhor série, recordes, estimativa, evolução, "Exercícios treinados" e o Anterior.
+  - As sem registro aparecem à parte ("1 sem registro") no resumo, na lista de treinos, na evolução e no cartão "Feito hoje" da semana.
+- **Evolução por dia (D3).**
+  - Cada execução mostra dia e ficha (ex.: "1 série, Pull · Saiyan Project").
+  - Com mais de um dia, há filtro "Todos os dias", "Pull", "Upper"… que filtra a lista e os recordes.
+
+### Arquivos modificados
+
+- **Domínio:**
+  - `src/domain/training/session.ts`: regra de série registrada, confirmação, sugestão de carga, "+ Série";
+  - `src/domain/training/history.ts`: registro equivalente e métricas só com registradas;
+  - `src/domain/training/records.ts`: validador; ver "Desvio do plano".
+- **Telas:**
+  - `src/features/training/state.ts`: Anterior pela chave equivalente;
+  - `session/SessionScreen.tsx`;
+  - `session/SessionResult.tsx`;
+  - `history/HistorySection.tsx`;
+  - `TrainingScreen.tsx`: contagem do "Feito hoje";
+  - `Training.css`.
+- **Testes atualizados:**
+  - `tests/unit/training-domain.test.ts`;
+  - `tests/unit/training-session-view.test.ts`;
+  - `tests/unit/fixtures/training.ts`;
+  - `tests/e2e/saiyan.test.ts`;
+  - `tests/e2e/training-data.test.ts`.
+- **Testes novos:**
+  - `tests/unit/training-integrity.test.ts` (22 testes);
+  - `tests/e2e/training-integrity.test.ts` (15 testes no Chrome).
+- **Docs:**
+  - este arquivo;
+  - `docs/treino-reformulacao.md`.
+- **Sem mudança:**
+  - banco (esquema 5), migrações, campos e formato do backup;
+  - fichas e exercícios, incluindo a biblioteca;
+  - Início, Alimentação e Rotina;
+  - CSP e cabeçalhos;
+  - dependências.
+
+### Desvio do plano (autorizado por você)
+
+O plano dizia que o validador de sessões não mudaria. Ele recusava série concluída sem repetições ou segundos, e isso impediria gravar uma série "sem registro". Parei e perguntei, e você autorizou a mudança.
+
+A mudança tirou só essa exigência. Todo registro que era válido continua válido, e os outros limites continuam:
+- números negativos;
+- decimais demais;
+- segundos em exercício de repetições;
+- concluída sem horário.
+
+### Mudanças de comportamento que valem relatar
+
+- **"+ Série" não copia mais a carga e as repetições da série de cima.** Agora segue a regra D1: a carga da mesma série no registro equivalente, se houver; se não, vem vazia. Copiar a carga de outra série é escolha para a Etapa 3, se você quiser.
+- **Carga planejada da ficha:** quando não há registro equivalente para a série, vale a carga que você pôs na ficha. A legenda diz "da carga planejada na ficha". O Saiyan Project não tem cargas planejadas, então ali isso não aparece.
+- **Registros antigos:** nada foi apagado nem reescrito.
+  - Uma série antiga concluída sem carga num exercício com carga passa a ser lida como "sem registro" (D2) e sai das contas. O dado gravado continua igual.
+  - Treinos antigos de outro dia deixam de servir de Anterior.
+
+### Testes executados
+
+`npm test` completo em 11/12/2026, em 3 min 28 s, todos aprovados:
+- tipos (3 configurações);
+- 229 testes unitários (eram 207);
+- build de produção;
+- 131 testes no Chrome (eram 116).
+
+Mudanças de contrato nos testes que já existiam, cada uma pela regra aprovada e não para "fazer passar":
+- repetições e segundos deixaram de vir preenchidos;
+- concluir vazio passou a pedir confirmação;
+- "+ Série" vem vazia;
+- o resumo ganhou "sem registro";
+- o Anterior passou a usar a chave equivalente.
+
+Nos testes no Chrome do Saiyan Project, as repetições agora são digitadas. Com isso, o Upper ficou "50 × 10" em vez de "50 × 20", que antes vinha da meta.
+
+**Unitários novos:**
+- série registrada por medida, incluindo carga zero e unilateral;
+- confirmação, série parcial, preencher e apagar depois;
+- primeiro treino vazio;
+- Pull × Upper, outra ficha, ficha excluída e ocorrência repetida;
+- pular treino sem registro e só treinos anteriores;
+- "+ Série";
+- métricas;
+- backup ida e volta com séries sem registro;
+- backup no formato antigo lido sem alteração;
+- validador ainda recusando valores impossíveis.
+
+**No Chrome:**
+- primeiro Pull com tudo vazio e a meta como dica;
+- ✓ vazio → "Voltar" → nada concluído → confirmar → "sem registro";
+- série parcial;
+- série completa direto;
+- preencher depois;
+- layout em 360 px;
+- recarregar no meio;
+- resumo (860 kg, "1 sem registro");
+- "Feito hoje";
+- Upper sem herdar a rosca do Pull;
+- Pull seguinte com carga em cinza, repetições vazias e 40 kg sem repetições não sugeridos; sugestão sozinha pede as repetições;
+- histórico e "Exercícios treinados";
+- filtro Todos/Pull/Upper com recordes;
+- backup exportado e restaurado num aparelho limpo, com as sugestões vindo do histórico restaurado;
+- nenhum erro de JavaScript.
+
+**Prova de que os testes pegam erro:** tirei de propósito a checagem de dia do registro equivalente. Falharam 3 testes unitários e 5 no Chrome. A regra de carga obrigatória, tirada do mesmo jeito, derrubou 3 unitários. O código foi restaurado e conferido.
+
+**Tamanho:** JavaScript principal de 166,0 para 167,6 KB com gzip.
+
+### Riscos restantes e limitações
+
+- **Registros antigos não identificáveis.** Treinos anteriores à Etapa 1 com repetições copiadas da meta e não digitadas não podem ser distinguidos de valores reais: continuam contando. Não há como saber sem inventar.
+- **Só no Chrome do computador.** O fluxo não foi testado num aparelho Android de verdade.
+- **Sugestão por série.** Se o último treino equivalente teve a série 2 sem registro, a série 2 não recebe sugestão de um treino mais antigo. Escolha conservadora, conforme o D1.
+- **Lista de séries no resumo.** A linha "Sem registro" ocupa o lugar da série, sem número, como as demais linhas já eram.
+
+### Fora desta etapa (não iniciado)
+
+- **Etapa 2:** dados das fichas, incluindo o Pull pela leitura atual do Lyfta. Releitura de 11/12: os mesmos 5 exercícios, sem Rosca Scott.
+- **Etapas 3 e 4:** não iniciadas.
+- **D4:** o cartão do Início segue sem ler as sessões. Ficou para a etapa autorizada.
+- **Sem decisão:** descansos, hip thrust e panturrilha sentado continuam sem decisão definitiva.
+- **Git:** sem commit, merge ou publicação.
+
+## Saiyan Project: relatório (aguardando sua avaliação)
+
+Pedido de 07/12/2026, às 22:11. Plano em [`docs/saiyan-project-plano.md`](docs/saiyan-project-plano.md). Aprovação em 08/12, às 01:18: "Tudo do jeito que está no Lyfta". Valeram o nome e o campo "Equipamento" de cada registro no Lyfta.
+
+### Fichas implementadas
+
+Uma ficha, **Saiyan Project**, com cinco dias independentes, nesta ordem: Push, Pull, Legs, Upper e Lower. Ela entra como ficha ativa, e o "Próximo treino" gira nessa ordem.
+
+Em Treino → Fichas aparece o cartão "Rotina pronta". O botão **"Adicionar às minhas fichas"** cria, numa transação só, a ficha, os exercícios próprios que faltarem e a ficha ativa. Depois disso o cartão some. Uma ficha com o mesmo nome é reconhecida e recusada no banco, então a rotina não duplica, nem depois de restaurar um backup.
+
+### Exercícios, séries, repetições e descanso
+
+As faixas e séries são as do Lyfta, com os seus ajustes. Os descansos foram aprovados no plano.
+
+| Dia | Exercício (séries × repetições, descanso) |
+| --- | --- |
+| Push | Supino reto com barra 4 × 8–20, 2 min · Supino inclinado com halteres 3 × 6, 2 min · Voador 2 × 7–8, 1 min · Crucifixo inverso na máquina 3 × 6, 1 min · **Elevação lateral na máquina 4** × 6–8, 1 min · **Tríceps na polia com barra 3** × 3–7, 1 min |
+| Pull | Remada cavalinho com apoio no peito 3 × 6–15, 2 min · Puxada aberta articulada* 2 × 10, 1 min 30 s · Remada articulada 2 × 8, 1 min 30 s · Pulldown com braços estendidos 2 × 10, 1 min 30 s · Rosca direta na polia 3 × **8–12**, 1 min · Rosca Scott na máquina 2 × **8–12**, 1 min |
+| Legs | Agachamento hack com base fechada 3 × 10–15, 2 min · Leg press 3 × 10, 2 min · Cadeira extensora 2 × 15, 1 min · Cadeira flexora 3 × 12–15, 1 min · Stiff com barra 2 × 12, 2 min · Cadeira abdutora 2 × 15, 1 min · Panturrilha em pé com halteres 2 × 15, 1 min · Abdominal na máquina 2 × 10–12, 1 min |
+| Upper | Supino deitado articulado* 4 × 6–20, 2 min · Crucifixo inclinado na máquina* 2 × 7–8, 1 min · Remada cavalinho com apoio no peito 4 × 8–20, 2 min · Puxada aberta articulada* 2 × 8, 1 min 30 s · Elevação lateral na máquina 3 × 10, 1 min · Rosca direta na polia **3** × 3–7, 1 min · Tríceps na polia com barra **3** × 3–7, 1 min |
+| Lower | Agachamento hack na máquina 3 × 12–15, 2 min · Agachamento búlgaro sem carga* 2 × 10, 2 min · **Elevação pélvica com barra (hip thrust) 3 × 8–12**, 2 min · Mesa flexora 2 × 10, 1 min · Flexora ajoelhada* 2 × 10, 1 min · **Panturrilha sentado na máquina 2 × 12–15**, 1 min · Abdominal deitado na máquina* 3 × 10, 1 min |
+
+Em negrito, o que mudou em relação ao Lyfta ou foi incluído no Lower. São 34 exercícios nos cinco dias, com 29 exercícios diferentes:
+
+- **23 da biblioteca**, reaproveitados, nenhum duplicado. Um deles é novo: a **Elevação lateral na máquina**, adicionada a partir do wger 2874 (CC BY-SA 4.0, autor Tierrasverdes), com tradução frase a frase e motivos registrados. A biblioteca passou a ter 361 exercícios, na versão 2 (arquivo `exercicios-v2.json`).
+- **6 exercícios próprios** (marcados com *), criados ao adicionar a rotina. Eles têm grupo, secundários, equipamento, forma de registro e o nome do Lyfta como outro nome. Ficam **sem orientações de execução**, porque não há texto com licença conhecida, e a observação de cada um diz isso. Se você já tiver um exercício próprio com o mesmo nome, ele é reaproveitado. Se ele foi excluído com histórico, volta a valer.
+- Bicicleta e esteira do Lyfta ficaram de fora, porque o app ainda não registra cardio.
+
+### Integração com o Treino
+
+- **Semana**: o cartão mostra o próximo treino, ou o planejado para hoje, com o botão "Iniciar <dia>". Com um treino aberto, aparece "Continuar treino". Depois de treinar, aparece "Feito hoje" com o próximo da ficha. Antes, o cartão não lia as sessões e mostrava sempre o primeiro dia.
+- **Fichas**:
+  - "Iniciar treino" em cada dia;
+  - "Trocar exercício" na folha do exercício, que mantém séries, repetições, descanso e observações;
+  - "Adicionar exercícios" passou a botão secundário quando o dia já tem exercícios.
+- **Treino em andamento** (`#/treino/sessao`):
+  - um cartão por exercício, com séries × repetições em rosa, o descanso e o grupo;
+  - linhas Série · Anterior · kg · reps · ✓. Tocar em "Anterior" copia a série da última vez, e carga e repetições já vêm preenchidas da última vez;
+  - "+ Série" e "Tirar série";
+  - descanso com −15 s, +15 s e "Pular", e vibração ao terminar quando permitido;
+  - pausar e retomar;
+  - finalizar agora, ou no horário sugerido se o treino ficou esquecido aberto;
+  - descartar o treino;
+  - resumo final com duração, séries, exercícios, volume e a melhor série de cada exercício.
+  
+  Cada toque grava na hora, numa fila que nunca grava duas vezes ao mesmo tempo. Fechar ou recarregar o app não perde nada.
+- **Histórico** (nova aba):
+  - treinos concluídos, do mais recente para o mais antigo;
+  - detalhe de cada treino;
+  - evolução por exercício: maior carga, mais repetições numa série e a melhor série de cada treino, tudo com dados reais, sem estimativa e sem gráfico.
+- O backup não mudou: a ficha, os exercícios próprios e as sessões já estavam nele.
+
+### Arquivos
+
+- **Novos:**
+  - `src/domain/training/templates.ts` (modelo e montagem da ficha);
+  - `src/features/training/session/SessionScreen.tsx` e `SessionResult.tsx`;
+  - `src/features/training/history/HistorySection.tsx`;
+  - `tests/unit/training-templates.test.ts` e `tests/unit/training-session-view.test.ts`;
+  - `tests/e2e/saiyan.test.ts`;
+  - `docs/saiyan-project-plano.md`.
+- **Alterados:**
+  - `src/domain/training/program.ts` (`replaceExercise`), `history.ts` (`sessionSummary`, `bestSetLabel`) e `format.ts` (cronômetro, duração, séries);
+  - `src/data/repositories/trainingRepository.ts` (`installTemplate`, uma transação; `TemplateInstalledError`);
+  - `src/features/training/state.ts` (rotina pronta, sessões recentes, treino em andamento com gravação em fila, finalizar, descartar);
+  - `TrainingScreen.tsx`, `programs/ProgramsSection.tsx`, `programs/ExerciseConfigSheet.tsx`, `library/ExercisesSection.tsx` (troca) e `Training.css`;
+  - `src/ui/icons.ts` (play, pausa, menos, histórico; mesmo pacote Lucide, sem dependência nova).
+- **Biblioteca:**
+  - `tools/exercises/snapshot.ts` (wger 2874), `build.ts` (versão 2) e `curadoria/ombros.ts`;
+  - arquivos gerados: `sources/wger.json`, `libraryIndex.ts`, `exercicios-v2.json` (o `-v1` saiu), `ids-publicados.json` e `RELATORIO.md`.
+- **Testes existentes ajustados:**
+  - `exercise-library-data.test.ts` usa `LIBRARY_VERSION` em vez de 1;
+  - `training.test.ts`: o cartão da semana agora tem "Iniciar", e uma leitura da folha de configuração passou a esperar o texto aparecer. Ela falhou uma vez na suíte completa por corrida de tempo e passou isolada.
+- **Docs:** `biblioteca-exercicios.md` e `fontes-exercicios.md`.
+- **Fora do alcance desta etapa:** banco, migrações, backup, Alimentação, Rotina, Início e 3D não foram tocados. Nenhuma dependência nova. Sem commit, push, merge ou publicação.
+
+### Testes executados
+
+`npm test` completo em 08/12/2026: 3 configurações de tipos, **207 testes unitários** (eram 194), build de produção e **116 testes no Chrome** (eram 104), todos aprovados.
+
+- **Novos unitários:**
+  - o modelo bate com a tabela aprovada, dia a dia (nome, séries × repetições, descanso);
+  - todo id da biblioteca existe e não está retirado;
+  - nenhum exercício repetido no mesmo dia;
+  - nomes próprios sem conflito com a biblioteca;
+  - só as duas inclusões sem origem no Lyfta;
+  - instalar de novo reaproveita, restaura e não duplica;
+  - trocar o exercício preserva a configuração;
+  - cronômetro, duração, resumo, volume e melhor série.
+- **Novos no Chrome** (`saiyan.test.ts`):
+  - o cartão aparece, um toque cria a ficha ativa, o cartão some e a ficha continua depois de recarregar;
+  - os 34 exercícios conferidos nos cinco dias;
+  - 6 próprios, sem duplicata na biblioteca;
+  - Push completo: carga e repetições, ✓, descanso ±15 s e "Pular", texto inválido recusado, + e − série, pausar e retomar, recarregar no meio sem perder nada, "Continuar treino" pela semana, finalizar com volume de 1.240 kg conferido;
+  - Pull, Legs, Upper e Lower iniciados pela semana, na ordem, e a ficha recomeça no Push;
+  - búlgaro sem carga;
+  - no Push seguinte, "Anterior" e cargas da última vez;
+  - layout do treino e do histórico em 360 e 1280 px;
+  - descartar;
+  - histórico, detalhe e evolução;
+  - trocar exercício sem mudar o histórico;
+  - backup exportado (1 ficha, 6 próprios, 5 treinos) restaurado num aparelho limpo, com tudo de volta;
+  - offline: iniciar e registrar sem internet e recarregar;
+  - nenhum erro de JavaScript.
+- Tamanho: o JavaScript principal passou de 153,8 KB para **166,0 KB** com gzip (+12,2 KB: rotina, treino em andamento e histórico). A biblioteca de detalhes ficou com 116,0 KB com gzip.
+
+### Problemas encontrados
+
+- **O Lyfta é inconsistente** em quatro registros: o campo "Equipamento" diz uma coisa e o texto, outra.
+  - Incline Bench Press: halteres no campo, barra no texto;
+  - Biceps Curl: polia no campo, halteres no texto;
+  - Lever Lying Crunch: máquina no campo, abdominal no chão no texto;
+  - Standing Calf Raise: halteres no campo, sem menção no texto.
+  
+  Valeu o campo. Se algum não for o que você faz, use "Trocar exercício".
+- A página do "Lever Incline Fly (male)" não mostra detalhes. Ficou "Crucifixo inclinado na máquina" pelo nome.
+- O cartão da semana não lia as sessões, então o "Próximo treino" ficava sempre no primeiro dia. Foi corrigido junto com o resto, porque o programa precisa girar.
+
+### Pendências
+
+- **Exercícios próprios sem orientações (6).** Fica para a T3 procurar fonte licenciada. Nada foi inventado.
+- **Fica para a T4 e a T5 completas:**
+  - trocar ou adicionar exercício durante o treino;
+  - reordenar na sessão;
+  - notas por série na tela;
+  - "atualizar a ficha com as cargas de hoje";
+  - gráficos e selo de recorde;
+  - tela acesa durante o treino e som do descanso;
+  - editar o horário ou excluir um treino já finalizado. As funções de domínio já existem.
+- **Sem validação profissional.** As propostas de hip thrust 3 × 8–12, panturrilha sentado 2 × 12–15 e dos descansos, e a tradução da elevação lateral na máquina, não foram validadas por profissional.
+- **Pausados no ponto em que estavam:** a fundação 3D (planejamento ainda não apresentado) e as pendências de documentação da T1. As notas de trechos alterados dentro de frases (9 técnicas, 12 editoriais, mais 5 rótulos editoriais da elevação lateral) estão gravadas e o gerador passa; faltam as contagens no relatório da T1 e o texto da decisão sobre os adutores.
 
 ## Decisões do proprietário
 
@@ -35,74 +1051,609 @@ Publicação: [`docs/PUBLICACAO.md`](docs/PUBLICACAO.md). Fontes nutricionais: [
 | 02/12/2026 | Continuar a implementação real, preparar publicação funcional (Netlify ou alternativa gratuita), trabalhar em etapas e aguardar aprovação entre elas | Fase 1 implementada; publicação preparada, não executada |
 | 02/12/2026 | Reformular a Alimentação: catálogo TACO/TBCA com fonte, medidas caseiras documentadas, alimentos próprios (só calorias permitido), dietas montadas e reutilizadas, painel com distribuição por refeição; sem IA; seguir direto, sem aprovar cada detalhe | Alimentação v2 (relatório abaixo) |
 | 03/12/2026 | **Mudança de escopo do Treino:** o ASCEND deixa de ser só um registro de atividades feitas em outro app ("não substitui o app de treino", Etapa 1) e passa a ser um **sistema completo de musculação**: montar fichas, executar o treino no app, biblioteca de exercícios com ajuda e evolução. Regras de XP e de saúde da Etapa 1 mantidas. Auditoria e plano antes de implementar; depois etapas A–E, cada uma com aprovação | Fase 2 planejada (abaixo); a descrição do Treino na seção 6 do plano original fica substituída |
+| 03/12/2026 | **As 7 decisões da Fase 2 foram aprovadas,** com ajustes: biblioteca pronta para demonstrações visuais futuras (só com licença conhecida, sem bloquear a fase); métodos normal, unilateral e isometria funcionais, e drop-set, rest-pause e bi-set informativos, com as séries prontas para evoluir; gráficos de carga e repetições reais primeiro, Epley opcional e rotulado como estimativa; busca por nomes populares, sem acentos, filtro de equipamento, favoritos e recentes; passo de carga configurável (0,5, 1, 2,5 kg ou personalizado), decimais preservados, sem aumento automático; tela acesa ligada por padrão quando suportada, desligável. Cardio, mobilidade e descanso ficam para antes do motor de progressão. Não começar a Etapa A sem autorização | Escopo da Fase 2 na versão 2; planejamento fechado |
+| 03/12/2026 | **Etapa A autorizada** (só ela): seguir a versão 2 do escopo, preservar os dados sem migração improvisada, nada fora do escopo, identidade visual mantida, execução simples e rápida, nada inventado na biblioteca, registrar tudo aqui, sem commit, merge, publicação ou deploy; enviar a prévia sempre que o app mudar; não começar a Etapa B sem avaliação | Etapa A implementada (relatório abaixo) |
+| 03/12/2026 | **Etapas autorizadas, uma de cada vez:** fazer a Etapa B e parar para avaliação antes da C. **Biblioteca:** seguir sem a curadoria do Free Exercise DB por ora (o download está bloqueado neste ambiente); a curadoria entra quando você anexar o `exercises.json` | Etapa B implementada sem a biblioteca curada (relatório abaixo) |
+| 06/12/2026 | **Reformulação do ASCEND.** O RPG é abandonado por completo (sem monstros, personagens, XP, níveis, atributos, batalhas ou recompensas fictícias), o que substitui a direção "Dark Fantasy Premium" e o universo Valcinza aprovados antes. Nova identidade: fundo preto, superfícies grafite, rosa para Treino, verde para Alimentação, roxo para Rotina, animações fluidas e leves. Início como painel (frequência semanal de treino em anel, progresso das refeições, progresso das tarefas). Alimentação: melhorar a seleção de alimentos sem perder funções nem dados. Treino: experiência reformulada sem descartar o que é útil da Etapa B. Rotina: checklist simples de tarefas próprias. Primeiro só análise e planejamento, sem código, commit, merge ou publicação | Plano em `docs/reformulacao.md`; etapas C a E da Fase 2 suspensas |
+| 06/12/2026 | **Plano da reformulação aprovado, R0 autorizada.** D1: registro simples do treino, com "Marcar como feito" e registro dos exercícios feitos. D2: meta inicial de 4 treinos por semana, configurável de 1 a 7. D3: tarefas diárias por padrão, com dias da semana opcionais. D4: refeições consumidas, sem contar as ignoradas. D5: só Fira Sans. D6: etapas C a E incorporadas, com execução completa e sem histórico avançado nem gráficos de desempenho por ora. D7: rosa, verde e roxo aprovados, conferindo conflito com Tenaz e Nutriva. D8: ordem R0 a R5. Exigências: Início visualmente excelente, com o anel de frequência como elemento principal; Treino intuitivo, com menos navegação; Alimentação mais simples para adicionar e editar; Rotina simples, sem gamificação; consistência visual; animações fluidas sem prejudicar desempenho nem offline. Uma etapa por vez, com avaliação entre elas | R0 implementada (relatório abaixo) |
+| 07/12/2026 | **Reformulação completa do Treino.** Experiência de musculação completa e sofisticada, com a Lyfta como referência de experiência, sem copiá-la; biblioteca como prioridade máxima (mínimo de 300 exercícios únicos bem catalogados, meta de ~500, sem inventar exercícios nem dados técnicos, sem duplicatas por sinônimo); classificação automática; imagens só com licença compatível; tudo offline; montagem de fichas intuitiva; identidade da R0 preservada. Etapas sugeridas T0 a T6. Nesta T0 só pesquisa, auditoria e planejamento: sem código, banco, migração, commit ou publicação, sem tocar nas outras áreas. **A R1 (Rotina) fica pausada** | T0 concluída (relatório abaixo); R1 pausada; aguarda avaliação |
+| 07/12/2026 | **Demonstrações 3D de exercícios, etapa 1.** Pesquisar e documentar a melhor solução para demonstrar cada exercício com modelo humano 3D de qualidade profissional, animação específica e tecnicamente coerente por exercício, setas que acompanham o movimento real, controles (reproduzir, pausar, reiniciar, loop, velocidade, ângulos), orientação técnica junto, funcionamento offline em celular e alternativa simplificada. Precisão biomecânica inegociável; nenhuma licença desconhecida; avaliar protótipo de 5 exercícios (supino reto com barra, agachamento livre, elevação lateral com halteres, puxada frontal na polia, rosca direta com barra). Não implementar, não adicionar dependências, não tocar no Treino, banco, backup, outras áreas nem identidade; sem commit, push, merge ou publicação | Pesquisa concluída (relatório abaixo); avaliada em 07/12 |
+| 07/12/2026 | **Aprovação da arquitetura 3D e próximos passos.** Aprovada a arquitetura híbrida (modelo humano reutilizável, animação específica por exercício, equipamentos 3D, setas e trajetórias calculadas do movimento real, alternativa 2D, associação explícita). three.js aprovado **para o protótipo**; glTF/GLB após validação; carregamento sob demanda; nenhuma dependência nova no app principal nesta etapa; ferramentas só em ambiente temporário e isolado. **CSP e proteções mantidas integralmente**; nada de licença desconhecida nem redistribuição sem direito conferido; incompatibilidade técnica se resolve com outra solução, não reduzindo a segurança. Visual: manequim grafite, anatomia natural, destaques em rosa `#FF4F9A`, setas e trajetórias em rosa com contraste. Validação em três estados (em desenvolvimento, tecnicamente revisada, aprovada para uso), com profissional de Educação Física com registro; só aprovadas aparecem como instrução definitiva. Protótipo: supino reto com barra, agachamento livre (barra alta), elevação lateral com halteres, puxada frontal na polia (pegada pronada de largura moderada, à frente; nunca atrás da nuca como padrão), rosca direta com barra; variação que muda a execução tem identificação própria. Sequência: T1 → fundação 3D e protótipo isolados → avaliação dos cinco → T2 e T3 → visualizador depois da T3 → expansão progressiva; o 3D não atrasa o Treino. **T-D1 a T-D7 já aprovadas** (não rediscutir). Não autorizado: three.js no app principal, banco e migrações sem justificativa e autorização específica, Alimentação, Rotina, Início, sistema de backup, publicação ou deploy, commit, push, merge, centenas de animações. Ao concluir a T1: relatório, testes, exemplos da biblioteca e parar antes do protótipo 3D | Decisões registradas; T1 em execução |
+| 08/12/2026 | **Saiyan Project: "Tudo do jeito que está no Lyfta"** (01:18), depois **auditoria completa só de leitura** (16:23) | Implementado em 08/12; auditoria entregue com 20 problemas, sem alterar arquivos |
+| 11/12/2026 | **Validação e correções controladas** (15:18): não reconstruir, não aumentar volume, não inventar exercícios, equipamentos, descansos ou dados; etapas com plano e aprovação; sem commit, merge ou publicação. Aprovados: semana Seg Push, Ter Pull, Qua Legs, Qui descanso, Sex Upper, Sáb Lower, Dom descanso; aquecimento incluído nas faixas; série vazia só com confirmação, marcada "sem registro", fora de volume, recordes e progressão, sem pré-preencher o próximo treino; Pull pela leitura atual do Lyfta (T-bar 4×8–20, Puxada 2×8, Remada 2×8, Pulldown 2×8, Rosca 5×3–7, sem Rosca Scott), conferindo nomes e equipamentos. **Sem aprovação definitiva:** descansos, hip thrust e panturrilha sentado | Plano da Etapa 1 entregue |
+| 11/12/2026 | **Etapa 1 aprovada** (16:14). D1: alternativa A (carga da mesma série do registro equivalente, apagada e identificada como sugerida, sem progressão; ao concluir, vale como confirmada). D2: carga e repetições; peso do corpo, repetições; tempo, segundos; carga zero válida. D3: filtros por dia na evolução, com ficha e dia em cada execução. D4: corrigir o cartão do Início numa etapa futura, não na Etapa 1. Sem mudar banco, esquema, migrações, backup, fichas ou exercícios; testes unitários e no Chrome; compatibilidade com backups antigos. Depois, **autorizada a mudança no validador de sessões** (série concluída sem repetições ou segundos), sem mudar banco nem backup | Etapa 1 implementada (relatório acima); Etapas 2 a 4 não iniciadas |
+| 12/12/2026 | **Prévia, rotina do Lyfta e bonecos 3D.**<br>**Prévia (00:33):** atualizar.<br>**Rotina (00:47):** "Push Pull Legs e Upper Lower" exatamente como no Lyfta, sem inventar nada nem adicionar função. Dias: seg Push, ter Pull, qua Legs, qui descanso, sex Upper, sáb Lower.<br>**Bonecos:** um boneco 3D animado com descrição escrita para cada exercício da rotina.<br>**Respostas:** descansos de hoje; boneco desenhado pelo app, sem biblioteca; descrições da fonte, mais as que faltam escritas por mim e marcadas; rotina já, depois 3 bonecos de amostra | Rotina e 3 bonecos implementados (relatório acima); os outros 25 aguardam sua aprovação do visual |
 
 Decisões técnicas da Fase 1 adotadas como propostas no planejamento (seção 11 do escopo): atalhos de nome ao criar refeição; dias futuros só como prévia; alimento usado no plano só pode ser arquivado; horário obrigatório; virada das 04:00 fixa (informada em Ajustes → Sobre); medidas caseiras depois.
 
-## Fase 2 — Treino: planejamento (aguardando aprovação)
+## Treino — T1: relatório (aguardando sua avaliação)
 
-Documento completo: [`docs/fase-2-escopo.md`](docs/fase-2-escopo.md).
+Pedido em 07/12/2026, 15:38 ("concentre o trabalho na conclusão da T1"). Escopo seguido: o da T1 em [`docs/treino-reformulacao.md`](docs/treino-reformulacao.md). Nada foi publicado nem enviado para o Git; banco, backup, Alimentação, Rotina e Início não foram alterados; a fundação 3D não foi iniciada.
 
-**Estado real do módulo:**
+### O que foi feito
+
+- **Biblioteca com 360 exercícios** (342 do Free Exercise DB, em domínio público; 18 do wger, em CC BY-SA 4.0, com o autor de cada registro), em 12 lotes de curadoria: nome usado no Brasil, outros nomes, nome internacional, família de variações, músculos detalhados, equipamento e acessórios, padrão de movimento, categoria, mecânica, execução, forma de registro e modo de carga.
+- **Ajuda frase a frase**: 3.220 frases de origem; 3.179 traduzidas, cada uma ligada à frase original; 41 não exibidas, das quais 12 são referências a seções ou links que não existem no app e 29 (em 16 exercícios) foram ocultadas com motivo registrado: a regra antiga "o joelho não pode passar da ponta do pé" (agachamentos, avanços, extensora) e a respiração invertida de duas variações de stiff. O original continua em "Ver texto original".
+- **Correções de classificação**: 16 correções da regra automática, todas com motivo tirado do texto da fonte (por exemplo, a fonte marca o quadríceps na adução na polia; o crucifixo inverso sentado na polia é abdução horizontal, não elevação lateral). Os 18 registros do wger têm a classificação definida a partir do texto, com o que o registro diz ao lado, no relatório.
+- **Gerador** `tools/exercises/`: cópia reproduzível das fontes (commit e data), regras, curadoria por lote, verificação de tudo o que o escopo pede (falha se faltar algo) e relatório em `tools/exercises/RELATORIO.md`.
+- **App**: o índice da biblioteca vai no pacote (104,7 KB; JS principal de 136,2 para 153,8 KB com gzip); as instruções ficam num arquivo próprio (664 KB, 115 KB com gzip), pré-cacheado e lido só quando a ajuda abre. Busca nova (nome igual > começo do nome > todas as palavras > outros nomes > favoritos > recentes > uso), incluindo nome internacional e original. Ajuda com identificação completa, músculos detalhados, fonte, licença, aviso de adaptação e link do registro; carregamento e erro com "Tentar de novo". Créditos e licenças em Ajustes → Sobre. Telas atuais sem redesenho.
+- **Exercício próprio com nome igual** a um nome ou outro nome da biblioteca passa a ser recusado (a regra já existia; agora alcança a biblioteca).
+
+### Critérios de aceitação
+
+| Critério | Resultado |
+| --- | --- |
+| ≥ 300 exercícios | 360 |
+| Mínimos por região | 25 de 26 atendidos; **adutores 3 de 4** (exceção registrada no gerador, decisão pendente) |
+| Nenhum nome ou apelido duplicado | Conferido no gerador e em teste |
+| Fonte, licença, grupo, músculo principal, equipamento, padrão e registro em todos | Conferido no gerador e em teste |
+| Nenhuma frase de ajuda sem origem | Conferido no gerador e em teste |
+| Busca: "supino reto", "puxada", "voador", "stiff", "pulldown", "rosca martelo" | Teste unitário e teste no Chrome |
+| Backup antigo restaura | Teste unitário (backup da 0.4 e ficha com exercício da biblioteca) |
+| App funciona offline | Teste no Chrome: sem rede, a ajuda de um exercício abre com as instruções |
+| Índice ≤ 150 KB | 104.735 bytes |
+
+### Testes executados (resultado real)
+
+`npm test` em 07/12/2026 (16:52 e de novo às 21:16–21:19, depois de uma pausa), saída 0 nas duas vezes: tipos (3 configurações) sem erro; **194 testes unitários aprovados, 0 falhas**; build de produção; **104 testes no Chrome aprovados, 0 falhas**. Novos ou alterados:
+
+- `tests/unit/exercise-library-data.test.ts` (novo, 11 testes): tamanho e cobertura, os cinco exercícios do protótipo 3D, unicidade de ids, nomes e outros nomes, campos obrigatórios, instruções com fonte e licença, frases com origem, ajuda de um exercício real, buscas exigidas, busca sem acento e por nome internacional, limite do índice, carregamento das instruções (uma vez, nova tentativa depois de falha, versão errada recusada).
+- `tests/unit/training-library.test.ts`: fixture no formato novo; ajuda com instruções carregadas, identificação completa e estado pendente.
+- `tests/unit/backup-training.test.ts`: backup da 0.4 restaura com a biblioteca preenchida; ficha com `lib:supino-reto-barra` faz ida e volta; id inexistente é recusado.
+- `tests/e2e/training.test.ts`: biblioteca aberta desde o começo; exercícios próprios com nomes que não existem na biblioteca (nome repetido é recusado); filtros conferidos só nos seus; busca real; ajuda de exercício da biblioteca; adicionar "Puxada frontal aberta" a um dia e conferir depois de recarregar. Durante os ajustes, um teste antigo falhou de forma intermitente porque `getByText("Ficha ativa")` também casava com o aviso "… agora é a ficha ativa."; passou a usar o texto exato. Depois disso, três execuções seguidas sem falha.
+- `tests/e2e/pwa.test.ts`: ajuda de um exercício da biblioteca sem internet.
+
+### Arquivos
+
+| Arquivo | Mudança |
+| --- | --- |
+| `tools/exercises/` (`snapshot.ts`, `rules.ts`, `build.ts`, `curadoria/*.ts`, `sources/`, `ids-publicados.json`, `RELATORIO.md`, `README.md`) | Gerador, fontes copiadas, curadoria e relatório |
+| `src/domain/training/types.ts`, `taxonomy.ts` | Tipos e taxonomia ampliados (28 músculos, 29 padrões, equipamentos novos) |
+| `src/data/exercises/indexCodec.ts`, `libraryIndex.ts` (gerado), `library.ts` | Índice compacto, leitura e carregador das instruções |
+| `public/library/exercicios-v1.json` (gerado) | Instruções e fontes |
+| `src/domain/training/library.ts` | Busca nova e ajuda com os dados novos |
+| `src/features/training/library/ExerciseHelpSheet.tsx` | Instruções sob demanda, estados de carregamento e erro, fonte e licença |
+| `src/features/settings/AboutSection.tsx` | Créditos da biblioteca |
+| `public/licenses/CC-BY-SA-4.0.txt`, `Unlicense-free-exercise-db.txt` | Textos das licenças |
+| `tests/…` (cinco arquivos acima) | Testes |
+| `docs/biblioteca-exercicios.md` | Versão 2: o que foi implementado e o que ficou pendente |
+| `docs/fontes-exercicios.md`, `docs/treino-reformulacao.md` | O que entrou (com autores) e situação da T1 |
+| `package.json` | Versão `0.5.0-dev.1` |
+| `PROGRESS.md` | Esta entrada, sem apagar nada |
+
+### Pendências
+
+1. **Adutores 3 de 4**: as fontes licenciadas não têm um quarto exercício distinto. Decidir entre nova fonte na T3 ou rever o mínimo.
+2. **Revisão técnica** das 29 frases ocultadas com motivo e das 16 correções de classificação, por profissional de Educação Física (o mesmo fluxo de validação aprovado para o 3D).
+3. Do plano da biblioteca, ficou para T2/T3: "Basear em um exercício da biblioteca", aviso "Já existe: …" ao digitar, versão da biblioteca em Ajustes, mensagem "Atualize o app para restaurar este backup", busca por grupo, músculo e equipamento como palavras, teste de desempenho com 2.000 itens, mapa de músculos e ilustrações.
+4. Carregamentos (caminhada do fazendeiro, com peso de um lado só), corda naval e trenó registram só tempo; carga e distância dependem do modelo de registro (T4).
+5. **Puxada frontal do protótipo 3D**: a biblioteca tem "Puxada frontal aberta" e "Puxada frontal fechada"; a fonte da aberta descreve as três larguras de pegada. A variante aprovada para o 3D (pronada, largura moderada) pode pedir identificação própria, como manda a regra de variações.
+6. Prévia no Claude não atualizada (publicação não autorizada).
+
+### Próxima etapa
+
+Pela sequência aprovada: fundação 3D e protótipo dos cinco exercícios, isolados do app. **Só depois da sua avaliação da T1.**
+
+## Demonstrações 3D — etapa 1: relatório (aguardando sua avaliação)
+
+Pedido em 07/12/2026, 13:37. **Só pesquisa e documentação.** Nenhum código, dependência, banco, migração, backup, outra área ou identidade foi alterado; nada foi publicado nem enviado para o Git. Os testes rodaram numa pasta temporária fora do projeto.
+
+### O que foi feito
+
+- **Pesquisa**: motores (three.js, React Three Fiber, Babylon.js, model-viewer, PlayCanvas, WebGL2, WebGPU), formatos (glTF/GLB, quantização, meshopt, Draco, KTX2, VRM), fontes de corpo e animação (MakeHuman/MPFB2, Quaternius, CMU, Mixamo, Fit3D, AMASS/SMPL, Bandai Namco, Ready Player Me), ferramentas (Blender, Cascadeur, MediaPipe, DeepMotion), cotas e limpeza de armazenamento, e literatura de biomecânica dos 5 exercícios.
+- **Testado**: visualizador mínimo com three.js = 160 KB comprimido; modelo com esqueleto e animação renderizado no Chrome com a CSP de produção; texturas embutidas e WebAssembly bloqueados pela CSP atual; clipe de 2,5 s quantizado de 259 KB para 41 KB (16 KB comprimido); MPFB2 com recursos CC0 e rig de 53 ossos acessível por `git clone`.
+- **Conclusão principal**: viável tecnicamente, mas não há animações de academia prontas com licença para o app; as animações terão de ser produzidas e validadas por profissional. Arquitetura recomendada: híbrida (corpo CC0 próprio, clipe por exercício gerado de uma ficha de movimento com fontes, setas calculadas do clipe, alternativa 2D gerada do mesmo clipe).
+
+### Arquivos
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `docs/demonstracoes-3d-viabilidade.md` (novo) | Os 15 itens pedidos, com a marcação testado, pesquisado, licença a confirmar ou hipótese, e as decisões 3D-D1 a 3D-D9 |
+| `PROGRESS.md` | Esta entrada, sem apagar nada |
+
+### Decisões pedidas
+
+3D-D1 arquitetura híbrida; 3D-D2 three.js puro em pacote separado (dependência nova); 3D-D3 liberar pacotes neste ambiente ou fazer o corpo base no seu computador; 3D-D4 quem valida e "só aparece demonstração aprovada"; 3D-D5 posição no plano do Treino (3D-1 e 3D-2 depois da T1, 3D-3 depois da T3); 3D-D6 começar pelos 5 e depois lista priorizada; 3D-D7 manter a CSP; 3D-D8 visual de manequim grafite com rosa nos músculos; 3D-D9 variantes do protótipo (agachamento com barra alta, puxada aberta pronada à frente).
+
+### Próxima etapa proposta: 3D-1 (fundações)
+
+Só com sua autorização.
+
+## Treino — T0: relatório (aguardando sua avaliação)
+
+Pedido em 07/12/2026, 00:26. **Só pesquisa, auditoria e planejamento.** Nenhum arquivo de código, banco, migração ou backup foi alterado; nada foi publicado nem enviado para o Git.
+
+### O que foi feito
+
+- **Pesquisa com os dados de verdade**: Free Exercise DB, wger, Everkinetic, Workout Guide, exercemus e exercises-dataset foram clonados (somente leitura, fora do projeto) e analisados por script. O `git clone` funciona neste ambiente, então **não é mais preciso anexar o `exercises.json`** (pendência antiga resolvida).
+- **Licenças conferidas** na fonte de cada base e nos termos de ExRx, MuscleWiki, StrengthLog, ACE, ExerciseDB, Gym visual, RepDB, WorkoutLabs e Muscle & Motion.
+- **Contagem**: 2.802 nomes distintos identificados; 1.361 candidatos de força nas fontes utilizáveis; 233 confirmados por duas fontes utilizáveis independentes; concordância de 84% no grupo muscular principal entre fontes. Curadoria completa: zero, por ser trabalho da T1.
+- **Ilustrações**: Everkinetic e Workout Guide (CC BY-SA 4.0) servem; as imagens do Free Exercise DB não (licença não declarada). Amostra renderizada no fundo grafite: o traço branco combina com a identidade, mas os quadros precisam de revisão um a um. Mapa de músculos possível com contornos MIT.
+- **Auditoria do Treino**: dados (esquema 5) e domínio sólidos e reaproveitáveis; os problemas estão na interface (três níveis, folha com ~12 controles, setas em tudo, um exercício por vez) e na biblioteca vazia. Nenhuma etapa de T1 a T5 precisa de nova versão do banco.
+
+### Documentos
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `docs/treino-reformulacao.md` (novo) | Visão, diagnóstico, fichas, detalhes, treino em andamento, histórico, visual, dados, etapas T1 a T6 com critérios, testes, riscos e arquivos, decisões T-D1 a T-D7 |
+| `docs/biblioteca-exercicios.md` (novo) | Modelo do registro, taxonomia, classificação automática, duplicatas, ids e versões, busca, mídia, gerador, metas de cobertura |
+| `docs/fontes-exercicios.md` (novo) | Fontes, licenças, decisões de uso e método de contagem |
+| `docs/reformulacao.md`, `docs/fase-2-escopo.md` | Uma linha de status apontando para o plano novo |
+| `PROGRESS.md` | Esta entrada, sem apagar nada |
+
+### Decisões pedidas (seção 12 do plano)
+
+T-D1 quando retomar a R1; T-D2 aceite da T1 com ≥ 300 exercícios; T-D3 novos equipamentos nas validações (aditivo, sem migração); T-D4 ilustrações guardadas ao ver, com "Baixar todas"; T-D5 histórico e gráfico simples na T5 (revê a D6); T-D6 seções Hoje · Fichas · Histórico · Exercícios; T-D7 CC BY-SA 4.0 para os dados e desenhos adaptados.
+
+### Próxima etapa proposta: T1 (biblioteca oficial e estrutura de dados)
+
+Só com sua autorização.
+
+## Reformulação — R0: relatório (aguardando sua avaliação)
+
+Autorizada em 06/12/2026, 21:33. **O RPG saiu do app e a identidade nova está aplicada em todas as telas.** As telas da Rotina (R1), do Treino reformulado (R2), do painel do Início (R3) e da Alimentação (R4) vêm nas próximas etapas, cada uma com sua autorização.
+
+### O que foi realizado
+
+- **Identidade (tokens):**
+  - fundo `#000000`, cartões `#121214`, folhas `#1B1B1F`, controles `#26262B`;
+  - texto `#F4F4F6` e `#A1A1AA`;
+  - rosa `#FF4F9A` (Treino), verde `#3BD98A` (Alimentação), roxo `#A07CFF` (Rotina), vermelho-alaranjado `#FF5A4F` (erros);
+  - borda de controle `#6E6E78` (≥ 3:1);
+  - raios de 12 px (controles), 20 px (cartões), 24 px (folhas) e pílula;
+  - durações e curvas de movimento.
+- **Cor por área:** o app marca a área da tela no `<html>` (`data-area`). Botões principais, abas internas, seleções, caixas de marcar, barras e ícones de estado vazio ficam rosa no Treino, verde na Alimentação, roxo na Rotina e brancos no Início e nos Ajustes, sem duplicar componentes. Folhas e avisos herdam a cor.
+- **Tipografia:** só Fira Sans (400, 500 e 600). A Cardo e a licença dela saíram; títulos em 600 com espaçamento levemente fechado.
+- **Componentes:**
+  - restilizados: superfícies sem borda e com brilho de 1 px no topo; abas internas em pílula na cor da área; estado vazio com o ícone num círculo da área; botão principal com retorno ao toque;
+  - novos: `Card` (cartão com ícone da área, título, texto à direita e toque inteiro), `Pill` e `ProgressBar` (preenche do zero e anima ao mudar, só com `transform`).
+- **Navegação:**
+  - 4 abas (Início, Alimentação, Treino, Rotina);
+  - o ícone da aba ativa fica na cor da área, sobre uma pílula única que desliza entre as abas (e desce no trilho lateral do desktop);
+  - a troca de tela entra com opacidade e subida de 8 px em 180 ms.
+- **Fim do RPG:**
+  - removidos: lore de Valcinza, tela e aba Jornada, sigilo de nível, linha "Missões", variantes visuais de "chefe" e "recompensa", textos de RPG da descrição do app, comentários sobre XP e o simulador de XP (`tools/xp-sim.mjs` e o resultado);
+  - `#/jornada` leva ao Início.
+- **Início provisório:** saudação, próximo passo e um cartão por área com o estado real:
+  - Alimentação: refeições consumidas sobre as não ignoradas (D4), kcal, barra verde e próxima refeição;
+  - Treino: próximo treino ou "Monte sua ficha";
+  - Rotina: vazio até a R1.
+
+  O painel com o anel de frequência é a R3.
+- **Ícone do app:** anel em três arcos (rosa, verde e roxo) com a seta branca ao centro, sobre preto. `theme-color` e o fundo do manifest passaram a `#000000`.
+
+### Conferência da identidade (D7)
+
+- Li as cores dos repositórios do Tenaz e da Nutriva (só leitura, nada alterado):
+  - o Tenaz usa âmbar/dourado `#E5AB4E` sobre quase-preto `#0C0D0F`;
+  - a Nutriva usa verde-menta (`#86D59B`, `#21864A`) sobre fundos esverdeados (`#111E15`).
+- Nenhum dos dois usa rosa ou roxo como identidade. O verde do ASCEND (`#3BD98A`) é mais saturado, fica só na Alimentação e as superfícies são neutras. Não há conflito.
+
+### Ajuste em relação ao plano
+
+`ProgressRing`, `CheckRow` e `DayDots` serão criados nas etapas que os usam (R1 a R3), em vez de ficarem prontos sem uso na R0. Assim nenhum componente entra sem tela e sem teste.
+
+### Arquivos
+
+Removidos:
+
+- `src/domain/lore/valcinza.ts`, `src/features/journey/` (tela e CSS);
+- `src/ui/components/Sigil.tsx` e `.css`;
+- `src/ui/fonts/cardo-*.woff` (3), `public/licenses/Cardo-OFL.txt`;
+- `tools/xp-sim.mjs`, `tools/xp-sim-resultado.txt`.
+
+Novos:
+
+- `src/ui/components/Card.tsx` e `.css`, `ProgressBar.tsx` e `.css`;
+- `tests/unit/design-tokens.test.ts`.
+
+Alterados:
+
+| Arquivo | Mudança |
+| --- | --- |
+| `src/ui/styles/tokens.css` | Reescrito |
+| `fonts.css`, `base.css` | Uma família só; títulos em 600 |
+| `TabBar.tsx` e `.css` | 4 abas, indicador que desliza, cor por aba |
+| `Layout.*`, `GroupedList.*`, `EmptyState.css`, `Button.css`, `Field.css`, `BottomSheet.css` | Estilo novo; sem as variantes de RPG |
+| `src/ui/icons.ts`, `src/ui/index.ts` | Ícone do mapa renomeado; `Card`, `Pill` e `ProgressBar` exportados |
+| `src/app/AppShell.*`, `router.ts` | Abas, área no `<html>`, `#/jornada` → Início, entrada de tela |
+| `src/app/NotFoundScreen.tsx` | Ícone renomeado |
+| `src/features/home/HomeScreen.tsx`, `Home.css` | Início provisório |
+| `src/features/settings/AboutSection.tsx` | Créditos só da Fira Sans |
+| `src/domain/training/history.ts` | Comentário sem XP |
+| CSS de Treino e Alimentação | Cores pelo papel, não pela paleta antiga |
+| `package.json` | Versão `0.4.0-dev.3` |
+| `src/index.html`, `public/manifest.webmanifest`, `public/icons/*`, `favicon.ico`, `tools/icons.ts` | Descrição, cores e ícone |
+
+**Testes ajustados** (só o que mudou de propósito): abas e área, ausência de RPG, fonte única, cores do manifest, duração da transição (180 ms) e `#/jornada`. Um teste do Treino ganhou espera pela navegação.
+
+### Testes executados e resultados
+
+`npm test` completo: 3 configurações de tipos e **177 testes unitários** (eram 171), todos aprovados; build de produção. Testes no Chrome: **100 de 100 aprovados** na execução final (eram 99; entrou o teste de `#/jornada`).
+
+- **Nova suíte `design-tokens` (unitário, 6 testes):**
+  - fundo preto e superfícies grafite;
+  - texto, texto secundário, as três cores de área e o vermelho de erro com contraste ≥ 4,5:1 em todas as superfícies;
+  - texto preto sobre as cores das áreas;
+  - borda de controle ≥ 3:1;
+  - cada área com a sua cor;
+  - uma família só;
+  - movimento zerado com "reduzir movimento".
+- **Testes de rotas (unitário):** 4 abas, área de cada tela, `#/jornada` → Início.
+- **No Chrome:**
+  - Início sem nenhum texto de RPG e com um cartão por área;
+  - as 4 abas trocam a cor da área;
+  - só a Fira Sans é carregada;
+  - `#/jornada` leva ao Início.
+- **Duas execuções completas tiveram uma falha cada, ambas de tempo dentro do próprio teste:**
+  - no Treino, a lista foi lida antes de a navegação terminar;
+  - na Alimentação, o resumo foi lido antes de a gravação assíncrona atualizar o total.
+
+  Os dois testes passaram a esperar a tela atualizar, sem mudar o que conferem. Depois disso, a suíte da Alimentação passou duas vezes seguidas e a completa passou inteira.
+
+### Riscos e pendências
+
+- O Início, a Rotina, o Treino e a Alimentação ainda usam a organização antiga, já com a identidade nova; mudam nas próximas etapas.
+- A fluidez das animações num Android intermediário precisa ser confirmada no aparelho.
+- O código principal ficou em 136,2 KB (gzip; eram 137,1 KB), e cerca de 68 KB de fontes saíram do download e do armazenamento offline.
+
+### Preservação dos dados
+
+- A R0 não mudou o banco, as migrações, o backup nem nenhum dado.
+- O RPG não tinha dados gravados; nada foi apagado.
+
+### Próxima etapa: R1 (Rotina)
+
+- Migração v6 só aditiva: stores das tarefas e marcações, e a meta semanal de treinos com valor inicial 4, guardada para a R2.
+- Repositório e backup.
+- Checklist do dia com "Nova tarefa" no fim da lista, marcar e desmarcar com animação, tarefas diárias com dias da semana opcionais, pausar e reordenar.
+- Anel roxo pequeno de progresso (`ProgressRing`) e `CheckRow`.
+
+## Reformulação: planejamento (aprovado em 06/12/2026)
+
+Plano completo: [`docs/reformulacao.md`](docs/reformulacao.md). Nada foi implementado; nenhum código, commit, merge ou publicação nesta etapa.
+
+**O que a análise encontrou:**
+
+- O RPG existe só em código e textos: a lore de Valcinza, a tela Jornada, o sigilo de nível no Início, a aba e a rota `jornada`, a linha "Missões" e a descrição do app. **Nenhum dado gravado depende dele**, então a remoção não apaga nada do usuário.
+- Os tokens de cor já são semânticos: a identidade nova troca valores, não reescreve as telas.
+- A Alimentação já registra o status de cada refeição (consumida, pendente…), que alimenta o progresso do Início sem dado novo. O ponto fraco é adicionar um alimento: são três folhas empilhadas (refeição, busca, quantidade).
+- No Treino, os dados e regras das etapas A e B servem, mas a navegação tem três níveis até ver os exercícios de um dia, e a configuração mostra 12 controles de uma vez. Ainda não existe tela para registrar um treino feito, o que o anel do Início exige.
+- A Rotina não tem dados nem telas.
+
+**Proposta:**
+
+- **Identidade:**
+  - fundo `#000000`, superfícies grafite;
+  - rosa `#FF4F9A` (Treino), verde `#3BD98A` (Alimentação), roxo `#A07CFF` (Rotina), com contraste conferido;
+  - só Fira Sans (a Cardo sai), cantos mais arredondados;
+  - animações só em CSS e SVG (troca de aba, preenchimento de anéis e barras, marcação de itens), respeitando "reduzir movimento".
+- **Navegação:** 4 abas (Início, Alimentação, Treino, Rotina), com a cor da área na aba ativa.
+- **Início:** três cartões (treinos da semana em anel rosa sobre a meta semanal, refeições do dia em barra verde, tarefas do dia em barra roxa), todos de registros reais e com estados vazios.
+- **Treino:** a ficha ativa abre com os dias em pílulas e os exercícios na própria tela; edição no lugar; editor curto ("Mais opções" para o resto); biblioteca com "+" que adiciona na hora; registro do treino feito.
+- **Alimentação:** marcar refeição com um toque; quantidades editáveis no próprio item; adicionar alimento numa folha só; dietas em cartões.
+- **Rotina:** checklist com campo "Nova tarefa" no fim da lista, marcar e desmarcar com um toque, progresso do dia.
+- **Dados:** migração v6 só aditiva (stores da Rotina e a meta semanal nas preferências do Treino).
+
+**Etapas** (cada uma com sua autorização):
+
+1. R0: fundação visual e fim do RPG.
+2. R1: Rotina.
+3. R2: Treino.
+4. R3: Início.
+5. R4: Alimentação.
+6. R5: acabamento.
+
+**Decisões para você** (seção 11 do plano), em resumo:
+
+- D1: como registrar um treino feito;
+- D2: meta semanal;
+- D3: repetição das tarefas;
+- D4: cálculo do progresso das refeições;
+- D5: fonte;
+- D6: destino das etapas C a E;
+- D7: conferir que as cores não repetem as do Tenaz nem as da Nutriva;
+- D8: ordem das etapas.
+
+## Fase 2 — Etapa B: relatório (avaliado: a experiência do Treino será reformulada)
+
+Pedido de 03/12/2026, 22:49 ("Pode começar as etapas"), com as escolhas: uma etapa de cada vez e seguir sem a biblioteca curada por ora. **O "Em construção" saiu do Treino.** A execução do treino (Etapa C), o histórico (D) e a integração com o Início (E) continuam pendentes.
+
+### O que foi realizado
+
+- **Treino com três seções:** Semana, Fichas e Exercícios. O subtítulo antigo ("o detalhe continua no seu app de treino") foi trocado.
+- **Semana:** a faixa dos 7 dias (como antes) e um cartão com o que está planejado para hoje ou com o próximo treino da ficha ativa. Sem ficha, o cartão mostra "Monte sua ficha"; com fichas mas nenhuma ativa, "Escolher ficha". Não há botão de iniciar: a execução é da Etapa C.
+- **Exercícios (biblioteca):**
+  - busca sem acentos por nome e nomes alternativos (e pelo nome original, quando houver biblioteca);
+  - filtro de grupo muscular em chips e de equipamento numa folha, combináveis com a busca;
+  - Favoritos, Recentes (até 10) e Todos;
+  - exercícios personalizados: cadastrar, editar e excluir com segurança (bloqueado se estiver numa ficha, com a lista de onde está).
+- **Ajuda de cada exercício:**
+  - identificação, execução, músculos, observações e fonte, com o aviso de segurança;
+  - o que falta aparece como "Não informado" (seu exercício) ou "Não cadastrado na fonte" (biblioteca);
+  - a ajuda da biblioteca já mostra posição inicial, movimento, finalização, dicas, cuidados, erros comuns, variações relacionadas e o texto original frase a frase;
+  - o espaço para imagens só aparece quando houver mídia licenciada.
+- **Fichas:**
+  - criar (a primeira vira a ativa), editar nome e descrição, duplicar, arquivar e restaurar (arquivar a ativa tira a ficha ativa), excluir (os treinos feitos continuam no histórico) e escolher a ativa;
+  - **Dias:** nome, dias da semana opcionais, duração estimada opcional, duplicar, excluir com confirmação e reordenar com botões ↑ ↓ de 48 px;
+  - **Exercícios do dia:** adicionar vários de uma vez (a ajuda abre antes de adicionar e dá para cadastrar um exercício novo no meio da seleção), reordenar e tirar do dia.
+- **Configuração do exercício na ficha:**
+  - forma de registro (carga, só repetições, tempo) e método (normal, unilateral, isometria, drop-set, rest-pause, bi-set), com explicação do que cada um registra;
+  - séries (− e +), meta fixa, faixa ou sem meta, carga planejada opcional;
+  - "Ajustar séries uma a uma" (aquecimento, meta e carga por série);
+  - descanso com atalhos, passo dos botões (padrão, 0,5, 1, 2,5 ou outro) e observações;
+  - erros explicados no campo.
+- **Padrões ao adicionar:** a última configuração usada para o exercício; senão, os padrões das preferências (3 séries, 10 repetições, 60 s). Exercício por tempo entra sem meta.
+- **Ajustes, seção Treino:** passo dos botões − e + (0,5, 1, 2,5 kg ou outro) e padrões ao adicionar exercício, com a explicação de que o passo não é recomendação de aumento.
+- **Componente `Stepper`** (− e + de 48 px), para as séries agora e para a execução na Etapa C.
+
+### Decisões e desvios do escopo
+
+| Ponto | O que foi feito | Motivo |
+| --- | --- | --- |
+| Biblioteca curada (~150 exercícios) | **Pendente.** O app explica que a biblioteca está vazia e pede o cadastro dos seus exercícios | O `exercises.json` não pôde ser baixado (rede bloqueada); você escolheu seguir sem ele. A estrutura (busca pelo nome original, ajuda com as seções da fonte, original frase a frase, variações, mídia) está pronta e testada com entradas de teste |
+| Gravação da ficha | **Cada ação grava na hora** (como nas dietas da Alimentação), no lugar do rascunho com "Salvar ficha" previsto no escopo (seção 10) | Nada se perde ao sair, não há aviso de "alterações não salvas" e cada mudança continua atômica (a ficha inteira é gravada de uma vez) |
+| Rótulos da forma de registro | "Carga", "Só reps" e "Tempo", com a explicação embaixo | "Carga e repetições" quebrava em 360 px |
+| Endereços `#/treino/historico` e `#/treino/sessao` | Mostram a Semana até as etapas C e D | Sem tela antes da hora |
+| Validação de mídia | Função `mediaProblem` (licenças aceitas, crédito, arquivo local, descrição) | O gerador que a usa entra com a curadoria |
+| Versão | `0.4.0-dev.2` | Marca a mudança no app |
+
+### Critérios da Etapa B
+
+| Critério | Situação |
+| --- | --- |
+| 1 (sem dados, nada inventado) | Atendido no Treino. O próximo passo "Monte sua ficha" no Início é da Etapa E (critério 37) |
+| 2, 3, 6, 7 (fichas, dias, personalizados, configuração) | Atendidos |
+| 4 (busca e filtros, ajuda antes de adicionar) | Atendido; o nome original só existe quando houver biblioteca |
+| 5 (página de ajuda) | Estrutura atendida e testada; o conteúdo da biblioteca depende da curadoria |
+| 26, 27, 28 (favoritos, recentes, última configuração) | Atendidos; nos recentes, o uso em treino concluído entra na Etapa C |
+| 32 (passo configurável) | Atendido nos Ajustes e por exercício |
+| 36 (mídia) | Estrutura e validação prontas; o gerador entra com a curadoria |
+
+### Arquivos
+
+Novos:
+
+- `src/domain/training/library.ts` (catálogo, busca, filtros, favoritos, recentes, ajuda, mídia)
+- `src/domain/training/format.ts` (textos curtos)
+- `src/features/training/state.ts`, `Training.css`, `shared/Rows.tsx`
+- `src/features/training/library/`: `ExerciseBrowser.tsx`, `ExerciseHelpSheet.tsx`, `CustomExerciseSheet.tsx`, `ExercisesSection.tsx`
+- `src/features/training/programs/`: `ProgramsSection.tsx`, `Sheets.tsx`, `ExerciseConfigSheet.tsx`
+- `src/features/settings/TrainingPrefsSection.tsx`
+- `src/ui/components/Stepper.tsx`, `Stepper.css`
+- `tests/unit/training-library.test.ts`, `tests/e2e/training.test.ts`
+
+Alterados:
+
+| Arquivo | Mudança |
+| --- | --- |
+| `src/features/training/TrainingScreen.tsx` | Reescrito com as três seções |
+| `src/domain/training/types.ts` | Tipo completo da biblioteca (ajuda, fonte, mídia) |
+| `src/app/boot.ts`, `src/features/backup/backupActions.ts` | Carregam o estado do Treino (ao abrir e depois de importar backup) |
+| `src/features/settings/SettingsScreen.tsx`, `Settings.css` | Seção Treino |
+| `src/ui/icons.ts`, `src/ui/index.ts` | Ícones (↑, ↓, estrela, ajuda, filtro) e `Stepper` |
+| `package.json` | Versão |
+| `tests/e2e/backup.test.ts` | Espera o histórico antes de recarregar (ver Testes) |
+
+Nenhum arquivo da Alimentação mudou. O banco continua no esquema 5.
+
+### Testes executados e resultados
+
+`npm test` completo: 3 configurações de tipos e **171 testes unitários** (eram 162), todos aprovados; build de produção. **99 testes no Chrome** (eram 83): na primeira execução completa, 98 passaram e 1 falhou. A causa estava no próprio teste e foi corrigida (abaixo); depois disso, os 99 passaram.
+
+| Suíte nova | Testes | Cobre |
+| --- | --- | --- |
+| `training-library` (unitário) | 9 | Busca sem acentos, por palavras em qualquer ordem, por nome popular e original; filtros combinados; excluídos e retirados fora das listas; favoritos e recentes sobem; Favoritos, Recentes (até 10) e Todos; ajuda da biblioteca (ausências, linha única para orientações vazias, original com tradução, variações); ajuda do personalizado; mídia recusada sem licença, crédito, arquivo local ou descrição; textos da configuração, descanso e dias da semana |
+| `training` (Chrome, app real) | 16 | Treino sem dados e sem "Em construção"; cadastro com erros explicados e nome repetido; busca e filtros; ajuda e favorito; edição refletida; ficha (vira a ativa), dias, seleção múltipla com ajuda antes de adicionar e padrões; configuração com faixa, séries, descanso, passo 1,25 e carga 42,5 preservados, erros explicados; isometria, unilateral e séries uma a uma; reordenar, duplicar, editar e excluir; cartão de hoje (terça planejada); duplicar, arquivar (tira a ativa), restaurar e excluir ficha; exercício em uso bloqueado, recentes; preferências do treino e persistência ao recarregar; última configuração como padrão; layout em 360, 390, 430, 768 e 1280 px e a folha de configuração em 360 px; nenhum erro de JavaScript |
+
+**Correção em teste existente:** em `backup.test.ts`, o auxiliar que recarrega a página agora espera a folha recém-fechada terminar de voltar o histórico (o voltar do Android) antes de recarregar. A nova seção dos Ajustes deixou a página um pouco mais lenta e expôs essa disputa. Sozinho, o teste passava (duas vezes); na suíte completa, falhava. Nenhuma expectativa do teste mudou.
+
+### Riscos e pendências
+
+- **Biblioteca vazia:** até a curadoria, a busca só encontra o que você cadastrar. Para fazer a curadoria, anexe o `exercises.json` do Free Exercise DB (github.com/yuhonas/free-exercise-db, pasta `dist`).
+- **Tamanho:** o código principal passou de 120,9 para 137,1 KB (gzip), e o CSS de 7,0 para 7,8 KB. A biblioteca curada será medida antes de decidir separar o arquivo.
+- **Gravação imediata:** quem quiser "desfazer" uma mudança na ficha precisa refazê-la à mão (não há desfazer). Isso vale também para as dietas.
+- Os botões ↑ ↓ funcionam, mas arrastar para reordenar continua para depois (como no escopo).
+- Validação no Android real (teclado decimal na carga planejada, alcance com uma mão) continua pendente.
+
+### Preservação dos dados
+
+- A Etapa B não mudou o banco nem as migrações.
+- Todas as gravações passam pelo repositório validado na Etapa A.
+- A importação de backup recarrega o Treino. As suítes da Alimentação e do backup passaram sem mudança.
+
+### O que será feito na Etapa C (depende da sua autorização)
+
+Execução do treino:
+
+- iniciar pela ficha e ver o plano;
+- tela do treino com carga anterior, carga e repetições (ou segundos) com − e +;
+- unilateral com os dois lados, isometria com cronômetro, métodos informativos visíveis;
+- concluir, adicionar e remover série;
+- descanso por horário de término (pausar, ±15 s, pular, aviso ao voltar);
+- pausar e retomar, recuperação ao reabrir, uma sessão por vez e aviso de outra aba;
+- finalização com término sugerido;
+- tela acesa (com aviso quando indisponível);
+- recentes atualizados ao concluir.
+
+Critérios 9–16, 29–31, 34 e 35.
+
+## Fase 2 — Etapa A: relatório (avaliada; Etapa B autorizada)
+
+Pedido de 03/12/2026, 14:14: implementar só a Etapa A (fundação) do escopo da versão 2. **Nenhuma tela mudou:** o Treino continua mostrando a semana e "Em construção" até a Etapa B. O que mudou é a base de dados e as regras que as próximas etapas vão usar.
+
+### O que foi realizado
+
+- **Regras puras do Treino** (`src/domain/training/`, sem React e sem banco):
+  - `types.ts`: tipos, vocabulário em português (grupos, equipamentos, métodos, formas de registro), limites e preferências padrão (passo 1 kg, 3 × 10, 60 s, tela acesa ligada, Epley desligado).
+  - `loads.ts`: leitura de carga com vírgula ou ponto, precisão de grama, botões − e + em gramas inteiras (0,1 + 0,1 + 0,1 = 0,3), exibição com até 3 casas sem zeros (42,5; 1,25; 0,125), passo de 0,1 a 50 kg.
+  - `timer.ts`: descanso pelo horário de término (pausar, continuar, −15 s, +15 s, "terminou há…").
+  - `program.ts`: fichas e dias (criar, renomear, duplicar, arquivar, reordenar, dias da semana, duração estimada), exercícios do dia, configuração com validação explicada, padrão e "última configuração usada".
+  - `exercises.ts`: exercício personalizado (validação, nomes alternativos, nome repetido) e regra de exclusão segura.
+  - `session.ts`: iniciar como cópia da ficha, carga e repetições anteriores preenchidas (nada aumenta sozinho), séries normal, unilateral (esquerdo e direito, atalho "mesmo valor") e isometria (segundos), concluir, adicionar e remover série, pausar e retomar, descanso, término sugerido para sessão esquecida, finalizar, editar início e duração depois.
+  - `schedule.ts`: planejado × realizado na semana, próximo treino pela sequência da ficha, estado do cartão de hoje.
+  - `history.ts`: histórico por exercício, maior carga, repetições, séries, comparação neutra, séries dos gráficos (mínimo 2, máximo 20) e Epley opcional (1 a 10 repetições).
+  - `records.ts`: validação estrita de cada registro gravado.
+- **Migração v5:** cria `customExercises`, `exercisePrefs`, `trainingPrograms`, `trainingSessions` (índices por dia, status e exercício) e `trainingPrefs`. Não lê nem altera nenhum registro existente; as migrações 1–4 não mudaram.
+- **Repositório** (`trainingRepository.ts`): tudo em transação.
+  - Uma sessão ativa por vez, conferida no banco.
+  - Contador de revisão: uma segunda aba com dados antigos recebe aviso de conflito e não sobrescreve nada.
+  - Recuperação da sessão ativa ao abrir.
+  - Exclusão de exercício personalizado bloqueada se estiver numa ficha, marcada se aparecer em algum treino, definitiva só sem nenhum uso.
+  - Excluir ficha mantém as sessões com os nomes copiados e tira a ficha ativa.
+  - Consultas por período, por exercício e mais recentes.
+- **Backup:** as 5 stores entram no backup, com validadores e verificação de referências (exercício inexistente, ficha inexistente, favorito órfão, ficha ativa ausente ou arquivada, exercício excluído numa ficha, mais de uma sessão ativa). Backups das versões 1–4 continuam importáveis, com o Treino vazio. A prévia da importação mostra as novas stores.
+- **Rotas (esqueleto):** `#/treino`, `#/treino/fichas`, `/historico`, `/exercicios` e `/sessao` são reconhecidas; endereços desconhecidos continuam em "Página não encontrada". A tela ainda não usa as seções.
+- **Biblioteca:** `src/data/exercises/library.ts` existe e está **vazia**. A curadoria do Free Exercise DB é da Etapa B; nenhum exercício foi apresentado como pronto.
+
+### Decisões técnicas desta etapa
+
+| Decisão | Motivo |
+| --- | --- |
+| Validadores de registros em `records.ts` (e não em `types.ts`), e os do backup em `trainingValidators.ts`, chamado por `validators.ts` | Mantém os tipos legíveis e muda o mínimo no arquivo compartilhado do backup |
+| O Treino reutiliza `parseDecimal` e `searchKeyOf` da Alimentação só por importação | Nenhum arquivo da Alimentação mudou (seção 1.3 do escopo) |
+| Meta em segundos vai até 3.600; a de repetições continua até 100 | O limite de 100 do escopo impediria uma isometria de 2 minutos. Registrado no escopo (versão 2.1) |
+| Exercício por tempo começa sem meta | Os padrões das preferências são de repetições; não há valor em segundos para inventar |
+| Duração de qualquer sessão limitada a 12 h; finalizar com mais que isso pede para ajustar o término | Evita registrar como treino uma sessão esquecida aberta |
+| Qualquer treino que contenha o exercício conta como histórico na exclusão | O treino guarda a referência; apagar de vez quebraria o backup |
+| Excluir ficha avança a revisão das sessões ligadas a ela | Uma aba aberta com a sessão não restaura o vínculo apagado |
+| Atalhos de endereço antigos agora valem por tela (`plano` → `dietas` só na Alimentação) | Antes valiam em qualquer tela |
+| `facts.ts` (conexão com o XP) fica para a Etapa E, e a busca da biblioteca para a Etapa B | Como na lista de arquivos de cada etapa do escopo |
+| Versão `0.4.0-dev.1` | Marca a mudança para o esquema 5 |
+
+### Arquivos
+
+Novos:
+
+- `src/domain/training/`: `types.ts`, `loads.ts`, `timer.ts`, `records.ts`, `exercises.ts`, `program.ts`, `session.ts`, `schedule.ts`, `history.ts`
+- `src/data/repositories/trainingRepository.ts`, `src/data/backup/trainingValidators.ts`, `src/data/exercises/library.ts`
+- `tests/unit/training-domain.test.ts`, `tests/unit/backup-training.test.ts`, `tests/unit/fixtures/training.ts`, `tests/e2e/training-data.test.ts`
+
+Alterados:
+
+| Arquivo | Mudança |
+| --- | --- |
+| `src/data/db/schema.ts`, `migrations.ts` | Stores e migração v5 |
+| `src/data/backup/validators.ts` | Inclui os validadores e as referências do Treino |
+| `src/features/backup/backupActions.ts` | Nomes das novas stores na prévia da importação |
+| `src/app/router.ts` | Seções do Treino, `trainingHref`, atalhos por tela |
+| `src/app/services.ts`, `boot.ts` | Repositório do Treino |
+| `package.json` | Versão |
+| `tests/e2e/harness/harness.ts` | Expõe o repositório e o domínio do Treino aos testes |
+| `tests/unit/app.test.ts` | Teste das rotas do Treino |
+| Testes existentes (`backup`, `backup-nutrition`, `data-pure`, `nutrition-catalog`, e2e `data`, `backup`, `app`, `nutrition`) | Só a versão esperada do esquema (4 → 5) e a lista de stores; nenhuma outra expectativa mudou |
+| `docs/fase-2-escopo.md` | Versão 2.1 e status |
+
+### Testes executados e resultados
+
+`npm test` completo: 3 configurações de tipos, **162 testes unitários** (eram 121), build de produção e **83 testes no Chrome** (eram 73). Todos aprovados.
+
+| Suíte nova | Testes | Cobre |
+| --- | --- | --- |
+| `training-domain` (unitário) | 34 | Cargas decimais e passo; descanso por horário; fichas, dias e configuração; personalizados e exclusão; sessão (cópia da ficha, 02:30 no dia anterior, métodos, concluir, pausa, finalização, término sugerido, edição, preenchimento anterior); validador recusa registros malformados; semana, hoje e próximo treino; evolução, gráficos e Epley; preferências padrão |
+| `backup-training` (unitário) | 6 | Ida e volta completa; 42,5, 1,25 e 0,125 kg e passo 1,25 preservados; backups v2 e v4 importáveis; seis referências quebradas recusadas; sessões ativas duplicadas e registros malformados recusados; exercício da biblioteca só se existir |
+| `app` (unitário) | +1 | Rotas do Treino sem afetar as da Alimentação |
+| `training-data` (Chrome, IndexedDB real) | 10 | Migração v4 → v5 com dados reais da Alimentação comparados registro a registro; repositório; sessão única; duas conexões (abas) com conflito; recuperação após fechar e reabrir; exclusões seguras; consultas pelos índices; registro inválido não gravado; backup exportado e restaurado idêntico; nenhum erro de JavaScript |
+
+As suítes antigas (Alimentação, Início, navegação, backup, PWA, responsividade) passaram sem mudança de comportamento.
+
+### Problemas encontrados e corrigidos
+
+- Um teste de exclusão supunha que um exercício sem séries feitas não tinha histórico. Mas o treino guarda a referência, então ele conta como histórico (decisão acima).
+- O atalho `plano` → `dietas` valia para qualquer tela; passou a valer só na Alimentação.
+- Excluir uma ficha com uma sessão aberta em outra aba poderia restaurar o vínculo apagado; corrigido com o avanço da revisão.
+- Um erro de tipo no validador da lista de exercícios da sessão foi corrigido antes dos testes.
+
+### Riscos que continuam
+
+- **Esquema 5:** depois de abrir esta versão, a 0.3.0 não abre mais os dados (proteção já existente). Para voltar, use o backup.
+- **Tamanho:** o código principal passou de 115,2 para 120,9 KB (gzip), +5,7 KB, sem nenhuma tela nova ainda. A biblioteca (Etapa B) será medida antes de decidir separar o arquivo.
+- **Biblioteca vazia** até a Etapa B: backups com exercícios da biblioteca seriam recusados. Hoje nenhum dado pode conter um, porque não há tela para isso.
+- **Telas:** o Treino ainda mostra o subtítulo antigo e "Em construção"; muda na Etapa B.
+- Nada desta etapa depende de aparelho; a lista de validação no Android (seção 11.4 do escopo) continua valendo para as etapas C e E.
+
+### Preservação dos dados
+
+- A migração v5 só cria stores. O teste no Chrome grava dados reais da Alimentação e dos ajustes num banco v4, migra para a v5 e compara os 9 conjuntos de registros: idênticos.
+- O histórico do banco registra `4 → 5`. Uma migração com erro continua sendo desfeita inteira (teste antigo, aprovado).
+- Backups das versões 1 a 4 continuam importáveis.
+- Nenhum arquivo da Alimentação mudou. Nenhum dado do usuário em localStorage.
+
+### O que será feito na Etapa B (depende da sua autorização)
+
+Fichas e biblioteca, com as primeiras telas do Treino:
+
+- curadoria de cerca de 150 exercícios do Free Exercise DB, com tradução frase a frase, glossário, original guardado, conferência no build e `docs/fontes-exercicios.md`;
+- busca sem acentos por nome, nome popular e nome original, filtros de grupo e equipamento, favoritos e recentes;
+- página de ajuda com "Não cadastrado na fonte" e aviso de segurança;
+- exercícios personalizados;
+- fichas: lista, editor de dias e exercícios, configuração e reordenação.
+
+Critérios 1–7, 26–28, 32 e 36. Antes de começar, apresento objetivo, arquivos, decisões, critérios e riscos para sua aprovação.
+
+## Fase 2 — Treino: planejamento revisado (Etapa A autorizada e implementada; Etapa B aguardando)
+
+Documento completo: [`docs/fase-2-escopo.md`](docs/fase-2-escopo.md), versão 2 (03/12/2026). A versão 1 (auditoria e plano) foi revisada a seu pedido; as 7 decisões foram aprovadas e o planejamento está fechado. Na revisão nada foi implementado; a Etapa A veio depois (relatório acima).
+
+**Estado real do módulo** (conferido de novo na revisão):
 
 - `TrainingScreen.tsx` mostra a semana atual e um estado vazio "Em construção", com o subtítulo antigo "O detalhe continua no seu app de treino", que contradiz a nova decisão.
 - `WeekStrip.tsx` desenha os 7 dias pelo dia lógico, com a marca de atividade sempre vazia.
 - Não há dados, domínio, store nem rotas de treino. O Início mostra o texto fixo "Nenhuma atividade registrada".
 
-**Reaproveitado:** dia lógico e semanas, migrações e transações do IndexedDB, backup (validação, referências, conversão de versões), padrão de repositório e de estado da Alimentação, folhas com voltar do Android, campos e listas, gráfico com tabela acessível, contenção de erros e a infraestrutura de testes.
+**Divergências encontradas na revisão** (seção 1.4 do escopo):
 
-**Arquitetura:**
+| Divergência | Tratamento |
+| --- | --- |
+| A suíte de responsividade usa 412 px, não 430 | O Treino será auditado em 360, 390, 430, 768 e 1280 px; os 412 ficam |
+| `formatNumber` arredonda para 1 casa (1,25 kg viraria 1,3) | Formatador de carga próprio, com até 3 casas |
+| O build não separa arquivos | A biblioteca vai no pacote principal; separar só acima de 40 KB gzip, com aviso |
+| `Permissions-Policy` não bloqueia a tela acesa | Mantido; na prévia do Claude ela provavelmente não funciona |
 
-- `src/domain/training/`: ficha, sessão, descanso, semana, histórico e ponto de conexão com o XP.
-- `trainingRepository.ts`.
-- `src/features/training/`: Semana, Fichas, Histórico e Exercícios, mais a tela do treino.
-- Biblioteca gerada por `tools/exercises/`, como o catálogo de alimentos.
+**O que muda da versão 1 para a 2:**
 
-**Modelo de dados:**
+- **Biblioteca:**
+  - ajuda organizada em execução (posição inicial, movimento, finalização), orientações (dicas, cuidados, erros comuns), músculos, variações, fonte e original;
+  - cada ausência aparece como "Não cadastrado na fonte";
+  - campo de demonstrações visuais pronto, vazio na v1, com licença e crédito obrigatórios no build.
+- **Busca:** nomes populares e nome original, sem acentos, filtro de equipamento combinável com o de grupo, favoritos e recentes (nova store `exercisePrefs`). Ao adicionar, cada exercício entra com a última configuração usada para ele.
+- **Métodos:** normal, unilateral (lados esquerdo e direito) e isometria (segundos) funcionais; drop-set, rest-pause e bi-set informativos. As séries usam "entradas", que aceitam os registros especializados futuros sem mudar a estrutura.
+- **Cargas:**
+  - kg com decimais preservados em telas, histórico e backup;
+  - passo dos botões global (0,5, 1, 2,5 kg ou personalizado) e por exercício, com aritmética em gramas;
+  - carga anterior preenchida, sem aumento automático.
+- **Evolução:** maior carga, repetições, séries concluídas e comparação neutra com a sessão anterior. Epley desligado por padrão e rotulado como estimativa.
+- **Tela acesa:** ligada por padrão quando suportada, pedida de novo ao voltar ao app, com aviso quando indisponível.
+- **Segurança dos dados:** uma sessão ativa garantida no banco e contador de revisão contra duas abas.
 
-- ficha = um documento com dias e exercícios;
-- sessão = um documento com a cópia da ficha, as séries, as pausas e o descanso;
-- exercícios personalizados;
-- preferências.
-
-**Migração v5:** quatro stores novas (`customExercises`, `trainingPrograms`, `trainingSessions` com índices por dia, status e exercício, e `trainingPrefs`). Nenhum registro existente muda.
-
-**Backup:** as stores novas entram com validadores e verificação de referências. Backups antigos continuam importáveis.
-
-**Biblioteca de exercícios:**
-
-- base: Free Exercise DB (domínio público), cerca de 150 exercícios curados e traduzidos frase a frase, com o original guardado;
-- sem imagens, porque a licença delas não é declarada;
-- o que a fonte não diz aparece como "Ainda não cadastrado";
-- aviso de segurança em todas as páginas;
-- nenhuma base aberta é revisada por profissionais, e isso fica explícito.
-
-**Integração:**
-
-- o Início mostra o estado real do Treino;
-- calendário, Rotina e missões consultam o repositório sem ciclo de dependência;
-- o XP (Fase 4) lerá `trainingFacts`, com as regras da Etapa 1 preservadas (sem XP por duração, volume, séries, carga ou peso; 1ª sessão intensa do dia 100%, 2ª 50%, 3ª em diante 0; limite semanal; descanso valorizado).
-
-**Etapas:**
+**Etapas** (cada uma: objetivo, arquivos, decisões, critérios, riscos, sua aprovação, implementação, testes, relatório, PROGRESS):
 
 | Etapa | Conteúdo |
 | --- | --- |
-| A | Fundação: domínio, dados, migração, backup |
-| B | Fichas e biblioteca |
-| C | Execução: séries, descanso, pausa, recuperação, finalização |
-| D | Histórico e evolução |
-| E | Integração (semana e Início), responsividade, acessibilidade e regressão |
+| A | Fundação: domínio, migração v5 (5 stores novas, nada existente alterado), repositório, backup e referências |
+| B | Fichas e biblioteca: curadoria, busca, filtros, favoritos, recentes, ajuda, personalizados |
+| C | Execução: séries e métodos, descanso por horário, pausa, recuperação, sessão única, tela acesa, finalização |
+| D | Histórico e evolução: edição, exclusão segura, comparação, gráficos, Epley opcional |
+| E | Integração (semana e Início), `trainingFacts`, responsividade, acessibilidade, regressão |
 
-**Critérios e testes:** 25 critérios objetivos de aceitação e testes unitários, de integração e E2E (os 17 passos pedidos, em 360, 390, 430, 768 e 1280 px). Riscos T1–T9. Detalhes no documento.
+**Critérios e testes:**
 
-**Decisões pedidas a você:**
+- 38 critérios de aceitação: os 25 da versão 1 (alguns ampliados) e 13 novos.
+- Testes unitários, de integração e E2E, incluindo os 17 passos pedidos, recarregar no meio do treino e duas abas.
+- Auditoria em 360, 390, 430, 768 e 1280 px.
+- Lista do que só se confirma num Android real (tela acesa, vibração e som, teclado decimal, voltar, recuperação, offline instalado).
+- Riscos T1–T12.
 
-1. biblioteca;
-2. planejamento na semana;
-3. tipos de execução;
-4. cardio, mobilidade e descanso fora desta fase;
-5. unidades e passos de carga;
-6. tela acesa durante o treino;
-7. gráficos.
+**Fora da Fase 2:**
+
+- cardio, mobilidade e descanso (antes do motor de progressão);
+- XP, missões e atributos;
+- demonstrações sem licença;
+- drop-set e rest-pause especializados, bi-set automático;
+- trocar exercício no meio da sessão;
+- aviso com o app fechado.
+
+**Integração com o XP:** a Fase 4 lerá `trainingFacts`, com as regras da Etapa 1 preservadas (sem XP por duração, volume, séries, carga ou peso; 1ª sessão intensa do dia 100%, 2ª 50%, 3ª em diante 0; limite semanal; descanso valorizado).
 
 ## Alimentação v2 — Relatório
 
@@ -193,7 +1744,9 @@ O que foi testado de verdade:
 1. **Alimentação v2 (e Fase 1):** aprovar o resultado ou pedir ajustes.
 2. **Publicação:** autorizar o deploy na Netlify (proposta: primeiro um rascunho para você conferir no Android; depois a versão oficial). Também autorizar criar o repositório privado no GitHub e enviar os branches, se quiser o deploy pelo Git.
 3. **Merge na `main`** das Fases 0 e 1, quando quiser.
-4. **Escopo do Treino:** decidido em 03/12/2026 (sistema completo de musculação). O planejamento da Fase 2 aguarda aprovação, com as 7 decisões da seção 11 de `docs/fase-2-escopo.md`.
+4. **Reformulação:** avaliar a **R0** (relatório acima) e, se aprovar, autorizar a **R1** (Rotina). Para a biblioteca de exercícios curada, anexar o `exercises.json` do Free Exercise DB. *(07/12/2026: a R1 está pausada pela reformulação do Treino, e o anexo não é mais necessário; ver item 6.)*
+6. **Treino — T0:** avaliar o plano (`docs/treino-reformulacao.md`), responder às decisões T-D1 a T-D7 e, se aprovar, autorizar a **T1**. *(07/12/2026, 15:38: T-D1 a T-D7 aprovadas; T1 autorizada.)*
+7. **Demonstrações 3D — etapa 1:** avaliar `docs/demonstracoes-3d-viabilidade.md`, responder às decisões 3D-D1 a 3D-D9 e, se aprovar, autorizar a **3D-1**. *(07/12/2026, 15:38: avaliada; decisões registradas no início do documento; a 3D-1 começa só depois da T1 avaliada.)*
 5. Ainda aberto desde a Etapa 1: lembretes só dentro do app na v1 (afeta a Rotina).
 
 ## Próximas etapas propostas

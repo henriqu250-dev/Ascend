@@ -21,10 +21,9 @@ interface ListRowProps {
   onClick?: () => void;
   progress?: number;
   progressLabel?: string;
-  tone?: "default" | "boss" | "reward";
 }
 
-export function ListRow({ title, detail, icon, trailing, href, onClick, progress, progressLabel, tone = "default" }: ListRowProps) {
+export function ListRow({ title, detail, icon, trailing, href, onClick, progress, progressLabel }: ListRowProps) {
   const interactive = Boolean(href || onClick);
   const content = (
     <>
@@ -45,7 +44,7 @@ export function ListRow({ title, detail, icon, trailing, href, onClick, progress
     </>
   );
   return (
-    <li className={cx("glist__row", tone !== "default" && `glist__row--${tone}`)}>
+    <li className="glist__row">
       {href ? (
         <a className="glist__inner glist__inner--action" href={href}>
           {content}
@@ -62,10 +61,10 @@ export function ListRow({ title, detail, icon, trailing, href, onClick, progress
 }
 
 /** Linha de progresso fina (0 a 1), com semântica de barra de progresso. */
-export function ProgressLine({ value, label, tone = "lume" }: { value: number; label: string; tone?: "lume" | "ouro" }) {
+export function ProgressLine({ value, label }: { value: number; label: string }) {
   const pct = Math.round(Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0)) * 100);
   return (
-    <span className={cx("progress-line", tone === "ouro" && "progress-line--ouro")} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+    <span className="progress-line" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
       <span className="progress-line__fill" style={{ width: `${pct}%` }} />
     </span>
   );

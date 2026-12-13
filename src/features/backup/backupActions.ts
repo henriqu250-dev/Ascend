@@ -8,6 +8,7 @@ import { restoreBackup } from "../../data/backup/restoreBackup.ts";
 import type { BackupLogEntry } from "../../data/repositories/backupLogRepository.ts";
 import { dayKey, deviceTimeZone, formatTime } from "../../domain/time/dates.ts";
 import { ensureDaysClosed, loadNutrition, todayKey } from "../nutrition/state.ts";
+import { loadTraining } from "../training/state.ts";
 
 function downloadText(text: string, fileName: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -58,6 +59,7 @@ export async function applyImport(services: AppServices, backup: ValidatedBackup
   settingsStore.set(await services.settings.load());
   await loadNutrition(services.nutrition);
   await ensureDaysClosed(services.nutrition, todayKey());
+  await loadTraining(services.training);
   await services.backupLog.add({
     id: crypto.randomUUID(),
     kind: "import",
@@ -79,6 +81,11 @@ const STORE_LABELS: Record<string, { name: string; one: string; many: string }> 
   nutritionGoals: { name: "Metas", one: "registro", many: "registros" },
   nutritionPrefs: { name: "Dieta ativa", one: "registro", many: "registros" },
   nutritionDays: { name: "Dias da alimentação", one: "dia", many: "dias" },
+  customExercises: { name: "Exercícios personalizados", one: "exercício", many: "exercícios" },
+  exercisePrefs: { name: "Favoritos e recentes", one: "exercício", many: "exercícios" },
+  trainingPrograms: { name: "Fichas de treino", one: "ficha", many: "fichas" },
+  trainingPrefs: { name: "Preferências do treino", one: "registro", many: "registros" },
+  trainingSessions: { name: "Treinos registrados", one: "treino", many: "treinos" },
 };
 
 export function storeLabel(store: string): { name: string; one: string; many: string } {

@@ -1,412 +1,734 @@
-# ASCEND — Fase 2: Treino (auditoria e planejamento)
+# ASCEND — Fase 2: Treino (escopo revisado)
 
-Versão 1, 03/12/2026. Status: **aguardando aprovação; nada implementado.**
+Versão 2.2, 03/12/2026. Status: **etapas A e B implementadas e testadas (a curadoria da biblioteca está pendente, à espera do arquivo da fonte).**
+
+> **06/12/2026: etapas C, D e E suspensas.** O proprietário abandonou o RPG e pediu a reformulação do app (identidade, Início, Treino, Alimentação e Rotina). O plano está em [`docs/reformulacao.md`](reformulacao.md), aguardando aprovação. Nele, a execução (C) vira um registro de treino simplificado na etapa R2, o histórico e a evolução (D) ficam para depois, e a integração com XP (E e as regras de XP abaixo) deixa de existir. O restante deste documento fica como histórico.
+>
+> **07/12/2026:** o Treino ganhou um plano próprio de reformulação completa, em [`treino-reformulacao.md`](treino-reformulacao.md), que retoma a execução e o histórico (etapas T4 e T5).
 
 > **Mudança de escopo decidida pelo proprietário (03/12/2026).** O Treino deixa de ser um registro rápido de atividades feitas em outro app ("não substitui o app de treino", Etapa 1) e passa a ser um **sistema completo de musculação**: montar fichas, executar o treino dentro do ASCEND, consultar a ajuda de cada exercício e acompanhar a evolução. As regras de XP e de saúde da Etapa 1 continuam valendo.
 
-## 1. Auditoria: estado real
+Histórico deste documento:
 
-### 1.1 Módulo Treino hoje
+- Versão 1 (03/12): auditoria e plano.
+- Versão 2.2 (03/12, Etapa B): fichas gravam a cada ação (como as dietas), no lugar do rascunho com "Salvar ficha"; biblioteca curada pendente (arquivo da fonte indisponível neste ambiente). Detalhes no PROGRESS.
+- Versão 2.1 (03/12, Etapa A): meta em segundos vai até 3.600 (a de repetições continua até 100); detalhes de implementação no PROGRESS.
+- Versão 2 (03/12): as 7 decisões foram aprovadas e os ajustes pedidos foram incorporados (biblioteca pronta para demonstrações visuais, métodos de execução, evolução, organização da biblioteca, incrementos de carga, tela acesa). Também foram resolvidas as ambiguidades e corrigidas as divergências encontradas no projeto (seção 1.4).
 
-| Arquivo | O que faz | Destino |
+## 0. Resumo do escopo
+
+**Entra na Fase 2:**
+
+| Pilar | O que entra |
+| --- | --- |
+| Montagem | Fichas com dias livres e reordenáveis. Exercícios com séries, repetições (fixas ou em faixa) ou segundos, descanso, método de execução, observações e passo de carga |
+| Biblioteca | Cerca de 150 exercícios do Free Exercise DB, traduzidos com o original disponível. Busca por nome, nome popular e nome original, sem acentos. Filtros por grupo muscular e equipamento. Favoritos, recentes, exercícios personalizados e página de ajuda |
+| Execução | Iniciar pela ficha. Tela do treino com carga anterior, carga e repetições atuais, concluir, adicionar e remover série, ajuda, navegação e descanso por horário de término. Pausar, retomar, recuperar após fechar e finalizar. Tela acesa |
+| Evolução | Histórico com detalhe, edição e exclusão segura. Evolução por exercício com comparação entre sessões e gráficos de dados reais. Estimativa de Epley opcional e desligada por padrão |
+| Integração | Semana com planejado × realizado, Início com o estado real e o próximo passo "Monte sua ficha". `trainingFacts` para o futuro motor de XP |
+
+**Não entra na Fase 2:**
+
+- cardio, mobilidade e dia de descanso (previstos para antes do motor de progressão);
+- XP, atributos e missões;
+- imagens ou demonstrações sem licença conhecida;
+- execução especializada de drop-set e rest-pause;
+- alternância automática de bi-set;
+- trocar ou acrescentar exercício no meio da sessão;
+- fotos próprias de exercícios;
+- notificações com o app fechado;
+- libras (lb);
+- sincronização.
+
+**Fica preparado para o futuro, sem retrabalho:**
+
+- campo de demonstrações visuais em cada exercício, com crédito e licença obrigatórios;
+- séries com "entradas", prontas para lados, reduções de carga e mini-séries;
+- método por série;
+- marca de exercício revisado;
+- `trainingFacts` como ponto de conexão do XP;
+- consulta de sessões por intervalo para Rotina e calendário.
+
+## 1. Auditoria
+
+### 1.1 Módulo Treino hoje (conferido em 03/12/2026)
+
+| Arquivo | Estado real | Destino |
 | --- | --- | --- |
-| `src/features/training/TrainingScreen.tsx` | Cabeçalho com o subtítulo "O detalhe continua no seu app de treino", a semana atual e um estado vazio "Em construção" | Reescrito: o subtítulo contradiz a nova decisão |
-| `src/features/training/WeekStrip.tsx` | 7 dias da semana atual (lógica de `weekOf`), hoje destacado, marca de atividade sempre vazia | Evoluído: realizado, planejado, sem treino, toque abre o dia |
-| `src/features/training/WeekStrip.css` | Grade de 7 colunas, marca vazia | Evoluído |
+| `src/features/training/TrainingScreen.tsx` | Cabeçalho com o subtítulo "Registro rápido do que você fez. O detalhe continua no seu app de treino.", a semana atual e um estado vazio "Em construção" | Reescrito: o subtítulo contradiz a decisão nova |
+| `src/features/training/WeekStrip.tsx` | 7 dias da semana atual pelo dia lógico (`weekOf`), hoje destacado, marca de atividade sempre vazia | Evoluído |
+| `src/features/training/WeekStrip.css` | Grade de 7 colunas | Evoluído |
+| `src/features/home/HomeScreen.tsx` | Linha do Treino com o texto fixo "Nenhuma atividade registrada" | Resumo real |
 
-Não existe nenhum dado de treino: nem store, nem domínio, nem rota interna. O Início mostra o texto fixo "Nenhuma atividade registrada", e o ícone do Treino (`LuDumbbell`) já existe.
+Não existe store, domínio nem rota interna de treino.
 
-### 1.2 Arquitetura disponível para reaproveitar
+### 1.2 Arquitetura reaproveitada
 
 | Peça | Onde | Uso no Treino |
 | --- | --- | --- |
-| Dia lógico com virada às 04:00, semanas com início configurável | `src/domain/time/dates.ts` (`logicalDayKey`, `weekOfKey`, `weekdayOrder`) | Data de cada sessão e visão semanal, sem regra própria |
-| IndexedDB com migrações versionadas e transação atômica | `src/data/db/` (esquema atual: 4) | Migração v5 com as stores do Treino |
-| Backup com verificação SHA-256, validação por store, verificação cruzada e conversão de backups antigos | `src/data/backup/` | Novas stores, validadores e referências |
-| Padrão de repositório e de estado (store + hooks) | `nutritionRepository.ts`, `features/nutrition/state.ts` | `trainingRepository.ts` e `features/training/state.ts` no mesmo formato |
-| Catálogo embutido gerado de fontes conferidas | `tools/catalog/`, `src/data/catalog/` | Mesmo processo para a biblioteca de exercícios |
-| Folhas com voltar do Android e folhas aninhadas | `BottomSheet`, `ConfirmSheet`, `sheetHistory.ts` | Editores, busca, ajuda e confirmações |
-| Campos, escolhas e listas | `TextField`, `NumberField`, `SearchField`, `SegmentedControl`, `Chip`, `ChoiceGrid`, `WeekdayPicker`, `GroupedList`, `ListRow`, `SectionTabs`, `EmptyState` | Formulários e listas do Treino |
-| Gráfico com tabela acessível | `WeekBars` | Modelo para o gráfico de evolução |
+| Dia lógico (virada às 04:00), semanas com início configurável | `src/domain/time/dates.ts` | Data da sessão e semana, sem regra própria |
+| IndexedDB com migrações imutáveis e transação de upgrade | `src/data/db/` (esquema 4) | Migração v5 |
+| Backup: SHA-256, validador estrito por store, verificação cruzada, conversão de versões antigas, restauração atômica | `src/data/backup/` | Novas stores e referências |
+| Repositório e estado (store + hooks), como a Alimentação | `nutritionRepository.ts`, `features/nutrition/state.ts` | Mesmo formato |
+| Catálogo gerado de fontes conferidas, com teste de correspondência | `tools/catalog/`, `src/data/catalog/` | Mesmo processo para os exercícios |
+| Folhas com voltar do Android e folhas aninhadas, confirmação | `BottomSheet`, `ConfirmSheet`, `sheetHistory.ts` | Editores, busca, ajuda, confirmações |
+| Campos, escolhas, listas, abas de seção, estados vazios | `src/ui/components/` | Formulários e listas |
+| Gráfico com tabela acessível | `WeekBars` | Modelo do `LineChart` |
 | Contenção de erro por tela, avisos | `ErrorBoundary`, `showToast` | Iguais |
-| Rotas por hash com sub-seções | `src/app/router.ts` | `#/treino/fichas`, `#/treino/sessao` etc. |
-| Testes: unitários (Node), integração no Chrome (harness), E2E com relógio simulado, auditoria de layout | `tests/` | Novas suítes, mesmos utilitários |
+| Testes unitários, harness no Chrome, E2E com relógio simulado, auditoria de layout | `tests/` | Novas suítes |
 
-### 1.3 Integração futura (XP, missões, calendário, painel)
+### 1.3 Regras de dependência (sem ciclos)
 
-- **XP e atributos (Fase 4)** serão **derivados** dos registros, nunca acumulados à parte (risco R4 do plano). Por isso editar ou excluir uma sessão não deixa nada inconsistente: tudo o que depende dela é recalculado na leitura.
-- **Regras preservadas, sem alteração:**
-  - o XP não cresce com duração, volume, número de séries, carga ou peso corporal;
-  - sessões intensas: a 1ª do dia vale 100%, a 2ª vale 50% e a 3ª em diante não rende;
-  - até 6 sessões intensas por semana contam, e o 7º dia seguido sem descanso não rende;
-  - o descanso também é valorizado;
-  - nada incentiva treinar todo dia ou fazer sessões extras.
-- **Ponto de conexão:** uma função pura `trainingFacts(sessões)` devolve, para cada sessão **concluída**: o dia lógico, a hora de término, o tipo "musculação" (sessão intensa), os exercícios com carga registrada e se há observação. O motor de XP só lê isso. Nenhuma tela desta fase mostra XP.
-- **Progressão de carga** (Fase 4, regra já definida na Etapa 1): a carga sobe com repetições iguais ou maiores, ou as repetições sobem com a mesma carga. As séries guardam carga, repetições e conclusão por exercício, o que basta para essa detecção.
-- **Calendário, Rotina e missões** consultam o repositório do Treino (sessões por intervalo de dias), sem importar telas nem estado do Treino. A dependência vai sempre de fora para dentro do domínio, sem ciclo.
-- **Início:** lê o estado do Treino (sessão em andamento, concluída hoje, planejada, próxima).
-
-## 2. Biblioteca de exercícios: fontes e licenças
-
-Pesquisa feita em 03/12/2026:
-
-| Fonte | Licença | Conteúdo | Uso proposto |
-| --- | --- | --- | --- |
-| **Free Exercise DB** (`yuhonas/free-exercise-db`, GitHub) | Domínio público (Unlicense, conferida no arquivo LICENSE.md) | 876 exercícios, 584 de força. Cada um tem nome, músculos principais e secundários, equipamento, força (empurrar/puxar/estático), mecânica (composto/isolado) e instruções em inglês. Cobre os exercícios comuns de academia (supino, agachamento, leg press, cadeira extensora, mesa flexora, puxada, remadas, elevação lateral, stiff, hip thrust, prancha…) | **Base da biblioteca** |
-| Imagens do Free Exercise DB | **Licença não declarada.** O mantenedor admite que a informação ainda falta | Fotos | **Não usar** |
-| wger | Conteúdo em CC BY-SA, por exercício, com autor | Descrições colaborativas, algumas em português | Não usada na v1: a API recusou leitura automatizada, e o compartilhamento pela mesma licença complica a mistura. Possível fonte futura |
-| Bases comerciais (ExerciseDB, RepDB, Gym visual) | Uso restrito, mídia com direitos | — | Não usar |
-
-**O que os dados do Free Exercise DB permitem preencher, sem inventar.** Nos 657 exercícios de força, powerlifting e levantamento olímpico:
-
-| Seção da página de ajuda | O que a fonte tem |
-| --- | --- |
-| Posição inicial | Frase explícita "This will be your starting position" em 563 deles |
-| Movimento e finalização | Os passos seguintes |
-| Dicas | Frases "Tip:" em 222 |
-| Cuidados | Frases "Caution:" em poucos (4) |
-| Erros comuns | Quase nenhum |
-
-**Proposta:**
-
-1. **Curadoria de cerca de 150 exercícios** comuns em academias brasileiras. Cada um recebe:
-   - nome em português e nomes alternativos usados no Brasil (supino reto com barra; cadeira extensora; mesa flexora; puxada frontal…);
-   - grupo muscular, músculos secundários e equipamento, por um glossário fixo de tradução;
-   - tipo de movimento e forma de registro (carga + repetições, repetições, tempo).
-2. **Tradução frase a frase, fiel ao original, guardando o original junto.** Na página de ajuda, "Ver texto original" mostra o inglês, e cada frase traduzida aponta para a frase de origem. Um teste confere essa correspondência. A fonte e a licença aparecem em cada exercício.
-3. **Seções classificadas só por marcadores explícitos** do texto: posição inicial, passos, finalização, "Tip" para dicas, "Caution" para cuidados. O que a fonte não diz aparece como **"Ainda não cadastrado"**, em vez de texto inventado. Na prática, quase todos os exercícios ficam sem "Erros comuns".
-4. **Variações relacionadas:** outros exercícios da biblioteca do mesmo grupo de movimento (supino com barra ↔ supino com halteres ↔ supino inclinado). É um agrupamento por nome feito na curadoria, sem afirmação biomecânica.
-5. **Aviso de segurança fixo, escrito pelo ASCEND,** em toda página: o conteúdo é educativo e não substitui orientação profissional; em caso de dor, desconforto ou dúvida sobre a execução, interromper e procurar um profissional. Sem promessas de resultado.
-6. **Sem imagens na v1.** Uma ilustração própria pode vir depois, por arquivo e sem mexer no código.
-7. Tudo embutido e offline, gerado por `tools/exercises/build.ts`, como no catálogo de alimentos. Fontes, licenças e método em `docs/fontes-exercicios.md`.
-
-**Limite que precisa ficar claro:** nenhuma base aberta encontrada é revisada por profissionais. O que dá para garantir é origem documentada, licença compatível, tradução fiel e verificável e nenhum acréscimo. Se você quiser conteúdo revisado por um profissional, o caminho é revisar a lista curada antes da Etapa B. O app permite marcar o exercício como revisado depois.
-
-## 3. Arquitetura proposta
-
-Mesma separação da Alimentação: domínio puro (testável em Node), persistência (IndexedDB), estado da tela e componentes pequenos.
+As dependências seguem a direção atual do projeto, conferida no código: o domínio não importa dados nem telas, e os dados não importam telas.
 
 ```
-tools/exercises/            fonte copiada (subconjunto do Free Exercise DB), curadoria, glossário, gerador e conferência
-src/data/exercises/         biblioteca gerada (carregada sob demanda, ver R5)
-src/domain/training/
-  types.ts                  tipos e validação dos registros
-  library.ts                exercícios da biblioteca + personalizados, busca sem acentos, filtro por grupo
-  exercises.ts              exercício personalizado: formulário, validação, exclusão segura
-  program.ts                fichas, dias e exercícios da ficha: criar, editar, duplicar, reordenar, validar séries e repetições
-  session.ts                iniciar (cópia do dia da ficha), registrar séries, pausar, retomar, finalizar, editar, duração
-  timer.ts                  descanso por horário de término (nunca por contador)
-  schedule.ts               planejado × realizado na semana, treino de hoje, próximo treino
-  history.ts                histórico, histórico por exercício, séries do gráfico, carga máxima estimada (rotulada)
-  facts.ts                  ponto de conexão com o futuro motor de XP
-src/data/repositories/trainingRepository.ts
-src/features/training/
-  state.ts                  store, carregamento, ações e hooks
-  TrainingScreen.tsx        seções: Semana, Fichas, Histórico, Exercícios
-  week/                     WeekStrip (evoluído), folha do dia
-  programs/                 lista de fichas, editor de ficha, editor de dia, configuração do exercício
-  library/                  busca com grupos, página de ajuda, exercício personalizado
-  session/                  tela do treino, linha de série, descanso, visão geral, finalização, retomada
-  history/                  histórico, detalhe da sessão, evolução do exercício
-src/ui/components/          Stepper (− valor +), LineChart (SVG + tabela acessível), ReorderButtons
+src/domain/time ← src/domain/training ← src/data/repositories/trainingRepository ← src/features/training ← src/features/home
+                                      ↖ src/data/exercises (biblioteca gerada)
 ```
 
-**Arquivos alterados:**
+- `src/domain/training` importa `src/domain/time`, `src/domain/shared` (validação, `cleanText`, `plural`) e seus próprios módulos. Não importa `features` nem `data`.
+- Da Alimentação, só duas funções puras, por importação de leitura: `parseDecimal` (`domain/nutrition/numbers.ts`, aceita vírgula e ponto) e `searchKeyOf` (`domain/nutrition/entries.ts`, remove acentos). É uma dependência de mão única, sem estado e sem ciclo, e **nenhum arquivo da Alimentação muda**. Mover as duas para `domain/shared` mexeria na Alimentação sem necessidade agora; fica como limpeza opcional se um terceiro módulo precisar delas.
+- O futuro motor de XP (`src/domain/progression`) importará `src/domain/training/facts.ts`, nunca o contrário.
+- Rotina e calendário consultarão o repositório do Treino (sessões por intervalo), nunca as telas.
+- O Início importa `features/training/state.ts`, como já faz com a Alimentação.
 
-| Arquivo | Motivo |
+### 1.4 Divergências encontradas na revisão
+
+| # | Divergência | Tratamento |
+| --- | --- | --- |
+| 1 | A versão 1 deste documento e o resumo no PROGRESS já estão num commit (`c7ff128`) no branch `fase-2/treino` | Registrado. Esta revisão **não** fez commit; as mudanças ficam no diretório de trabalho para você ver |
+| 2 | A suíte de responsividade usa 360, 390, **412**, 768 e 1280 px; o pedido exige **430** | Etapa E: o Treino é auditado em 360, 390, 430, 768 e 1280. Os 412 atuais ficam, para não perder cobertura |
+| 3 | `formatNumber` arredonda para **1 casa** por padrão: "1,25 kg" viraria "1,3" | Formatador próprio de carga com até 3 casas, sem zeros à direita (seção 5). Teste específico |
+| 4 | O build não separa arquivos (sem `splitting` no `Bun.build`) | A biblioteca entra no pacote principal. Separar exige mudar o build compartilhado: só se ela passar de 40 KB gzip (medido na Etapa B), com aviso antes |
+| 5 | `Permissions-Policy` em `public/_headers` não restringe `screen-wake-lock` (padrão: o próprio site) | Mantido. A tela acesa funciona no site publicado; na prévia dentro do Claude (moldura) provavelmente não |
+| 6 | A versão 1 previa 4 stores, passo de carga só global e Epley como gráfico | Revisado: 5 stores (favoritos e recentes), passo global e por exercício, Epley opcional e desligado |
+| 7 | A leitura de decimais (`parseDecimal`) e a busca sem acentos (`searchKeyOf`) estão dentro do domínio da Alimentação, não em `domain/shared` | O Treino importa as duas sem alterá-las (seção 1.3) |
+| 8 | A biblioteca de exercícios não existe; a curadoria de ~150 itens ainda vai ser feita | Etapa B; nenhum exercício é citado como pronto antes disso |
+
+## 2. Decisões aprovadas (fechadas)
+
+Só serão reabertas diante de impedimento técnico concreto.
+
+| # | Decisão |
 | --- | --- |
-| `src/data/db/schema.ts`, `migrations.ts` | Stores e migração v5 |
-| `src/data/backup/validators.ts` | Validação e referências do Treino |
-| `src/features/backup/backupActions.ts` | Nomes das novas stores na prévia da importação |
-| `src/app/router.ts` | Seções `#/treino/...` e a rota da sessão |
-| `src/app/services.ts`, `boot.ts` | Repositório do Treino e recuperação da sessão em andamento |
-| `src/features/home/HomeScreen.tsx`, `nextStep.ts` | Resumo real do Treino |
-| `src/ui/icons.ts`, `src/ui/index.ts` | Ícones e componentes novos |
-| `tests/e2e/responsive.test.ts` | Largura de 430 px |
-| `PROGRESS.md`, `README.md` | Documentação |
+| 1 | Biblioteca: Free Exercise DB, cerca de 150 exercícios curados, tradução fiel, original disponível, sem imagens de licença desconhecida na v1 |
+| 2 | Planejamento semanal: dias da semana opcionais em cada dia da ficha; o próximo treino segue a sequência da ficha a partir do último realizado |
+| 3 | Métodos: normal, unilateral, drop-set, bi-set, rest-pause e isometria, com as funções da seção 4 |
+| 4 | Cardio, mobilidade e descanso fora da Fase 2; previstos antes do motor de progressão |
+| 5 | Cargas: kg, decimais, incrementos configuráveis, carga anterior preenchida, nenhuma progressão automática |
+| 6 | Tela acesa: ligada por padrão quando suportada, com opção de desligar |
+| 7 | Gráficos: carga e repetições reais como prioridade; Epley opcional e rotulado como estimativa |
 
-Nenhum arquivo da Alimentação muda, exceto o que é compartilhado (roteador, backup, Início), sempre com teste de regressão.
+## 3. Biblioteca de exercícios
 
-## 4. Modelo de dados
+### 3.1 Fonte, licença e limites
+
+| Fonte | Licença | Uso |
+| --- | --- | --- |
+| Free Exercise DB (`yuhonas/free-exercise-db`) | Domínio público (Unlicense, conferida no LICENSE.md) | Texto e classificação de cerca de 150 exercícios |
+| Imagens do Free Exercise DB | Licença não declarada pelo mantenedor | **Não usar** |
+| wger | CC BY-SA, por exercício | Não usada na v1 (API recusou leitura automatizada; o compartilhamento pela mesma licença complica a mistura) |
+
+Nenhuma base aberta encontrada é revisada por profissionais. O que se garante é: origem documentada, licença compatível, tradução fiel e verificável, nada acrescentado.
+
+### 3.2 Curadoria (Etapa B)
+
+- **Critério de seleção:** exercícios comuns em academias brasileiras. Distribuição de referência, sem rigidez:
+
+  | Grupo | Quantidade |
+  | --- | --- |
+  | Peito | ~15 |
+  | Costas | ~18 |
+  | Ombros | ~15 |
+  | Bíceps | ~10 |
+  | Tríceps | ~12 |
+  | Antebraços | ~4 |
+  | Abdômen | ~12 |
+  | Lombar | ~4 |
+  | Quadríceps | ~15 |
+  | Posteriores | ~10 |
+  | Glúteos | ~10 |
+  | Panturrilhas | ~5 |
+  | Adutores e abdutores | ~4 |
+  | Trapézio | ~4 |
+
+- **Identificação:**
+  - id estável `lib:<id da fonte>` (nunca reaproveitado nem apagado; um exercício retirado vira lápide, para o histórico não quebrar);
+  - nome em português;
+  - nomes populares no Brasil (supino reto com barra; cadeira extensora; mesa flexora; puxada frontal…), que são nomenclatura definida pelo ASCEND, documentada;
+  - nome original em inglês, também pesquisável.
+- **Glossário fixo** de grupos, músculos e equipamentos:
+  - músculos: chest → Peito; lats e middle back → Costas; shoulders → Ombros…;
+  - equipamentos: barbell → Barra; dumbbell → Halteres; cable → Polia; machine → Máquina; body only → Peso corporal; e-z curl bar → Barra W…
+- **Forma de registro padrão** (ajustável na curadoria): carga + repetições; "peso corporal" vira repetições com carga extra opcional; exercícios estáticos (força "static" na fonte, como a prancha) viram tempo.
+- **Divisão do texto em frases,** cada frase traduzida guardando o índice da frase de origem. As seções seguem só marcadores explícitos:
+
+  | Seção | O que entra |
+  | --- | --- |
+  | Posição inicial | Frases até "This will be your starting position", inclusive |
+  | Execução | Frases seguintes do movimento |
+  | Finalização | Frases que começam com "Repeat…" e a devolução do peso depois das repetições, marcadas pelo curador no arquivo de curadoria (conferível) |
+  | Dicas | Frases "Tip:" e "Note:" |
+  | Cuidados | Frases "Caution:" ou "Warning:" |
+  | Erros comuns | Só quando a fonte listar erros explicitamente. Na prática, não cadastrado em quase todos na v1 |
+
+  Nenhuma frase muda de seção por interpretação. Frases com "avoid" ou "do not" no meio do movimento ficam onde estão.
+- **Variações relacionadas:** exercícios da biblioteca da mesma família de movimento (supino com barra, com halteres, inclinado…). É um agrupamento por nome feito na curadoria, sem afirmação técnica.
+- **Gerador `tools/exercises/build.ts`,** como o do catálogo de alimentos. Falha se uma frase traduzida não tiver origem, se uma frase de origem ficar sem tradução, se um termo não estiver no glossário ou se uma mídia não tiver licença e crédito. As fontes, a curadoria e o método ficam em `docs/fontes-exercicios.md` (Etapa B).
+
+### 3.3 Página de ajuda
+
+Abre por folha, de qualquer lugar: busca, editor da ficha (**antes de adicionar**), tela do treino, histórico. Ordem:
+
+1. **Identificação:** nome, nomes populares, grupo principal, equipamento, botão Favoritar.
+2. **Demonstração:** só aparece se existir mídia licenciada. Sem mídia, a seção não aparece, sem espaço vazio.
+3. **Execução:** posição inicial, movimento (passos numerados) e finalização.
+4. **Orientações:** dicas, cuidados e erros comuns.
+5. **Músculos trabalhados:** principal e secundários.
+6. **Variações relacionadas.**
+7. **Fonte e licença,** com "Ver texto original" (o inglês, frase a frase, ao lado da tradução).
+8. **Aviso de segurança,** fixo e escrito pelo ASCEND: "Conteúdo educativo, não substitui a orientação de um profissional. Se sentir dor ou desconforto, ou tiver dúvida sobre a execução, interrompa e procure um profissional." Sem promessa de resultado e sem recomendação de carga.
+
+**Informação ausente:**
+
+- cada item ausente mostra "Não cadastrado na fonte", em texto discreto mas legível, no próprio lugar;
+- se toda a seção Orientações estiver vazia, aparece uma linha só ("Dicas, cuidados e erros comuns não estão cadastrados na fonte"), para a página não virar uma lista de ausências;
+- exercício personalizado mostra os campos que você preencheu, e o resto como "Não informado".
+
+### 3.4 Preparação para demonstrações visuais (sem retrabalho)
 
 ```ts
-type ExerciseId = string;            // "lib:<slug>" (biblioteca) ou "own:<uuid>" (personalizado)
-type Measure = "carga-reps" | "reps" | "tempo";
-//  carga-reps: carga + repetições | reps: peso corporal (carga extra opcional) | tempo: segundos (prancha)
-type Technique = "normal" | "unilateral" | "drop-set" | "bi-set" | "rest-pause" | "isometria";
-
-interface CustomExercise {            // store customExercises
-  id; name; searchKey; altNames: string[]; group: MuscleGroup; secondary: MuscleGroup[];
-  equipment: Equipment; measure: Measure; notes: string;
-  createdAt; updatedAt; deletedAt: string | null;   // excluído com histórico: some da busca, o registro fica
+interface ExerciseMedia {
+  kind: "imagem" | "sequencia" | "animacao";
+  files: string[];            // arquivos locais em public/exercicios/midia/<id>/ (offline, guardados pelo service worker)
+  alt: string;                // descrição para leitor de tela
+  credit: { author: string; source: string; url: string; license: string };  // obrigatórios
+  reviewed: boolean;
 }
-
-interface TrainingProgram {           // store trainingPrograms (uma ficha = um documento)
-  id; name; description; archived: boolean;
-  days: ProgramDay[];                 // ordem = ordem da ficha; quantidade livre
-  createdAt; updatedAt;
-}
-interface ProgramDay {
-  id; name; weekdays: number[];       // opcional: dias da semana em que é planejado
-  estimatedMinutes: number | null;    // informativo
-  exercises: ProgramExercise[];       // ordem = ordem de execução
-}
-interface ProgramExercise {
-  id; exerciseId; measure: Measure; technique: Technique; restSec: number; notes: string;
-  sets: PlannedSet[];                 // iguais por padrão; editáveis um a um
-}
-interface PlannedSet { warmup: boolean; target: { min: number; max: number } | null; load: number | null }
-//  target: repetições (ou segundos, se tempo); min = max para meta fixa
-
-interface TrainingSession {           // store trainingSessions
-  id; dayKey;                         // dia lógico do início (virada às 04:00)
-  status: "em-andamento" | "pausada" | "concluida";
-  programId: string | null; programName: string; dayId: string | null; dayName: string;   // cópia: a ficha pode mudar
-  startedAt; finishedAt: string | null;
-  pauses: { from: string; to: string | null }[];
-  durationSec: number | null;         // calculada ao finalizar: término − início − pausas
-  current: number;                    // exercício em foco (retomar no mesmo ponto)
-  rest: RestTimer | null;             // descanso em curso, sobrevive a recarregar
-  exercises: SessionExercise[]; exerciseIds: string[];   // exerciseIds alimenta o índice por exercício
-  notes: string; createdAt; updatedAt;
-}
-interface SessionExercise {
-  key; exerciseId; name; group; equipment; measure; technique; restSec; notes;   // cópia da ficha
-  planned: PlannedSet[]; sets: SessionSet[];
-}
-interface SessionSet { warmup: boolean; load: number | null; reps: number | null; seconds: number | null; done: boolean; doneAt: string | null; note: string }
-interface RestTimer { endsAt: string | null; remainingSec: number | null; totalSec: number }   // pausado: endsAt nulo e restante guardado
-
-interface TrainingPrefs { id: "prefs"; activeProgramId: string | null; loadStep: number; restAlert: { vibrate: boolean; sound: boolean }; keepScreenOn: boolean; updatedAt }
 ```
 
-Decisões de modelagem:
+- Toda entrada da biblioteca tem `media: ExerciseMedia[]`, vazio na v1. A página de ajuda já sabe exibir a seção quando houver.
+- O gerador aceita só licenças de uma lista: domínio público com comprovação, CC0, CC BY 4.0, CC BY-SA 4.0 (com a obrigação de compartilhar pela mesma licença registrada) ou obra própria. Mídia sem crédito ou com licença fora da lista faz o build falhar.
+- A política de segurança atual (`img-src 'self'`) já aceita imagens locais; vídeo local também cabe em `default-src 'self'`. Nada externo.
+- **A falta de imagens não bloqueia nada na Fase 2.**
 
-- **Ficha como um documento** (dias e exercícios dentro). Ela é editada inteira, a gravação é atômica e reordenar é só trocar posições na lista.
-- **Sessão como um documento** (exercícios e séries dentro). Cada série concluída grava a sessão inteira, o que torna a recuperação trivial. Um índice com várias entradas (`exerciseIds`) responde "últimas sessões deste exercício" sem varrer o histórico.
-- **A sessão guarda uma cópia da ficha** (nomes, séries planejadas, descanso). Editar ou excluir a ficha depois não muda treinos já feitos.
-- **Carga em kg com casas decimais.** Peso corporal não é pedido nem guardado: o exercício "reps" aceita só carga extra opcional.
+### 3.5 Busca e organização (uma tela só)
 
-## 5. Migração, backup e integridade
+- **Busca:** sem acentos, por palavras em qualquer ordem, nos nomes em português, nos nomes populares e no nome original (leg press, crossover, stiff).
+- **Filtros, combináveis com a busca:**
+  - linha de chips de grupo muscular ("Todos" e os grupos);
+  - botão "Equipamento: Todos", que abre uma folha com as opções.
+- **Sem busca e sem filtro,** a lista começa por **Favoritos** (se houver), depois **Recentes** (até 10, se houver) e depois todos, em ordem alfabética. Com busca, favoritos e recentes sobem na ordem dos resultados.
+- **Favoritar e desfavoritar:** na página de ajuda. A linha mostra uma estrela quando o exercício é favorito.
+- **Recentes:** exercícios usados numa sessão concluída ou adicionados a uma ficha, pela data do último uso.
+- **Seleção ao montar o dia:** a mesma tela em modo de seleção. Toca-se em vários e depois em "Adicionar (n)". Cada um entra com a última configuração usada para ele em qualquer ficha ou, se nunca foi usado, com os padrões das preferências do Treino (iniciais: 3 séries, 10 repetições, 60 s de descanso), editáveis.
 
-**Migração v5** (nova, sem tocar nas 1–4), dentro da transação de upgrade:
+### 3.6 Exercícios personalizados
+
+**Campos:**
+
+- obrigatórios: nome, grupo principal, equipamento e forma de registro;
+- opcionais: nomes alternativos, grupos secundários e observações (que aparecem na ajuda como "Suas observações").
+
+**Editar** muda o nome nas fichas (elas guardam a referência); sessões antigas mantêm o nome copiado. A evolução junta tudo pelo id e mostra o nome atual.
+
+**Excluir** (seção 6.4):
+
+| Situação | O que acontece |
+| --- | --- |
+| Está em alguma ficha | Bloqueado, com a lista de onde está |
+| Não está em ficha e não tem histórico | Excluído de vez |
+| Tem histórico | Marcado como excluído: some da busca e das listas, o histórico continua legível |
+
+## 4. Métodos de execução
+
+O método é definido por exercício na ficha. Cada série também tem um campo de método (vazio = herda do exercício), já presente nos dados para o futuro.
+
+| Método | Na v1 | Como registra | O que fica para o futuro |
+| --- | --- | --- | --- |
+| Normal | **Funcional** | Uma entrada por série: carga e repetições | — |
+| Unilateral | **Funcional** | Cada série com **lado esquerdo e lado direito** (carga e repetições de cada um), atalho "mesmo valor nos dois lados"; a meta vale por lado; o descanso começa ao concluir a série (os dois lados) | Escolher a ordem dos lados |
+| Isometria | **Funcional** | **Segundos** (com carga extra opcional); a meta é em segundos; cronômetro da série opcional (iniciar e parar preenche os segundos, por horário) | — |
+| Drop-set | Informativo | Aparece no exercício durante o treino; registra como série normal (carga principal e repetições), com observação livre na série | Etapas de redução de carga como entradas extras da série |
+| Rest-pause | Informativo | Igual ao drop-set | Mini-séries com a pausa em segundos como entradas extras |
+| Bi-set | Informativo | O exercício fica marcado como bi-set com o seguinte; a tela do treino mostra "Bi-set com …" e permite ir ao par com um toque. O descanso segue o configurado | Alternância automática e descanso só depois do par |
+
+**Estrutura das séries** (não precisa ser refeita para os métodos futuros):
+
+```ts
+interface SessionSet {
+  id; warmup: boolean; technique: Technique | null;   // null = método do exercício
+  done: boolean; doneAt: string | null; note: string;
+  entries: SetEntry[];
+}
+interface SetEntry {
+  part: "principal" | "esquerdo" | "direito" | "reducao" | "mini-serie";
+  load: number | null; reps: number | null; seconds: number | null;
+  restBeforeSec: number | null;                         // pausa antes desta entrada (rest-pause futuro)
+}
+```
+
+Combinações aceitas na v1, conferidas pelo validador:
+
+| Método | Entradas da série |
+| --- | --- |
+| Normal, drop-set, rest-pause, bi-set | Uma entrada "principal" |
+| Unilateral | "esquerdo" e "direito" |
+| Isometria | Uma "principal" com segundos |
+
+Uma versão futura só amplia a lista de combinações aceitas; o formato do registro continua o mesmo.
+
+## 5. Cargas, repetições e incrementos
+
+- **Unidade:** kg. Valores decimais aceitos com vírgula ou ponto, pelo mesmo leitor da Alimentação (`parseDecimal`).
+- **Armazenamento:** número em kg, normalizado em gramas inteiras na gravação (`Math.round(kg × 1000) / 1000`). Os botões − e + somam e subtraem em gramas inteiras, para não acumular erro (0,1 + 0,2 continua 0,3).
+- **Exibição:** formatador próprio de carga, com até 3 casas e sem zeros à direita (42,5; 1,25; 0,125). Nunca usa o `formatNumber` de 1 casa. Vale para a tela do treino, o histórico, a evolução, os gráficos e o backup (o backup guarda o número, não o texto).
+- **Passo dos botões:**
+  - nas preferências do Treino: 0,5 kg, 1 kg (padrão), 2,5 kg ou personalizado (0,1 a 50 kg, até 2 casas);
+  - cada exercício da ficha pode ter passo próprio (vazio = o das preferências);
+  - o texto da opção é "Passo dos botões − e +", com a explicação "Só muda quanto cada toque soma ou subtrai. O ASCEND não sugere aumento de carga."
+- **Limites:**
+
+  | Valor | Faixa |
+  | --- | --- |
+  | Carga | 0 a 1.000 kg (vazia é permitida: "—") |
+  | Repetições | inteiro de 0 a 999 |
+  | Segundos | inteiro de 1 a 3.600 |
+  | Meta | faixa com mínimo ≤ máximo: de 1 a 100 repetições, ou de 1 a 3.600 segundos nos exercícios por tempo (ajuste da Etapa A) |
+  | Descanso | 0 a 1.800 s |
+  | Séries por exercício | 1 a 20 |
+
+  Erros são explicados no campo e não são gravados.
+- **Preenchimento ao abrir uma série:**
+  - carga = a da mesma série (pelo número) na última sessão concluída com o exercício; senão, a da última série dessa sessão; senão, a carga planejada; senão, vazio;
+  - repetições = as da sessão anterior na mesma série; senão, o alvo (o máximo da faixa ou a meta fixa);
+  - tudo editável, com − e + de 1 repetição;
+  - **nada aumenta sozinho.**
+
+## 6. Execução, persistência e segurança dos dados
+
+### 6.1 Tela do treino
+
+- **Topo:** nome do treino, tempo decorrido (sem as pausas), progresso geral (séries concluídas de planejadas, em barra) e um indicador de tela acesa.
+- **Exercício atual:** nome, método, meta, observações da ficha, ajuda e, se houver par, "Bi-set com …".
+- **Séries:** cada linha tem número, "Anterior: 40 kg × 10", carga (− +), repetições (− +) ou segundos, e **Concluir**.
+  - Concluir mostra um retorno visual curto (marca e leve destaque, desligado com "reduzir movimento") e inicia o descanso, se houver.
+  - Séries concluídas continuam editáveis.
+  - "Adicionar série" e "Remover série": remover uma série concluída pede confirmação.
+  - Observação por série.
+- **Base, ao alcance do polegar:** Anterior, Visão geral (folha com todos os exercícios e o progresso; toca para pular) e Próximo, todos com 48 px. Pular um exercício é só avançar: as séries ficam não feitas.
+
+### 6.2 Descanso por horário de término
+
+- **Estado guardado na sessão:**
+  - correndo: `{ endsAt, totalSec }`;
+  - pausado: `{ remainingSec, totalSec }`.
+- O restante é sempre `endsAt − agora`, nunca um contador. A tela redesenha a cada 250 ms só enquanto visível.
+- **Ações:** pausar e continuar, −15 s, +15 s e pular. Registrar a próxima série com o descanso correndo é permitido. Pausar a sessão pausa o descanso.
+- **Ao terminar:**
+  - aviso visual e anúncio para leitor de tela;
+  - vibração e som curto (gerado no aparelho, sem arquivo), opcionais e ligados por padrão;
+  - só funcionam com o app aberto e visível, e podem exigir que a página já tenha sido tocada (o que ocorre ao concluir a série).
+  - Com a tela bloqueada ou o app em segundo plano não há aviso (PWA sem servidor). Ao voltar, aparece "O descanso terminou há 1 min 20 s".
+
+### 6.3 Gravação, recuperação e sessões simultâneas
+
+- **A sessão é gravada no IndexedDB:**
+  - ao iniciar;
+  - ao concluir, editar, adicionar ou remover série;
+  - ao sair de um campo editado;
+  - ao trocar de exercício;
+  - ao iniciar, pausar ou ajustar o descanso;
+  - ao pausar, retomar e finalizar.
+
+  O que estava digitado e não saiu do campo pode se perder num fechamento abrupto. Por isso a carga e as repetições são gravadas ao sair do campo e ao concluir.
+- **Ao abrir o app,** o carregamento procura sessões em andamento ou pausadas pelo índice de status. Se houver, Treino e Início mostram o cartão "Treino em andamento", com Retomar, e a sessão volta no mesmo exercício e com o descanso certo.
+- **Uma sessão ativa por vez,** garantida no banco: iniciar faz, numa transação, a verificação "não existe sessão ativa" e a criação. Se existir, a tela oferece Retomar, Finalizar ou Descartar.
+- **Duas abas:** cada gravação confere um contador de revisão da sessão dentro da transação. Se outra aba gravou antes, nada é sobrescrito: a tela recarrega a sessão e avisa "O treino foi atualizado em outra aba".
+- **Sessão esquecida aberta:** se a última série tem mais de 30 min, a finalização sugere como término o horário da última série mais o descanso dela. A sugestão fica visível e é editável. Treino e Início mostram há quanto tempo a sessão está aberta.
+- **Descartar** pede confirmação e apaga só aquela sessão.
+- **Offline:** tudo é local. A biblioteca está no pacote, guardado pelo service worker. Nenhuma chamada externa.
+
+### 6.4 Exclusões e alterações sem efeito retroativo
+
+| Ação | Efeito |
+| --- | --- |
+| Editar a ficha | Não muda sessões concluídas nem a sessão em andamento (cópia feita ao iniciar) |
+| Arquivar ficha | Some da lista principal, histórico intacto, pode voltar |
+| Excluir ficha | Confirmação ("As sessões feitas com esta ficha continuam no histórico"); nas sessões o vínculo vira vazio e o nome copiado fica |
+| Excluir exercício personalizado | Ver 3.6; nunca quebra referência |
+| Exercício da biblioteca retirado numa versão futura | Lápide com o nome; histórico intacto |
+| Editar sessão concluída | Séries, entradas, conclusão, observações, horário de início e duração; o dia lógico é recalculado pelo novo início |
+| Excluir sessão | Confirmação; semana, histórico, evolução e Início se recalculam na leitura |
+
+**Por que não fica inconsistente:** semana, histórico, evolução, Início e o futuro XP são **calculados na leitura** a partir das sessões. Nada derivado é guardado à parte.
+
+### 6.5 Tela acesa durante o treino
+
+- **Opção nas preferências do Treino:** "Manter a tela acesa durante o treino", ligada por padrão.
+- **Vale** enquanto houver sessão em andamento (não pausada) e o app estiver visível, em qualquer tela do app.
+- **Usa a Screen Wake Lock API.** Comportamento documentado pelos navegadores:
+  - o bloqueio é **liberado automaticamente** quando o app sai de vista (trocar de app, minimizar, botão de energia);
+  - o ASCEND pede de novo ao voltar a ficar visível, se a sessão continua em andamento;
+  - o navegador pode **recusar** (bateria baixa, economia de energia, moldura sem permissão, navegador sem suporte);
+  - só funciona em HTTPS (o site publicado).
+- **Quando não funciona:**
+  - o indicador no topo mostra "Tela acesa indisponível";
+  - uma vez por sessão aparece a nota: "Este navegador não permitiu manter a tela acesa. O descanso continua contando pelo horário. Se quiser, aumente o tempo de bloqueio da tela nas configurações do aparelho.";
+  - nada mais muda.
+- **Na prévia do Claude** (moldura), provavelmente indisponível.
+- **Não há garantia** de funcionamento em todos os aparelhos. A confirmação real é no Android (seção 11.4).
+
+## 7. Arquitetura e arquivos
+
+```
+tools/exercises/            fonte (subconjunto copiado do Free Exercise DB), curadoria, glossário, gerador e conferência
+src/data/exercises/         biblioteca gerada (pacote principal; ver divergência 4)
+src/domain/training/
+  types.ts                  tipos, validadores e limites
+  library.ts                biblioteca + personalizados, busca, filtros, favoritos e recentes
+  exercises.ts              exercício personalizado: formulário, validação, exclusão segura
+  program.ts                fichas, dias, exercícios, séries planejadas, reordenação, padrões
+  session.ts                iniciar (cópia), séries e entradas, pausa, retomada, duração, finalização, edição, término sugerido
+  timer.ts                  descanso por horário de término
+  loads.ts                  leitura, normalização, passo em gramas e formatação de carga
+  schedule.ts               planejado × realizado, treino de hoje, próximo treino
+  history.ts                histórico, evolução por exercício, comparação, séries dos gráficos, Epley opcional
+  facts.ts                  ponto de conexão com o motor de XP
+src/data/repositories/trainingRepository.ts
+src/features/training/
+  state.ts, TrainingScreen.tsx, Training.css
+  week/                     WeekStrip (evoluído), folha do dia, cartão de hoje
+  programs/                 lista, editor da ficha, editor do dia, configuração do exercício
+  library/                  biblioteca (busca, filtros, seleção), ajuda, exercício personalizado, folha de equipamento
+  session/                  tela do treino, linha de série, descanso, visão geral, finalização, cartão de retomada, tela acesa
+  history/                  histórico, detalhe e edição da sessão, evolução do exercício
+src/ui/components/          Stepper, LineChart (SVG + tabela), ReorderButtons
+```
+
+**Arquivos compartilhados alterados** (mudança mínima, com teste de regressão):
+
+| Arquivo | Mudança | Regressão coberta por |
+| --- | --- | --- |
+| `src/data/db/schema.ts`, `migrations.ts` | Stores e migração v5 (as 1–4 ficam intactas) | Integração v4 → v5 com dados da Alimentação |
+| `src/data/backup/validators.ts` | Validadores e referências do Treino | Unitários de backup, round-trip completo |
+| `src/features/backup/backupActions.ts` | Nomes das stores na prévia de importação | E2E de backup |
+| `src/app/router.ts` | Seções `#/treino/...` e rota da sessão | Unitários de rotas (Alimentação inclusive) |
+| `src/app/services.ts`, `boot.ts` | Repositório do Treino e sessão ativa no carregamento | E2E do app e recuperação |
+| `src/features/home/HomeScreen.tsx`, `nextStep.ts` | Linha do Treino real; próximo passo "Monte sua ficha" depois de "Monte sua dieta" | Unitários de `nextStep`, E2E do Início |
+| `src/ui/icons.ts`, `src/ui/index.ts` | Ícones e componentes novos | Typecheck e suítes |
+| `tests/e2e/responsive.test.ts` | Treino em 430 px | — |
+| `PROGRESS.md`, `README.md` | Documentação | — |
+
+A Alimentação v2 não muda.
+
+## 8. Modelo de dados (v5)
+
+```ts
+type ExerciseId = string;     // "lib:<id da fonte>" ou "own:<uuid>"
+type Measure = "carga-reps" | "reps" | "tempo";
+type Technique = "normal" | "unilateral" | "drop-set" | "bi-set" | "rest-pause" | "isometria";
+
+interface CustomExercise {    // customExercises
+  id; name; searchKey; altNames: string[]; group: MuscleGroup; secondary: MuscleGroup[];
+  equipment: Equipment; measure: Measure; notes: string;
+  createdAt; updatedAt; deletedAt: string | null;
+}
+
+interface ExercisePrefs {     // exercisePrefs (como foodPrefs na Alimentação)
+  exerciseId; favorite: boolean; lastUsedAt: string | null; useCount: number;
+  lastConfig: ExerciseConfig | null;   // última configuração usada numa ficha (padrão ao adicionar de novo)
+}
+
+interface TrainingProgram {   // trainingPrograms: uma ficha = um documento
+  id; name; description; archived: boolean; days: ProgramDay[]; createdAt; updatedAt;
+}
+interface ProgramDay { id; name; weekdays: number[]; estimatedMinutes: number | null; exercises: ProgramExercise[] }
+interface ProgramExercise extends ExerciseConfig { id; exerciseId }
+interface ExerciseConfig {
+  measure: Measure; technique: Technique; restSec: number; notes: string;
+  loadStep: number | null;    // null = passo das preferências
+  sets: PlannedSet[];         // iguais por padrão; ajustáveis um a um
+}
+interface PlannedSet { warmup: boolean; technique: Technique | null; target: { min: number; max: number } | null; load: number | null }
+
+interface TrainingSession {   // trainingSessions
+  id; dayKey; status: "em-andamento" | "pausada" | "concluida"; revision: number;
+  programId: string | null; programName: string; dayId: string | null; dayName: string;
+  startedAt; finishedAt: string | null; pauses: { from: string; to: string | null }[];
+  durationSec: number | null; durationEdited: boolean;
+  current: number; rest: { endsAt: string | null; remainingSec: number | null; totalSec: number } | null;
+  exercises: SessionExercise[]; exerciseIds: string[]; notes: string; createdAt; updatedAt;
+}
+interface SessionExercise {
+  key; exerciseId; name; group; equipment; measure; technique; restSec; notes; pairedWithNext: boolean;  // cópia da ficha
+  planned: PlannedSet[]; sets: SessionSet[];   // SessionSet e SetEntry: seção 4
+}
+
+interface TrainingPrefs {     // trainingPrefs (registro único)
+  id: "prefs"; activeProgramId: string | null; loadStep: number;
+  defaults: { sets: number; reps: number; restSec: number };
+  restAlert: { vibrate: boolean; sound: boolean }; keepScreenOn: boolean; showEstimate: boolean; updatedAt;
+}
+```
+
+- Ficha e sessão são documentos inteiros: gravação atômica, reordenação simples, recuperação trivial.
+- A sessão guarda cópia de nome, grupo, equipamento, forma de registro, método, descanso e séries planejadas: o histórico não depende da ficha nem do exercício atuais.
+- A duração é `término − início − soma das pausas`, a menos que tenha sido editada (`durationEdited`).
+- Peso corporal não é pedido nem guardado.
+
+## 9. Migração v5, backup e integridade
+
+**Migração v5** (nova; as migrações 1–4 não mudam), dentro da transação de upgrade:
 
 | Store | Chave | Índices |
 | --- | --- | --- |
 | `customExercises` | `id` | `by_searchKey` |
+| `exercisePrefs` | `exerciseId` | — |
 | `trainingPrograms` | `id` | — |
-| `trainingSessions` | `id` | `by_day` (dayKey), `by_status` (status), `by_exercise` (exerciseIds, multiEntry) |
+| `trainingSessions` | `id` | `by_day`, `by_status`, `by_exercise` (`exerciseIds`, multiEntry) |
 | `trainingPrefs` | `id` | — |
 
-Nenhum registro existente muda. Backups das versões 1–4 recebem as stores novas vazias ao ser importados.
+- Só cria stores; **nenhum registro existente é lido ou alterado.** Qualquer erro desfaz o upgrade inteiro.
+- O `upgradeBackupData` da v5 acrescenta as stores vazias a backups das versões 1–4.
 
-**Backup:** as quatro stores entram no backup, com validador estrito por registro (chaves conhecidas, tipos, datas, números ≥ 0, limites). A verificação cruzada recusa:
+**Backup:**
 
-- exercício de ficha ou de sessão que não esteja na biblioteca nem nos personalizados do backup;
-- sessão apontando para ficha que não existe (o vínculo vira nulo quando a ficha é excluída, e a cópia do nome fica);
-- mais de uma sessão em andamento ou pausada;
-- ficha ativa inexistente.
+- as cinco stores entram em `BACKUP_STORES`, com validadores estritos (chaves conhecidas, tipos, datas ISO, `dayKey` válido, números nos limites da seção 5, combinações de entradas da seção 4);
+- a importação continua verificando tudo antes de gravar e restaurando numa transação só.
 
-**Exclusões sem perder histórico:**
+**Verificação cruzada (recusa o backup sem alterar nada):**
 
-| O que é excluído | O que acontece |
+1. exercício de ficha ou de sessão que não está na biblioteca (nem como lápide) nem nos personalizados do backup;
+2. `exercisePrefs` de exercício inexistente;
+3. sessão com `programId` de ficha ausente (deve ser vazio quando a ficha foi excluída);
+4. mais de uma sessão em andamento ou pausada;
+5. ficha ativa inexistente ou arquivada;
+6. exercício personalizado excluído que ainda está em alguma ficha.
+
+## 10. Experiência completa (conferência do fluxo pedido)
+
+| Fluxo | Coberto por |
 | --- | --- |
-| Ficha | Some da lista, e as sessões ficam com o nome copiado. A confirmação diz isso. **Arquivar** guarda a ficha sem mostrá-la |
-| Exercício personalizado sem uso | Excluído de vez |
-| Exercício personalizado usado em sessões | Marcado como excluído: sai da busca e das listas, o histórico continua legível |
-| Exercício em uso numa ficha | Primeiro é preciso tirá-lo da ficha (o app mostra onde está) |
-| Sessão | Confirmação; semana, histórico e evolução se recalculam na leitura |
+| **A. Montagem:** criar, nomear, dias livres, nomear e ordenar dias, adicionar e reordenar exercícios, séries, repetições, descanso, métodos, salvar e editar | Fichas (abaixo), 3.5, 4, 5 |
+| **B. Biblioteca:** pesquisar, filtrar por grupo e equipamento, consultar, instruções, fonte, personalizados, favoritos | 3.3, 3.5, 3.6 |
+| **C. Execução:** iniciar pela ficha, ver exercícios, ajuda, carga e repetições, concluir, adicionar e remover série, descanso, pausar e retomar, recuperar, finalizar | 6.1–6.3, Finalizar (abaixo) |
+| **D. Histórico e evolução:** sessões, detalhe, editar, excluir com segurança, evolução por exercício, gráficos reais | 6.4, Evolução (abaixo) |
+| **E. Integração:** Início real, próximo treino, semana, planejado × realizado, dados para o XP | Semana e Início (abaixo), `facts.ts` |
 
-## 6. Telas e fluxos
+### Fichas
 
-**Treino (aba)** tem quatro seções, como na Alimentação: **Semana**, **Fichas**, **Histórico** e **Exercícios**.
-
-### 6.1 Semana (entrada da aba)
-
-- Faixa da semana evoluída:
-  - **realizado:** marca preenchida e número de sessões;
-  - **planejado:** contorno com a letra ou o nome curto do dia da ficha;
-  - **sem treino:** vazio;
-  - **hoje:** destacado.
-- Realizado e planejado têm formas e textos diferentes, e não só cores. Planejado nunca vira realizado sozinho.
-- Tocar num dia abre a folha do dia: sessões feitas (com acesso ao registro) e o que estava planejado.
-- Cartão principal, conforme o caso:
-  - treino em andamento (Retomar);
-  - concluído hoje;
-  - planejado para hoje (Iniciar);
-  - próximo treino da ficha ativa: o dia seguinte da sequência, depois do último realizado;
-  - estado vazio "Monte sua ficha".
-- Escolher outro dia da ficha ativa para treinar agora.
-
-### 6.2 Fichas
-
-- Lista de fichas (ativa no topo) e arquivadas recolhidas.
-- Criar, renomear, descrever, duplicar, arquivar, excluir e definir como ativa.
-- **Editor da ficha:**
-  - dias em ordem livre, com quantidade livre e reordenação;
-  - cada dia com nome, dias da semana opcionais e duração estimada opcional (informativa);
-  - contagem de exercícios por dia.
-- **Editor do dia:**
-  - exercícios em ordem, com reordenar, remover e adicionar;
-  - cada linha mostra séries × repetições e o descanso.
-- **Configuração do exercício na ficha:**
+- Lista com a ativa no topo; arquivadas recolhidas.
+- **Na ficha:** criar (nome obrigatório, descrição opcional), renomear, duplicar ("(cópia)"), arquivar, excluir, definir como ativa.
+- **No editor da ficha:** dias em quantidade livre, com nome, dias da semana opcionais, duração estimada opcional (informativa) e número de exercícios; adicionar, duplicar, remover (com confirmação se tiver exercícios) e reordenar com botões ↑ ↓ de 48 px. Arrastar fica para depois.
+- **No editor do dia:** exercícios em ordem, mostrando "4 × 8–12, 90 s" e o método; adicionar (seleção múltipla), remover e reordenar.
+- **Configuração do exercício:**
   - séries;
-  - meta de repetições fixa ou em faixa (8–12), ou de segundos;
-  - descanso, tipo de execução e observações;
-  - forma de registro;
-  - "ajustar séries uma a uma" para pirâmide e aquecimento.
-- Uma divisão (ABC, Push/Pull/Legs…) é só o nome que você dá. Não há modelos impostos.
+  - meta fixa ou em faixa (ou segundos);
+  - descanso, método, passo de carga e observações;
+  - "Ajustar séries uma a uma" (aquecimento, meta e carga planejada por série).
+- **Gravação:** o editor trabalha num rascunho, e "Salvar ficha" grava tudo de uma vez. Sair com alterações pede confirmação.
+- Uma divisão (ABC, Push/Pull/Legs…) é só o nome que você dá; não há modelos impostos.
 
-### 6.3 Exercícios (biblioteca)
+### Iniciar e finalizar
 
-- Busca sem acentos e por nomes alternativos.
-- Filtro por grupo muscular em chips, com uma linha de chips rolável.
-- Cada linha mostra nome, grupo e equipamento.
-- **Página de ajuda**, nas seções pedidas:
-  - Identificação;
-  - Execução (posição inicial, movimento, pontos importantes, finalização);
-  - Orientações (dicas, erros comuns, cuidados);
-  - Músculos trabalhados;
-  - variações relacionadas, fonte e licença, "Ver texto original" e o aviso de segurança.
-- Seções sem dado na fonte mostram "Ainda não cadastrado".
-- Da ajuda dá para **adicionar à ficha** (quando aberta a partir do editor) e ver a **evolução** do exercício.
-- **Exercício personalizado:** nome, nomes alternativos, grupo, secundários, equipamento, forma de registro e observações; editar e excluir conforme a seção 5.
+- **Início do treino:**
+  - pelo cartão de hoje ou pelo dia na ficha: "Começar" mostra o plano (exercícios, séries, metas, descansos) e o botão **Iniciar treino**;
+  - também é possível iniciar qualquer dia da ficha ativa ou de outra ficha.
+- **Finalizar:**
+  - o resumo mostra séries concluídas de planejadas, a duração calculada (editável), o horário e as observações;
+  - séries não concluídas ficam como não feitas;
+  - sessão sem nenhuma série concluída pede confirmação para finalizar.
 
-### 6.4 Execução do treino
+### Evolução e gráficos (dados reais primeiro)
 
-**Antes de começar:** nome do treino, exercícios em ordem, séries, repetições, descanso e o botão **Iniciar treino**. Iniciar cria a sessão com a cópia do dia da ficha.
+- **Base dos cálculos:** séries concluídas que não são de aquecimento.
+- **Por sessão, para cada exercício:**
 
-**Tela do treino** (rota própria, pensada para uma mão e para ser usada entre séries):
+  | Medida | Como é calculada |
+  | --- | --- |
+  | Maior carga | Maior carga entre as entradas |
+  | Repetições na maior carga | Maior número de repetições entre as entradas com essa carga |
+  | Séries concluídas | Contagem |
+  | Repetições totais | Soma |
 
-1. **Topo:** nome do treino, tempo decorrido e progresso geral (séries concluídas de planejadas, em barra).
-2. **Exercício atual** em destaque: nome, meta, tipo de execução, observações da ficha e botão de ajuda.
-3. **Lista de séries do exercício.** Cada linha tem:
-   - número;
-   - "Anterior: 40 kg × 10", da última sessão com o exercício;
-   - campo de carga (com − e +, passo configurável, padrão 1 kg; a carga anterior vem preenchida, sem aumento automático);
-   - campo de repetições (ou segundos);
-   - botão **Concluir**.
-   Concluir dá um retorno visual curto e, se houver descanso, abre o temporizador. Séries concluídas continuam editáveis até finalizar. Também dá para adicionar ou remover uma série e anotar uma observação na série.
-4. **Navegação:** anterior e próximo exercício (botões grandes na base), além da visão geral (folha com todos os exercícios e seu progresso, que permite pular para qualquer um).
+  Unilateral: os lados aparecem separados nas tabelas (E 20 kg × 10, D 20 kg × 9); os gráficos usam a maior carga entre os lados e as repetições correspondentes. Repetições sem carga: repetições máximas por série. Tempo: segundos máximos.
+- **Evolução do exercício** (pela ajuda, pelo histórico, pela ficha e pela tela do treino):
+  - últimas sessões com todas as séries;
+  - comparação, em texto neutro, de cada sessão com a anterior: "Maior carga: 42,5 kg (anterior: 40 kg). Séries concluídas: 3 (anterior: 3)";
+  - gráficos de maior carga e de repetições, só com 2 ou mais sessões com o dado, até as últimas 20, cada um com tabela acessível;
+  - sem "recorde", cores de julgamento, setas de desempenho ou sugestão de carga.
+- **Estimativa de Epley:**
+  - desligada por padrão (`showEstimate`);
+  - ao ligar, aparece como linha secundária, com o rótulo "Estimativa calculada pela fórmula de Epley. Não é uma carga testada e não precisa ser testada.";
+  - usa só séries de carga e repetições com até 10 repetições;
+  - nunca aparece no Início, nos resumos ou no XP.
 
-O temporizador, a pausa e a finalização ficam nos sub-tópicos abaixo.
+### Semana e Início
 
-**Descanso:**
+- **Semana:**
 
-- Barra fixa acima da navegação com o tempo restante.
-- Ações: pausar, −15 s, +15 s e **pular**.
-- Nunca bloqueia: dá para registrar a próxima série com ele correndo.
-- É calculado pelo **horário de término** guardado na sessão. Recarregar, trocar de aba ou bloquear a tela não o desregula.
-- Ao terminar: vibração e som curto opcionais, só com o app aberto (limitação do PWA sem servidor, risco R3 da Etapa 1) e aviso visual.
-- Tela acesa durante o treino (Wake Lock) como opção, onde o navegador permite.
+  | Situação | Como aparece |
+  | --- | --- |
+  | Realizado | Marca preenchida e número de sessões |
+  | Planejado | Contorno com o nome curto do dia da ficha ativa |
+  | Planejado em dia passado sem sessão | Só o contorno, sem cor de falta nem "perdido" |
+  | Sem treino | Vazio |
+  | Hoje | Destacado |
 
-**Pausar, retomar e recuperar:**
+  A diferença não depende só de cor (forma e texto). Tocar num dia abre a folha com as sessões e o que estava planejado. Respeita o início da semana dos Ajustes e o dia lógico. **Nada vira realizado sozinho.**
+- **Próximo treino:** o dia da ficha ativa depois do dia da sessão concluída mais recente dessa ficha; sem sessões, o primeiro dia. Se hoje tem dia planejado, o cartão mostra "Hoje: …".
+- **Cartão de hoje e Início,** em ordem de prioridade:
+  1. em andamento ou pausado (Retomar, há quanto tempo);
+  2. concluído hoje (nome e duração, ou "2 treinos concluídos hoje");
+  3. planejado hoje;
+  4. próximo treino;
+  5. "Monte sua ficha".
 
-- Pausar congela o tempo do treino e o descanso. A sessão pausada aparece em Treino e no Início com "Retomar".
-- Se o app fechar, a sessão continua salva: ao abrir, aparece o cartão "Treino em andamento".
-- Se o treino ficou aberto por muito tempo sem atividade, a finalização sugere usar como término o horário da última série, para a duração não ficar absurda. Você decide.
-- **Descartar** pede confirmação.
+  Nada inventado.
 
-**Finalizar:**
+### Ponto de conexão com o XP
 
-- Resumo com séries concluídas, duração calculada (editável), horário e observações da sessão.
-- Séries não concluídas ficam marcadas como não feitas, sem contar como feitas.
-- Grava tudo e atualiza histórico, semana e Início.
-- A duração é só informativa.
+`trainingFacts(sessões)` devolve, para cada sessão **concluída**: id, dia lógico, término, tipo "musculação" (intensa), séries concluídas, exercícios com carga registrada e se há observação.
 
-### 6.5 Histórico e evolução
+**Regras da Etapa 1 preservadas para a Fase 4:**
 
-- **Histórico:**
-  - lista por semana (data, ficha e dia, exercícios, séries concluídas, duração, observações);
-  - detalhe completo de cada sessão;
-  - **editar** séries, cargas, repetições, observações, horário e duração;
-  - **excluir** com confirmação.
-- **Evolução do exercício** (pela ajuda, pelo histórico ou pela ficha):
-  - últimas sessões com séries, cargas e repetições;
-  - gráficos de **maior carga por sessão** e de **repetições**;
-  - **carga máxima estimada** (fórmula de Epley), sempre com o rótulo "estimativa, não é medida real";
-  - os gráficos só aparecem com ao menos 2 sessões, e cada um tem tabela acessível;
-  - apresentação neutra: sem "recorde", cores de julgamento ou sugestão de aumentar carga.
+- sem XP por duração, volume, séries, carga ou peso;
+- sessões intensas no mesmo dia: 1ª 100%, 2ª 50%, 3ª em diante 0;
+- até 6 sessões intensas por semana; o 7º dia seguido sem descanso não rende;
+- descanso valorizado.
 
-### 6.6 Início
+Recomendação registrada para a Fase 4: sessão sem nenhuma série concluída não conta. Nenhuma tela desta fase mostra XP.
 
-O resumo do Treino substitui o texto fixo e mostra, conforme o caso:
+## 11. Etapas, critérios e validação
 
-- treino em andamento (Retomar);
-- concluído hoje (nome e duração);
-- planejado para hoje;
-- próximo treino;
-- "Monte sua ficha".
+### 11.1 Processo de cada etapa
 
-O próximo passo sugerido passa a incluir montar a primeira ficha. Nenhum dado é inventado.
+1. Objetivo.
+2. Arquivos envolvidos.
+3. Decisões técnicas.
+4. Critérios de aceitação.
+5. Riscos e dependências.
+6. **Sua aprovação.**
+7. Implementação.
+8. Testes.
+9. Relatório objetivo.
+10. PROGRESS.md atualizado.
 
-## 7. Etapas de implementação
+A etapa seguinte só começa depois da sua aprovação.
 
-Cada etapa termina com relatório (resultado, testes, pendências e riscos) e espera a sua aprovação.
+### 11.2 Etapas
 
-| Etapa | Objetivo | Arquivos principais | Critério de pronto |
-| --- | --- | --- | --- |
-| **A. Fundação** | Tipos, validação, regras de ficha, sessão, descanso, semana e histórico; migração v5; repositório; backup e restauração; esqueleto das rotas | `src/domain/training/*`, `trainingRepository.ts`, `schema.ts`, `migrations.ts`, `validators.ts`, `router.ts` | Testes unitários das regras e de integração (migração v4 → v5 com dados da Alimentação intactos, persistência, backup, referências) passando; suíte antiga sem regressão |
-| **B. Fichas e biblioteca** | Biblioteca curada gerada e conferida; busca e ajuda; exercícios personalizados; fichas, dias e configuração de cada exercício | `tools/exercises/*`, `src/data/exercises/*`, `features/training/programs/*`, `library/*`, `docs/fontes-exercicios.md` | Montar uma ficha completa no Chrome, do zero; cada frase da ajuda ligada ao original; layout auditado |
-| **C. Execução** | Iniciar, tela do treino, séries, descanso, pausa, retomada, recuperação, finalização | `features/training/session/*`, `Stepper`, `boot.ts` | Treino inteiro no Chrome com relógio simulado, incluindo recarregar no meio e o descanso por horário |
-| **D. Histórico e evolução** | Histórico, detalhe, edição e exclusão, evolução por exercício, gráficos | `features/training/history/*`, `LineChart` | Editar e excluir refletem em semana, evolução e Início; gráficos só com dados |
-| **E. Integração e acabamento** | Semana com planejado × realizado, Início, `trainingFacts`, responsividade (360, 390, 430, 768, 1280), acessibilidade, regressão completa, documentação e capturas | `week/*`, `home/*`, `facts.ts`, testes | Suíte completa verde; E2E dos 17 passos; relatório |
+**A — Fundação**
 
-## 8. Critérios de aceitação
+- **Objetivo:** tipos, validação e regras puras; migração v5; repositório; backup e restauração; esqueleto das rotas.
+- **Arquivos:** `src/domain/training/*`, `trainingRepository.ts`, `schema.ts`, `migrations.ts`, `validators.ts`, `router.ts`, `services.ts`, `boot.ts`.
+- **Critérios:** 8, 15, 16, 21, 22, 25, 35 e 38, nas partes de domínio e dados.
+- **Testes:** unitários (ficha, sessão, entradas, cargas, descanso, datas, semana, histórico, validadores, conversão de backups); integração (v4 → v5 com Alimentação intacta, índices, sessão única, revisão, exclusões, backup completo); suíte antiga sem regressão.
+- **Riscos e dependências:** T6, T7, T11.
+
+**B — Fichas e biblioteca**
+
+- **Objetivo:** curadoria e gerador; biblioteca com busca, filtros, favoritos e recentes; ajuda; personalizados; fichas, dias e configuração.
+- **Arquivos:** `tools/exercises/*`, `src/data/exercises/*`, `features/training/programs/*`, `library/*`, `docs/fontes-exercicios.md`.
+- **Critérios:** 1–7, 26–28, 32 e 36.
+- **Testes:** correspondência frase a frase, glossário, mídia recusada sem licença, busca e filtros, E2E de montagem, layout.
+- **Riscos e dependências:** T1, T2, T5, T10.
+
+**C — Execução**
+
+- **Objetivo:** iniciar, tela do treino, séries e entradas (normal, unilateral, isometria), métodos informativos, descanso, pausa, retomada, recuperação, sessões simultâneas, finalização, tela acesa.
+- **Arquivos:** `features/training/session/*`, `Stepper`, `timer.ts`, `loads.ts`, `boot.ts`.
+- **Critérios:** 9–16, 29–31, 34 e 35.
+- **Testes:** E2E com relógio simulado (descanso, recarregar no meio), wake lock simulado (com e sem suporte), duas abas.
+- **Riscos e dependências:** T3, T4, T8, T9, T12.
+
+**D — Histórico e evolução**
+
+- **Objetivo:** histórico, detalhe, edição e exclusão; evolução, comparação e gráficos; Epley opcional.
+- **Arquivos:** `features/training/history/*`, `LineChart`, `history.ts`.
+- **Critérios:** 17, 18 e 33.
+- **Testes:** cálculos da evolução (unilateral, tempo, aquecimento fora), mínimo de dados, edição refletida, exclusão segura, Epley desligado.
+- **Riscos e dependências:** T6.
+
+**E — Integração e acabamento**
+
+- **Objetivo:** semana planejado × realizado; Início e próximo passo; `trainingFacts`; responsividade; acessibilidade; regressão completa; capturas; documentação.
+- **Arquivos:** `week/*`, `home/*`, `facts.ts`, `responsive.test.ts`.
+- **Critérios:** 19, 20, 23–25 e 37.
+- **Testes:** os 17 passos E2E, auditoria em 5 larguras, suíte completa.
+- **Riscos e dependências:** T6, T8.
+
+### 11.3 Critérios de aceitação
+
+Mantidos da versão 1 (com ajustes marcados como *ampliado*):
 
 1. O app abre sem nenhum dado de treino e sem nada inventado: estados vazios e o próximo passo "Monte sua ficha".
 2. Ficha: criar, renomear, descrever, duplicar, arquivar, excluir, definir como ativa; dias em quantidade livre e reordenáveis.
 3. Dia: nome, dias da semana opcionais, duração estimada opcional (informativa), contagem de exercícios, adicionar, remover e reordenar exercícios.
-4. Busca de exercícios por nome e nome alternativo, sem acentos, com filtro por grupo; cada linha mostra grupo e equipamento; dá para abrir a ajuda antes de adicionar.
-5. Ajuda: seções pedidas, fonte e licença, original em inglês, "Ainda não cadastrado" onde a fonte não diz, aviso de segurança.
-6. Exercício personalizado: criar, editar, excluir; excluir não apaga histórico e não deixa ficha com referência quebrada.
-7. Configuração por exercício: séries, repetições fixas ou faixa (ou segundos), descanso, tipo de execução, observações, séries ajustáveis uma a uma. Valores inválidos são explicados e não são gravados.
+4. *(ampliado)* Busca por nome, nome popular e nome original, sem acentos, com filtros de grupo e equipamento combináveis; cada linha mostra grupo e equipamento; a ajuda abre antes de adicionar.
+5. *(ampliado)* Ajuda com as seções da 3.3, fonte, licença, original frase a frase, "Não cadastrado na fonte" no lugar de cada ausência (ou linha única para Orientações vazias), aviso de segurança; demonstração só se houver mídia licenciada.
+6. Exercício personalizado: criar, editar, excluir; excluir não apaga histórico nem deixa ficha com referência quebrada.
+7. *(ampliado)* Configuração por exercício: séries, repetições fixas ou faixa (ou segundos), descanso, método, observações, passo de carga, séries ajustáveis uma a uma; valores inválidos explicados e não gravados.
 8. Mudar a ficha não altera sessões já feitas nem a sessão em andamento.
 9. Iniciar treino mostra o plano do dia e cria uma sessão separada com a cópia da ficha.
 10. Durante o treino: exercício atual, série, meta, carga anterior, carga e repetições atuais, concluir, ajuda, anterior e próximo, progresso geral.
 11. Exercício de peso corporal registra repetições sem exigir carga; exercício por tempo registra segundos.
-12. Séries editáveis (inclusive as concluídas) até finalizar.
-13. Descanso usa o intervalo do exercício; mostra o restante; pausa, ajusta e pode ser pulado; não bloqueia; continua certo depois de recarregar a página.
-14. Pausar e retomar a sessão; fechar o app e reabrir recupera a sessão no mesmo exercício; descartar pede confirmação.
+12. Séries editáveis (inclusive concluídas) até finalizar; adicionar e remover série.
+13. Descanso usa o intervalo do exercício; mostra o restante; pausa, ajusta e pode ser pulado; não bloqueia; continua certo após recarregar.
+14. Pausar e retomar; fechar e reabrir recupera a sessão no mesmo exercício; descartar pede confirmação.
 15. Finalizar grava data e horários, exercícios, séries, cargas, repetições, observações e a duração real (sem as pausas).
 16. Sessão iniciada às 02:30 pertence ao dia anterior (virada às 04:00).
 17. Histórico: lista, detalhe, edição e exclusão com confirmação; semana, evolução e Início acompanham.
-18. Evolução por exercício: últimas sessões, gráficos de carga e repetições só com dados suficientes, carga máxima estimada sempre rotulada como estimativa, sem julgamento.
-19. Semana: realizado, planejado e sem treino distinguíveis sem depender de cor; hoje destacado; respeita o início da semana; nada vira realizado sozinho.
+18. *(ampliado)* Evolução por exercício: últimas sessões, comparação neutra com a anterior, gráficos de carga e repetições só com 2+ sessões, sem julgamento; Epley opcional (critério 33).
+19. Semana: realizado, planejado e sem treino distinguíveis sem depender de cor; hoje destacado; início da semana respeitado; nada vira realizado sozinho.
 20. Início mostra o estado real do Treino.
-21. Backup leva e traz fichas, personalizados, sessões e preferências; referências inválidas são recusadas sem alterar nada; backups antigos continuam importáveis.
+21. Backup leva e traz fichas, personalizados, preferências de exercícios, sessões e preferências; referências inválidas recusadas sem alterar nada; backups antigos importáveis.
 22. Migração v4 → v5 preserva todos os dados da Alimentação e dos ajustes.
-23. Tudo funciona offline; nenhuma requisição externa.
-24. Em 360, 390, 430, 768 e 1280 px: sem rolagem horizontal, alvos ≥ 40 px (botões do treino ≥ 48 px), texto ≥ 13 px, folhas inteiras, temporizador visível.
+23. Tudo offline; nenhuma requisição externa.
+24. Em 360, 390, 430, 768 e 1280 px: sem rolagem horizontal, alvos ≥ 40 px (≥ 48 px nos controles do treino), texto ≥ 13 px, folhas inteiras, temporizador visível.
 25. Nenhum dado do usuário em localStorage; nenhum erro de JavaScript; suíte completa sem regressão.
 
-## 9. Testes previstos
+Novos, da revisão:
 
-**Unitários (Node):**
+26. Favoritos: marcar e desmarcar na ajuda; aparecem primeiro na biblioteca e sobem na busca.
+27. Recentes: até 10, pela última vez usado numa sessão concluída ou numa ficha.
+28. Ao adicionar, o exercício recebe a última configuração usada para ele ou os padrões das preferências.
+29. Unilateral registra esquerdo e direito em cada série, com atalho "mesmo valor nos dois lados".
+30. Isometria registra segundos, com cronômetro opcional por horário.
+31. Drop-set, rest-pause e bi-set aparecem durante o treino sem automação; as séries usam o formato de entradas, que aceita os registros especializados futuros sem mudar a estrutura.
+32. Passo dos botões configurável (0,5, 1, 2,5 kg ou personalizado) nas preferências e por exercício; o texto deixa claro que não é recomendação.
+33. Epley desligado por padrão; quando ligado, rotulado como estimativa, só com séries de até 10 repetições, nunca em resumos nem no XP.
+34. Tela acesa: ligada por padrão quando suportada, desligável, pedida de novo ao voltar ao app, aviso quando indisponível; sem suporte, nada quebra.
+35. Uma sessão ativa por vez (garantido no banco); duas abas não sobrescrevem a mesma sessão.
+36. Estrutura de mídia pronta: sem mídia, nada aparece; o gerador recusa mídia sem licença aceita e crédito.
+37. O próximo passo do Início inclui "Monte sua ficha" (depois de "Monte sua dieta"), sem alterar a Alimentação.
+38. Cargas decimais preservadas em todas as telas, no histórico e no backup (1,25 e 42,5 kg exibidos como digitados), e os botões não acumulam erro.
 
-- fichas: criar, editar, duplicar, reordenar dias e exercícios, adicionar e remover, validação de séries, repetições, faixas e descanso;
-- exercício personalizado e exclusão segura;
-- biblioteca: conferência com a fonte, frases ligadas ao original, busca e grupos;
-- sessão: iniciar a partir da ficha (cópia), registrar e editar séries, adicionar e remover série, pausa, retomada, duração com pausas, finalização;
-- recuperação de sessão interrompida e término sugerido;
-- descanso por horário: pausar, ajustar, pular, recarregar;
-- dia lógico 02:30 e 04:00;
-- semana planejada × realizada e próximo treino por sequência;
-- histórico, edição e exclusão;
-- evolução: séries do gráfico, estimativa de Epley, mínimo de dados;
-- `trainingFacts`;
-- validadores de backup e conversão de backups v1–v4.
+### 11.4 Validação
 
-**Integração (Chrome, harness):**
+**Testes automatizados** (só serão declarados quando executados):
 
-- migração de um banco v4 com dados da Alimentação para a v5 (tudo intacto);
-- repositório: índices por dia, status e exercício;
-- uma única sessão ativa;
-- exclusões preservando histórico;
-- backup completo exportado e restaurado;
-- referências inválidas recusadas sem gravar nada.
+| Tema | Unitário | Integração (Chrome) | E2E (Chrome) |
+| --- | --- | --- | --- |
+| Fichas: cadastro, edição, dias, exercícios, reordenação | ✓ | ✓ persistência | ✓ |
+| Biblioteca: busca, filtros, favoritos, recentes | ✓ | — | ✓ |
+| Tradução e correspondência com a fonte | ✓ gerador e teste | — | ✓ ver original |
+| Exercícios personalizados e exclusão segura | ✓ | ✓ | ✓ |
+| Registro de séries e entradas, métodos | ✓ | — | ✓ |
+| Cargas decimais e incrementos | ✓ | ✓ round-trip | ✓ |
+| Descanso por horário de término | ✓ | — | ✓ relógio simulado, recarregar |
+| Pausa, retomada, recuperação, sessão única, duas abas | ✓ | ✓ | ✓ |
+| Histórico, edição, exclusões | ✓ | ✓ | ✓ |
+| Evolução e gráficos | ✓ | — | ✓ |
+| Dia lógico 02:30 e 04:00 | ✓ | — | ✓ |
+| Migração v4 → v5 com Alimentação intacta | — | ✓ | — |
+| Backup e restauração, referências | ✓ | ✓ | ✓ |
+| Regressão da Alimentação, Início, navegação, PWA | ✓ suítes atuais | ✓ | ✓ suítes atuais |
+| Responsividade (360, 390, 430, 768, 1280) | — | — | ✓ auditoria |
+| Tela acesa (API simulada, com e sem suporte) | ✓ | — | ✓ |
 
-**E2E (Chrome, relógio simulado):** os 17 passos pedidos, nesta ordem:
+**E2E dos 17 passos,** num fluxo só, com relógio simulado:
 
 1. app sem dados;
 2. criar ficha;
@@ -416,46 +738,61 @@ Cada etapa termina com relatório (resultado, testes, pendências e riscos) e es
 6. configurar séries, repetições e descanso;
 7. salvar;
 8. iniciar;
-9. registrar séries e cargas;
-10. usar o temporizador (avançando o relógio);
+9. registrar séries e cargas (inclusive 42,5 kg);
+10. usar o temporizador;
 11. pausar e retomar;
 12. finalizar;
-13. consultar o histórico;
-14. consultar a evolução;
-15. recarregar e conferir;
-16. exportar e importar o backup;
-17. conferir os dados intactos.
+13. histórico;
+14. evolução;
+15. recarregar;
+16. exportar e importar;
+17. conferir que os dados ficaram intactos.
 
-Além deles:
+Além deles: recarregar no meio do treino e do descanso, sessão às 02:30, voltar do Android e duas abas.
 
-- recarregar no meio do treino e no meio do descanso;
-- sessão às 02:30;
-- voltar do Android fechando só a folha de cima;
-- auditoria de layout em 360, 390, 430, 768 e 1280 px (sem rolagem horizontal, alvos, texto, folhas inteiras, temporizador visível);
-- suíte completa do projeto para regressão (Alimentação, Início, navegação, backup, PWA).
+**Depende de aparelho Android real** (os testes no Chrome de computador não substituem):
 
-## 10. Riscos e possíveis regressões
+1. A tela acesa durante o treino e o pedido de novo ao voltar ao app.
+2. Vibração e som no fim do descanso e o comportamento com o modo silencioso.
+3. Teclado decimal com vírgula nos campos de carga.
+4. Alcance com uma mão e alvos de 48 px na tela do treino.
+5. Voltar do sistema durante o treino.
+6. Recuperação depois de o sistema encerrar o app em segundo plano.
+7. Uso offline na academia, instalado como app.
+8. Desempenho num aparelho intermediário.
+9. Leitura básica com TalkBack.
+
+Tudo isso depende do site publicado: a moldura da prévia bloqueia service worker e downloads, e provavelmente a tela acesa.
+
+## 12. Fora da Fase 2 e preparado para depois
+
+| Item | Situação |
+| --- | --- |
+| Cardio, mobilidade, dia de descanso | Fora; etapa própria antes do motor de progressão (o XP de descanso e de cardio depende deles) |
+| XP, atributos, missões, Jornada | Fases 4 e 5; leem `trainingFacts` |
+| Demonstrações visuais | Estrutura pronta (3.4); entram quando houver fonte com licença aceita |
+| Revisão profissional do conteúdo | Campo `reviewed` pronto; o processo de revisão fica para quando houver revisor |
+| Drop-set e rest-pause especializados | Formato de entradas pronto (seção 4) |
+| Bi-set automático | Marcação de par pronta (`pairedWithNext`) |
+| Trocar ou acrescentar exercício durante a sessão | Futuro; na v1 dá para pular e anotar |
+| Arrastar para reordenar | Futuro; na v1, botões ↑ ↓ |
+| Fotos próprias de exercícios | Futuro (aumentaria o backup) |
+| Aviso de descanso com o app fechado | Exigiria push com servidor (risco R3 da Etapa 1) |
+| Libras, medidas corporais, sincronização | Fora |
+
+## 13. Riscos
 
 | # | Risco | Mitigação |
 | --- | --- | --- |
-| T1 | Conteúdo dos exercícios sem revisão profissional (nenhuma base aberta é revisada) | Fonte, licença e original visíveis; nada acrescentado; "Ainda não cadastrado"; aviso de segurança; lista curada para você revisar; marca de revisado |
-| T2 | Erro de tradução | Tradução frase a frase com o original ao lado e teste de correspondência |
-| T3 | Descanso impreciso ou sem aviso com a tela bloqueada | Horário de término guardado (preciso em qualquer caso); aviso sonoro ou vibração só com o app aberto, explicado na tela; Wake Lock opcional |
-| T4 | Perder um treino em andamento | Gravação a cada série; recuperação ao abrir; confirmação para descartar |
-| T5 | Tamanho do app (biblioteca com texto original ≈ 60–80 KB gzip) | Biblioteca em arquivo separado, carregado quando o Treino abre e guardado pelo service worker |
-| T6 | Regressão em partes compartilhadas (roteador, backup, Início, folhas) | Mudanças mínimas e documentadas; suíte completa a cada etapa; testes específicos de regressão |
-| T7 | Esquema 5 impede voltar a uma versão anterior | Mesma proteção já documentada; backup antes de atualizar |
-| T8 | Uso com uma mão em telas pequenas | Ações principais na metade de baixo, alvos de 48 px no treino, auditoria em 360 px |
-| T9 | Sessões abertas por dias (esquecidas) | Término sugerido pela última série; aviso no Treino e no Início |
-
-## 11. Decisões para você aprovar
-
-| # | Decisão | Proposta |
-| --- | --- | --- |
-| 1 | Biblioteca | Free Exercise DB (domínio público), cerca de 150 exercícios curados, tradução fiel com original, sem imagens na v1, "Ainda não cadastrado" onde a fonte não diz |
-| 2 | Planejamento na semana | Dias da semana opcionais em cada dia da ficha; o "próximo treino" segue a sequência da ficha depois do último realizado |
-| 3 | Tipos de execução | Normal, unilateral (cada lado), drop-set, bi-set, rest-pause e isometria. Na v1 são **informativos** (aparecem no treino), exceto isometria, que registra tempo. Bi-set com alternância automática de exercício fica para depois |
-| 4 | Outras atividades | Cardio, mobilidade e dia de descanso ficam **fora** desta fase (o pedido é musculação). Proposta: uma etapa curta antes do motor de XP, porque o XP de descanso e de cardio depende delas |
-| 5 | Unidades | kg com decimais; botões − e + de 1 kg (ajustável) e de 1 repetição; carga anterior preenchida, nunca aumentada sozinha |
-| 6 | Tela acesa | Opção "Manter a tela acesa durante o treino", ligada por padrão onde o navegador permitir |
-| 7 | Gráficos | Maior carga por sessão, repetições e carga máxima estimada (Epley, rotulada); a partir de 2 sessões |
+| T1 | Conteúdo dos exercícios sem revisão profissional | Fonte, licença e original visíveis; nada acrescentado; "Não cadastrado na fonte"; aviso de segurança; lista curada disponível para sua revisão |
+| T2 | Erro de tradução | Frase a frase, original ao lado, teste de correspondência |
+| T3 | Sem aviso do descanso com tela bloqueada ou app em segundo plano | Horário de término (preciso em qualquer caso); aviso ao voltar ("terminou há…"); tela acesa quando possível; explicado na tela |
+| T4 | Perder parte de um treino | Gravação a cada ação e ao sair do campo; recuperação ao abrir; confirmação para descartar |
+| T5 | Tamanho do pacote | Biblioteca medida na Etapa B; separar o arquivo só acima de 40 KB gzip, com aviso (muda o build compartilhado) |
+| T6 | Regressão em partes compartilhadas | Mudanças mínimas listadas na seção 7; suíte completa a cada etapa |
+| T7 | Esquema 5 impede voltar a uma versão anterior | Proteção já existente; backup antes de atualizar |
+| T8 | Uso com uma mão em telas pequenas | Ações na metade de baixo, 48 px, auditoria em 360 px, validação no Android |
+| T9 | Sessões esquecidas abertas | Término sugerido pela última série; aviso de há quanto tempo está aberta |
+| T10 | Cobertura irregular da fonte (quase sem erros comuns e cuidados) | Exposto como ausência, sem preencher |
+| T11 | Arredondamento de cargas na exibição (`formatNumber` com 1 casa) | Formatador de carga próprio e teste com 1,25 e 42,5 kg |
+| T12 | Tela acesa recusada ou indisponível | Indicador e nota; nada depende dela |

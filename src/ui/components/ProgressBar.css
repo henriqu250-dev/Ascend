@@ -1,0 +1,16 @@
+.pbar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-pressed);
+}
+.pbar__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--area);
+  transform: scaleX(var(--pbar-value, 0));
+  transform-origin: left center;
+  transition: transform var(--dur-fill) var(--ease-out);
+}

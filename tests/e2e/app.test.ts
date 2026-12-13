@@ -32,15 +32,16 @@ after(async () => {
 });
 
 describe("Inicialização", () => {
-  test("o app abre no Início com saudação, data, sigilo e resumo de hoje", async () => {
+  test("o app abre no Início com saudação, data e um cartão por área, sem nada de RPG", async () => {
     const page = await newPage();
     await openRoute(page, server.url);
     assert.match(await screenTitle(page), /^(Bom dia|Boa tarde|Boa noite)$/);
     assert.equal(await page.title(), "ASCEND");
-    assert.ok(await page.getByRole("img", { name: /Nível 1, região O Limiar/ }).isVisible());
-    for (const item of ["Alimentação", "Treino", "Rotina", "Missões"]) {
-      assert.ok(await page.getByRole("list", { name: "Resumo de hoje" }).getByText(item, { exact: true }).isVisible(), item);
-    }
+    const cards = page.locator(".home__cards .card");
+    assert.deepEqual(await cards.locator(".card__title").allInnerTexts(), ["Alimentação de hoje", "Treino", "Rotina"]);
+    assert.deepEqual(await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-area"))), ["alimentacao", "treino", "rotina"]);
+    const text = await page.locator("body").innerText();
+    for (const rpg of ["Valcinza", "Jornada", "Missões", "Nível", "Limiar", "personagem"]) assert.ok(!text.includes(rpg), `sem "${rpg}"`);
     assert.equal(await page.locator(".boot-splash").count(), 0, "a tela de abertura some depois de montar");
     assert.match((await page.locator('meta[name="ascend-build"]').getAttribute("content")) ?? "", /^[0-9a-f]{12}$/);
     await page.close();
@@ -55,8 +56,9 @@ describe("Inicialização", () => {
     assert.ok(urls.length > 3);
     const external = urls.filter((u) => !u.startsWith(server.url) && !u.startsWith("data:") && !u.startsWith("blob:"));
     assert.deepEqual(external, []);
-    const fonts = await page.evaluate(() => [document.fonts.check('16px "Fira Sans"'), document.fonts.check('30px "Cardo"')]);
-    assert.deepEqual(fonts, [true, true]);
+    const fonts = await page.evaluate(() => ({ fira: document.fonts.check('16px "Fira Sans"'), families: [...document.fonts].map((f) => f.family.replace(/"/g, "")) }));
+    assert.equal(fonts.fira, true);
+    assert.deepEqual([...new Set(fonts.families)], ["Fira Sans"], "uma família só");
     await page.close();
   });
 });
@@ -66,15 +68,15 @@ describe("Navegação", () => {
     { label: "Alimentação", route: "alimentacao", title: "Alimentação" },
     { label: "Treino", route: "treino", title: "Treino" },
     { label: "Rotina", route: "rotina", title: "Rotina" },
-    { label: "Jornada", route: "jornada", title: "Jornada" },
     { label: "Início", route: "inicio", title: "" },
   ];
 
-  test("as cinco abas funcionam pela navegação inferior e marcam a aba atual", async () => {
+  test("as quatro abas funcionam pela navegação inferior, marcam a aba atual e trocam a cor da área", async () => {
     const page = await newPage();
     await openRoute(page, server.url);
     const nav = page.getByRole("navigation", { name: "Navegação principal" });
-    assert.equal(await nav.getByRole("link").count(), 5);
+    assert.equal(await nav.getByRole("link").count(), 4);
+    const areas: Record<string, string> = { alimentacao: "alimentacao", treino: "treino", rotina: "rotina", inicio: "neutra" };
     for (const tab of TABS) {
       await nav.getByRole("link", { name: tab.label }).click();
       await page.waitForSelector(`[data-route="${tab.route}"]`);
@@ -82,7 +84,16 @@ describe("Navegação", () => {
       if (tab.title) assert.equal(await screenTitle(page), tab.title);
       const current = await nav.locator('[aria-current="page"]').allTextContents();
       assert.deepEqual(current, [tab.label], `aba atual em ${tab.route}`);
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.area), areas[tab.route], `área em ${tab.route}`);
     }
+    await page.close();
+  });
+
+  test("o endereço antigo da Jornada leva ao Início", async () => {
+    const page = await newPage();
+    await page.goto(`${server.url}/#/jornada`);
+    await page.waitForSelector('[data-route="inicio"]');
+    assert.equal(new URL(page.url()).hash, "#/inicio");
     await page.close();
   });
 
@@ -229,7 +240,7 @@ describe("Banco de dados no app real", () => {
           };
         }),
     );
-    assert.equal(after.version, 4);
+    assert.equal(after.version, 5);
     assert.ok(after.stores.includes("backupLog"));
     assert.deepEqual(after.settings, { id: "app", displayName: "Veterano", updatedAt: "2026-11-01T10:00:00.000Z", weekStartsOn: 1 });
     assert.equal((after.history as unknown[]).length, 2);

@@ -11,23 +11,28 @@
 .tabbar__brand {
   display: none;
 }
-.tabbar__list {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
+.tabbar__track {
+  position: relative;
   max-width: var(--content-max);
   margin: 0 auto;
 }
+.tabbar__list {
+  display: grid;
+  grid-template-columns: repeat(var(--tab-count, 4), 1fr);
+}
 .tabbar__item {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   height: var(--tabbar-h);
   color: var(--text-muted);
   font-size: var(--text-xs);
-  transition: color var(--dur-fast) var(--ease);
+  font-weight: 500;
+  transition: color var(--dur) var(--ease);
 }
 .tabbar__item:hover {
   color: var(--text);
@@ -38,25 +43,42 @@
 .tabbar__icon {
   display: grid;
   place-items: center;
+  width: 56px;
+  height: 30px;
   font-size: 22px;
-  transition: color var(--dur-fast) var(--ease);
+  transition:
+    color var(--dur) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+.tabbar__item:active .tabbar__icon {
+  transform: scale(0.92);
 }
 .tabbar__item.is-active {
   color: var(--text);
 }
 .tabbar__item.is-active .tabbar__icon {
-  color: var(--lume);
+  color: var(--area);
 }
-/* Filete de luz sobre a aba ativa. */
-.tabbar__item.is-active::before {
+
+/* Pílula atrás do ícone da aba ativa: uma só, desliza entre as abas. */
+.tabbar__indicator {
+  position: absolute;
+  top: 9px;
+  left: 0;
+  width: calc(100% / var(--tab-count, 4));
+  height: 30px;
+  pointer-events: none;
+  transform: translateX(calc(var(--tab-index, 0) * 100%));
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.tabbar__indicator::before {
   content: "";
   position: absolute;
-  top: -1px;
-  left: 30%;
-  right: 30%;
-  height: 2px;
-  border-radius: 0 0 2px 2px;
-  background: var(--lume);
+  inset: 0;
+  width: 56px;
+  margin: 0 auto;
+  border-radius: var(--radius-pill);
+  background: var(--area-veil);
 }
 
 @media (max-width: 359px) {
@@ -79,16 +101,18 @@
   .tabbar__brand {
     display: block;
     margin: 0 var(--space-3) var(--space-8);
-    font-family: var(--font-display);
-    font-size: var(--text-xl);
-    letter-spacing: 0.24em;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: 0.2em;
     color: var(--text);
+  }
+  .tabbar__track {
+    max-width: none;
   }
   .tabbar__list {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    max-width: none;
   }
   .tabbar__item {
     flex-direction: row;
@@ -99,19 +123,22 @@
     border-radius: var(--radius-control);
     font-size: var(--text-md);
   }
+  .tabbar__icon {
+    width: auto;
+    height: auto;
+  }
   .tabbar__item:hover {
     background: var(--surface);
   }
-  .tabbar__item.is-active {
-    background: var(--surface);
+  /* No trilho, o indicador ocupa a linha inteira e desce de 52 em 52 px (48 + 4 de espaço). */
+  .tabbar__indicator {
+    top: 0;
+    width: 100%;
+    height: 48px;
+    transform: translateY(calc(var(--tab-index, 0) * 52px));
   }
-  .tabbar__item.is-active::before {
-    top: 12px;
-    bottom: 12px;
-    left: -1px;
-    right: auto;
-    width: 2px;
-    height: auto;
-    border-radius: 0 2px 2px 0;
+  .tabbar__indicator::before {
+    width: auto;
+    border-radius: var(--radius-control);
   }
 }

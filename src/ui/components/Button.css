@@ -39,7 +39,7 @@
   color: var(--accent-text);
 }
 .btn--primary:hover:not(:disabled) {
-  background: var(--lume-claro);
+  filter: brightness(1.08);
 }
 
 .btn--secondary {
@@ -67,7 +67,7 @@
   color: var(--danger-text);
 }
 .btn--danger:hover:not(:disabled) {
-  background: rgba(180, 71, 90, 0.12);
+  background: var(--danger-veil);
 }
 
 .btn__icon {

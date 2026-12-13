@@ -168,6 +168,23 @@ export const MIGRATIONS: readonly Migration[] = [
       };
     },
   },
+  {
+    version: 5,
+    description:
+      "Treino (Fase 2): cria as stores de exercícios personalizados, favoritos e recentes, fichas, sessões e preferências do treino. Nenhum registro existente é lido ou alterado.",
+    upgrade(db) {
+      db.createObjectStore("customExercises", { keyPath: "id" }).createIndex("by_searchKey", "searchKey");
+      db.createObjectStore("exercisePrefs", { keyPath: "exerciseId" });
+      db.createObjectStore("trainingPrograms", { keyPath: "id" });
+      const sessions = db.createObjectStore("trainingSessions", { keyPath: "id" });
+      sessions.createIndex("by_day", "dayKey");
+      sessions.createIndex("by_status", "status");
+      sessions.createIndex("by_exercise", "exerciseIds", { multiEntry: true });
+      db.createObjectStore("trainingPrefs", { keyPath: "id" });
+    },
+    // Backups das versões 1–4 não têm dados de treino: as stores ausentes são tratadas como vazias.
+    upgradeBackupData: (data) => data,
+  },
 ];
 
 export const LATEST_VERSION: number = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

@@ -34,8 +34,8 @@
 }
 .field__input:focus-visible {
   outline: none;
-  border-color: var(--lume);
-  box-shadow: 0 0 0 3px var(--lume-veu);
+  border-color: var(--area);
+  box-shadow: 0 0 0 3px var(--area-veil);
 }
 .field--invalid .field__input {
   border-color: var(--danger);
@@ -119,12 +119,12 @@
   filter: grayscale(1) brightness(1.6);
 }
 
-/* Caixa de seleção nativa, com o azul do Lume. */
+/* Caixa de seleção nativa, na cor da área. */
 .check {
   flex: none;
   width: 22px;
   height: 22px;
   margin: 0;
-  accent-color: var(--lume);
+  accent-color: var(--area);
   cursor: pointer;
 }

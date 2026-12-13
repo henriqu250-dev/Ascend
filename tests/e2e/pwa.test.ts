@@ -52,8 +52,8 @@ describe("Manifest e ícones", () => {
     assert.equal(m.start_url, "./");
     assert.equal(m.scope, "./");
     assert.equal(m.lang, "pt-BR");
-    assert.equal(m.background_color, "#06070A");
-    assert.equal(m.theme_color, "#06070A");
+    assert.equal(m.background_color, "#000000");
+    assert.equal(m.theme_color, "#000000");
     await context.close();
   });
 
@@ -98,7 +98,7 @@ describe("Instalação", () => {
         "critérios de instalação do Chrome",
       );
       // Controle negativo: uma página sem manifest precisa gerar impedimentos na mesma consulta.
-      await page.goto(`${server.url}/licenses/Cardo-OFL.txt`);
+      await page.goto(`${server.url}/licenses/FiraSans-OFL.txt`);
       const control = (await cdp.send("Page.getInstallabilityErrors")) as { installabilityErrors: Array<{ errorId: string }> };
       assert.ok(control.installabilityErrors.length > 0, "a verificação detecta páginas não instaláveis");
       console.log("controle negativo:", control.installabilityErrors.map((e) => e.errorId).join(", "));
@@ -121,16 +121,38 @@ describe("Offline", () => {
     await context.setOffline(true);
     await page.reload();
     await page.waitForSelector('[data-route="ajustes"]');
-    for (const route of ["inicio", "alimentacao", "treino", "rotina", "jornada", "ajustes"]) await goToRoute(page, route);
+    for (const route of ["inicio", "alimentacao", "treino", "rotina", "ajustes"]) await goToRoute(page, route);
     await goToRoute(page, "inicio");
     assert.match(await screenTitle(page), /, Sem Rede$/);
-    assert.deepEqual(await page.evaluate(() => [document.fonts.check('16px "Fira Sans"'), document.fonts.check('30px "Cardo"')]), [true, true]);
+    assert.deepEqual(await page.evaluate(() => [document.fonts.check('16px "Fira Sans"'), document.fonts.check('600 28px "Fira Sans"')]), [true, true]);
 
     // Uma aba nova, ainda offline, também abre (navegação servida pelo cache).
     const second = await context.newPage();
     errors.push(...trackErrors(second));
     await openRoute(second, server.url, "treino");
     assert.equal(await screenTitle(second), "Treino");
+    await context.close();
+  });
+});
+
+describe("Offline: biblioteca de exercícios", () => {
+  test("sem internet, a ajuda de um exercício da biblioteca abre com as instruções (arquivo pré-cacheado)", async () => {
+    const context = await browser.newContext(MOBILE);
+    const page = await context.newPage();
+    errors.push(...trackErrors(page));
+    await openRoute(page, server.url);
+    await waitForServiceWorkerControl(page);
+
+    await context.setOffline(true);
+    await openRoute(page, server.url, "treino");
+    await page.goto(`${server.url}/#/treino/exercicios`);
+    await page.getByLabel("Buscar exercício").fill("rosca direta");
+    await page.getByRole("button", { name: /^Rosca direta com barra/ }).first().click();
+    const help = page.getByRole("dialog", { name: "Rosca direta com barra", exact: true });
+    await help.getByText("Posição inicial", { exact: true }).waitFor();
+    await help.getByText(/^Fique em pé, com o tronco ereto, segurando uma barra/).waitFor();
+    assert.equal(await help.getByText("Não foi possível abrir as instruções deste exercício.").count(), 0);
+    assert.equal(await help.getByText("Abrindo as instruções…").count(), 0);
     await context.close();
   });
 });

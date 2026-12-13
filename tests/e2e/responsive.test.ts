@@ -18,7 +18,7 @@ const VIEWPORTS = [
   { name: "tablet", width: 768, height: 1024 },
   { name: "desktop", width: 1280, height: 800 },
 ];
-const ROUTES = ["inicio", "alimentacao", "treino", "rotina", "jornada", "ajustes"];
+const ROUTES = ["inicio", "alimentacao", "treino", "rotina", "ajustes"];
 
 before(async () => {
   server = await startServer(buildApp("responsive").dir);
@@ -80,7 +80,7 @@ describe("Movimento", () => {
     const normal = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
     const p2 = await normal.newPage();
     await openRoute(p2, server.url);
-    assert.equal(await p2.evaluate(() => getComputedStyle(document.querySelector(".screen")!).animationDuration), "0.2s");
+    assert.equal(await p2.evaluate(() => getComputedStyle(document.querySelector(".screen")!).animationDuration), "0.18s");
     await normal.close();
   });
 });

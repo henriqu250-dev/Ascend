@@ -34,7 +34,7 @@
 }
 .week-strip__day.is-today {
   background: var(--surface-raised);
-  box-shadow: inset 0 -2px 0 var(--lume);
+  box-shadow: inset 0 -2px 0 var(--area);
 }
 .week-strip__day.is-today .week-strip__label {
   color: var(--text);

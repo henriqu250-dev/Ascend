@@ -1,5 +1,6 @@
 // Gera os ícones do PWA a partir do emblema em SVG (executar uma vez: `node tools/icons.ts`).
-// O emblema: anel de aço com um arco de Lume e o pináculo (a subida) ao centro.
+// O emblema (reformulação, dez/2026): anel em três arcos, um por área (rosa Treino, verde Alimentação,
+// roxo Rotina), e o pináculo (a subida) em branco ao centro, sobre preto.
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +9,8 @@ import sharp from "sharp";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "public/icons");
 
+const AREAS = ["#FF4F9A", "#3BD98A", "#A07CFF"];
+
 // scale < 1 encolhe o emblema para caber na zona segura dos ícones "maskable" (círculo de 80%).
 function emblem(scale: number, rounded: boolean): string {
   const s = 512;
@@ -15,14 +18,18 @@ function emblem(scale: number, rounded: boolean): string {
   const r = 168 * scale;
   const circ = 2 * Math.PI * r;
   const k = scale;
-  const peak = `M ${c} ${c - 112 * k} L ${c + 74 * k} ${c + 86 * k} L ${c} ${c + 46 * k} L ${c - 74 * k} ${c + 86 * k} Z`;
+  const gap = 34 * k;
+  const arc = circ / 3 - gap;
+  const arcs = AREAS.map(
+    (color, i) =>
+      `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="${22 * k}" stroke-linecap="round"
+    stroke-dasharray="${arc.toFixed(1)} ${(circ - arc).toFixed(1)}" stroke-dashoffset="${(-(i * circ) / 3 - gap / 2).toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>`,
+  ).join("\n  ");
+  const peak = `M ${c} ${c - 104 * k} L ${c + 70 * k} ${c + 80 * k} L ${c} ${c + 42 * k} L ${c - 70 * k} ${c + 80 * k} Z`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" width="${s}" height="${s}">
-  <rect width="${s}" height="${s}" ${rounded ? 'rx="112"' : ""} fill="#06070A"/>
-  <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#2A2E37" stroke-width="${10 * k}"/>
-  <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#4A86FF" stroke-width="${12 * k}" stroke-linecap="round"
-    stroke-dasharray="${(circ * 0.72).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>
-  <path d="${peak}" fill="#E9E5DB"/>
-  <circle cx="${c}" cy="${c - 150 * k}" r="${9 * k}" fill="#B8975A"/>
+  <rect width="${s}" height="${s}" ${rounded ? 'rx="112"' : ""} fill="#000000"/>
+  ${arcs}
+  <path d="${peak}" fill="#F4F4F6"/>
 </svg>`;
 }
 

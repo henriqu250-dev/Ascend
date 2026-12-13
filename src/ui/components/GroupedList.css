@@ -1,17 +1,11 @@
 .glist {
-  border: 1px solid var(--border);
   border-radius: var(--radius-surface);
   background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--surface-highlight);
   overflow: hidden;
 }
 .glist__row + .glist__row {
   border-top: 1px solid var(--border);
-}
-.glist__row--boss {
-  box-shadow: inset 2px 0 0 var(--rubro);
-}
-.glist__row--reward {
-  box-shadow: inset 2px 0 0 var(--ouro);
 }
 .glist__inner {
   display: flex;
@@ -86,15 +80,12 @@
   height: 2px;
   margin-top: var(--space-2);
   border-radius: 2px;
-  background: #262a33;
+  background: var(--surface-pressed);
   overflow: hidden;
 }
 .progress-line__fill {
   display: block;
   height: 100%;
-  background: var(--lume);
+  background: var(--area);
   transition: width var(--dur-slow) var(--ease);
-}
-.progress-line--ouro .progress-line__fill {
-  background: var(--ouro);
 }

@@ -3,6 +3,7 @@ import { BackupSection } from "../backup/BackupSection.tsx";
 import { AboutSection } from "./AboutSection.tsx";
 import { ProfileSection } from "./ProfileSection.tsx";
 import { StorageSection } from "./StorageSection.tsx";
+import { TrainingPrefsSection } from "./TrainingPrefsSection.tsx";
 import "./Settings.css";
 
 export function SettingsScreen() {
@@ -10,6 +11,7 @@ export function SettingsScreen() {
     <div className="screen-stack">
       <ScreenHeader title="Ajustes" back={{ href: "#/inicio", label: "Início" }} />
       <ProfileSection />
+      <TrainingPrefsSection />
       <BackupSection />
       <StorageSection />
       <AboutSection />

@@ -177,7 +177,8 @@ describe("O dia", () => {
     assert.equal(await addFood(d, "banana prata", /^Banana, prata, crua/), "≈ 39 kcal");
     await d.getByRole("button", { name: "Salvar refeição" }).click();
     await d.waitFor({ state: "hidden" });
-    // 614 + 256 + 190,8 + 39,2 = 1.100
+    // 614 + 256 + 190,8 + 39,2 = 1.100 (a gravação é assíncrona: espera o resumo atualizar)
+    await page.locator(".nutri-summary__kcal").first().filter({ hasText: "1.100 kcal" }).waitFor({ timeout: 5000 }).catch(() => undefined);
     assert.equal(await summaryKcal(), "1.100 kcal");
     assert.ok(await page.getByText("Ajustada no dia").isVisible());
     assert.match(await text(page.locator(".nutri-summary__macros")), /Proteínas ≥ 65,2 g/);
@@ -285,7 +286,7 @@ describe("Persistência, backup, offline, virada do dia e Android", () => {
     const read = await readBackupFile(file);
     assert.ok(read.ok);
     if (read.ok) {
-      assert.equal(read.backup.schemaVersion, 4);
+      assert.equal(read.backup.schemaVersion, 5);
       const c = read.backup.counts;
       assert.deepEqual([c.foods, c.diets, c.mealPlan, c.dayMeals, c.nutritionPrefs, c.nutritionDays, c.nutritionGoals], [1, 3, 5, 2, 1, 1, 1]);
       assert.ok((c.foodPrefs ?? 0) >= 6, "uso dos alimentos (recentes)");

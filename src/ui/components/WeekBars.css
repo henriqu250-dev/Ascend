@@ -14,17 +14,17 @@
   height: 100%;
 }
 .week-bars__bar {
-  fill: var(--linha-forte);
+  fill: var(--border-strong);
 }
 .week-bars__bar.is-today {
-  fill: var(--lume);
+  fill: var(--area);
 }
 .week-bars__ref {
-  stroke: var(--osso);
+  stroke: var(--text);
   stroke-width: 2;
 }
 .week-bars__goal {
-  stroke: var(--aco);
+  stroke: var(--text-muted);
   stroke-width: 1;
   stroke-dasharray: 4 4;
 }
@@ -60,13 +60,13 @@
 .week-bars__key--bar {
   height: 10px;
   border-radius: 2px;
-  background: var(--linha-forte);
+  background: var(--border-strong);
 }
 .week-bars__key--ref {
   height: 2px;
-  background: var(--osso);
+  background: var(--text);
 }
 .week-bars__key--goal {
   height: 0;
-  border-top: 1px dashed var(--aco);
+  border-top: 1px dashed var(--text-muted);
 }

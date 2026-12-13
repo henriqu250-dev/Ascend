@@ -167,7 +167,7 @@
   color: var(--text);
 }
 .meal-row__toggle.is-on {
-  color: var(--lume);
+  color: var(--area);
 }
 
 /* Itens de uma refeição */
@@ -519,7 +519,7 @@
   font-size: var(--text-sm);
 }
 .diet-head__status svg {
-  color: var(--lume);
+  color: var(--area);
 }
 .diet-manage {
   display: flex;
@@ -584,11 +584,11 @@
   background: var(--surface-raised);
 }
 .option-list__item.is-selected {
-  background: var(--lume-veu);
+  background: var(--area-veil);
 }
 .option-list__item svg {
   flex: none;
-  color: var(--lume);
+  color: var(--area);
   font-size: 20px;
 }
 .option-list__text {
@@ -645,7 +645,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--aco);
+  background: var(--text-muted);
   transition: width var(--dur-slow) var(--ease);
 }
 

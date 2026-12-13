@@ -89,6 +89,7 @@ export interface MouseEvent<T = Element> extends SyntheticEvent<T, globalThis.Mo
 }
 export interface PointerEvent<T = Element> extends MouseEvent<T> {
   pointerType: string;
+  pointerId: number;
 }
 export interface KeyboardEvent<T = Element> extends SyntheticEvent<T, globalThis.KeyboardEvent> {
   key: string;
@@ -121,6 +122,9 @@ export interface DOMAttributes<T> {
   children?: ReactNode;
   onClick?: EventHandler<MouseEvent<T>>;
   onPointerDown?: EventHandler<PointerEvent<T>>;
+  onPointerMove?: EventHandler<PointerEvent<T>>;
+  onPointerUp?: EventHandler<PointerEvent<T>>;
+  onPointerCancel?: EventHandler<PointerEvent<T>>;
   onKeyDown?: EventHandler<KeyboardEvent<T>>;
   onFocus?: EventHandler<FocusEvent<T>>;
   onBlur?: EventHandler<FocusEvent<T>>;
@@ -236,6 +240,7 @@ export namespace JSX {
     b: HTMLProps<HTMLElement>;
     br: HTMLProps<HTMLBRElement>;
     button: WithRef<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>;
+    canvas: HTMLProps<HTMLCanvasElement>;
     code: HTMLProps<HTMLElement>;
     details: HTMLProps<HTMLElement> & { open?: boolean };
     summary: HTMLProps<HTMLElement>;

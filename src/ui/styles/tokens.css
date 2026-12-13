@@ -1,53 +1,56 @@
-/* Tokens da identidade "O Lume na Cinza". Componentes usam apenas os nomes semânticos. */
+/* Tokens da identidade do ASCEND (reformulação, dez/2026): preto, grafite e uma cor por área.
+   Componentes usam apenas os nomes semânticos; a cor de destaque vem da área da tela (data-area no <html>). */
 :root {
-  /* Paleta aprovada */
-  --breu: #06070a;
-  --grafite: #14161b;
-  --grafite-2: #1c1f26;
-  --grafite-3: #242832;
-  --linha: #2a2e37;
-  --linha-forte: #3a3f4a;
-  --aco: #8e95a3;
-  --osso: #e9e5db;
-  --lume: #4a86ff;
-  --lume-claro: #7aa5ff;
-  --lume-veu: rgba(74, 134, 255, 0.14);
-  --ouro: #b8975a;
-  --ouro-claro: #dcc08a;
-  --rubro: #b4475a;
-  --rubro-claro: #e07a8a;
+  /* Paleta */
+  --preto: #000000;
+  --grafite-1: #121214;
+  --grafite-2: #1b1b1f;
+  --grafite-3: #26262b;
+  --linha: #2c2c32;
+  --linha-controle: #6e6e78; /* ≥ 3:1 sobre fundo, cartão e folha (conferido em teste) */
+  --branco: #f4f4f6;
+  --cinza: #a1a1aa;
+  --rosa: #ff4f9a; /* Treino */
+  --verde: #3bd98a; /* Alimentação */
+  --roxo: #a07cff; /* Rotina */
+  --vermelho: #ff5a4f; /* Erros e exclusões, sempre com ícone ou texto */
 
-  /* Papéis semânticos */
-  --bg: var(--breu);
-  --surface: var(--grafite);
+  /* Papéis */
+  --bg: var(--preto);
+  --surface: var(--grafite-1);
   --surface-raised: var(--grafite-2);
   --surface-pressed: var(--grafite-3);
+  --surface-highlight: rgba(255, 255, 255, 0.06); /* brilho de 1 px no topo dos cartões */
   --border: var(--linha);
-  --border-strong: var(--linha-forte);
-  --text: var(--osso);
-  --text-muted: var(--aco);
-  --accent: var(--lume);
-  --accent-text: var(--breu);
-  --focus: var(--lume-claro);
-  --danger: var(--rubro);
-  --danger-text: var(--rubro-claro);
-  --reward: var(--ouro);
-  --reward-text: var(--ouro-claro);
+  --border-strong: var(--linha-controle);
+  --text: var(--branco);
+  --text-muted: var(--cinza);
+  --danger: var(--vermelho);
+  --danger-text: var(--vermelho);
+  --danger-veil: rgba(255, 90, 79, 0.14);
+  --focus: var(--branco);
 
-  /* Tipografia: Cardo (narrativa e títulos), Fira Sans (interface e números) */
-  --font-display: "Cardo", "Iowan Old Style", Georgia, serif;
+  /* Cor da área: neutra (branca) no Início e nos Ajustes. */
+  --area: var(--branco);
+  --area-veil: rgba(244, 244, 246, 0.1);
+  --on-area: var(--preto);
+  --accent: var(--area);
+  --accent-text: var(--on-area);
+
+  /* Tipografia: uma família só (Fira Sans 400/500/600), números tabulares. */
   --font-ui: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --text-xs: 0.8125rem;  /* 13 — só rótulos da navegação */
-  --text-sm: 0.875rem;   /* 14 */
-  --text-md: 1rem;       /* 16 — corpo */
-  --text-lg: 1.125rem;   /* 18 */
-  --text-xl: 1.3125rem;  /* 21 */
-  --text-2xl: 1.5rem;    /* 24 */
-  --text-3xl: 1.875rem;  /* 30 */
-  --text-4xl: 2.125rem;  /* 34 */
-  --text-hero: 4rem;     /* 64 — numeral do nível */
+  --font-display: var(--font-ui);
+  --text-xs: 0.8125rem; /* 13 — só rótulos da navegação */
+  --text-sm: 0.875rem; /* 14 */
+  --text-md: 1rem; /* 16 — corpo */
+  --text-lg: 1.125rem; /* 18 */
+  --text-xl: 1.3125rem; /* 21 */
+  --text-2xl: 1.5rem; /* 24 */
+  --text-3xl: 1.75rem; /* 28 — título da tela */
+  --text-4xl: 2.125rem; /* 34 */
+  --text-hero: 2.5rem; /* 40 — números de destaque */
 
-  /* Espaçamento (base 4) e forma */
+  /* Espaço, forma e camadas */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -56,25 +59,43 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
-  --radius-control: 6px;
-  --radius-surface: 10px;
-  --radius-sheet: 16px;
+  --radius-control: 12px;
+  --radius-surface: 20px;
+  --radius-sheet: 24px;
+  --radius-pill: 999px;
   --touch: 48px;
 
   /* Layout */
   --content-max: 560px;
+  --dashboard-max: 880px;
   --gutter: 20px;
   --tabbar-h: 64px;
   --rail-w: 232px;
 
-  /* Movimento: discreto e funcional */
-  --dur-fast: 150ms;
-  --dur: 200ms;
-  --dur-slow: 320ms;
+  /* Movimento: só transform e opacity. */
+  --dur-fast: 100ms;
+  --dur: 180ms;
+  --dur-slow: 280ms;
+  --dur-fill: 600ms; /* anéis e barras */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   --z-nav: 10;
   --z-toast: 60;
+}
+
+/* Cor de cada área (o AppShell marca a área da tela atual no <html>). */
+[data-area="treino"] {
+  --area: var(--rosa);
+  --area-veil: rgba(255, 79, 154, 0.14);
+}
+[data-area="alimentacao"] {
+  --area: var(--verde);
+  --area-veil: rgba(59, 217, 138, 0.13);
+}
+[data-area="rotina"] {
+  --area: var(--roxo);
+  --area-veil: rgba(160, 124, 255, 0.15);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -82,5 +103,6 @@
     --dur-fast: 0ms;
     --dur: 0ms;
     --dur-slow: 0ms;
+    --dur-fill: 0ms;
   }
 }
