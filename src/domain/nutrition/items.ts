@@ -5,7 +5,7 @@ import { addValues, EMPTY_TOTALS, itemValues, type Totals } from "./calc.ts";
 import { countFromAmount, snapshotOf, type FoodEntry, type PortionOption } from "./entries.ts";
 import { REFERENCE_MAX } from "./food.ts";
 import { formatCount, formatNumber, parseDecimal, toInputText } from "./numbers.ts";
-import type { DayItem, FoodUnit, FoodValues, ItemPortion, ItemSnapshot, PlanItem } from "./types.ts";
+import type { DayItem, FoodUnit, FoodValues, ItemPortion, ItemSnapshot, PlanAlternative, PlanItem } from "./types.ts";
 
 export interface EditableItem {
   id: string;
@@ -23,13 +23,19 @@ export interface EditableItem {
    * Vale enquanto o texto não for editado; assim trocar de unidade ou reabrir um item não muda a quantidade.
    */
   pinned: { text: string; amount: number } | null;
+  /** Item da dieta cujo lugar ocupa (no Dia). */
+  slot: string | null;
+  /** Na dieta: quantidade ou preparo ainda a conferir. */
+  review: boolean;
+  /** Na dieta: trocas previstas para o alimento. */
+  alternatives: PlanAlternative[];
 }
 
 function quantityTextFor(amount: number, portion: ItemPortion | null): string {
   return portion ? toInputText(portion.count, 2) : toInputText(amount, 2);
 }
 
-export function editableFromSnapshot(s: ItemSnapshot, id: string, eaten = true): EditableItem {
+export function editableFromSnapshot(s: ItemSnapshot, id: string, eaten = true, slot: string | null = null): EditableItem {
   const quantityText = quantityTextFor(s.amount, s.portion);
   return {
     id,
@@ -42,11 +48,14 @@ export function editableFromSnapshot(s: ItemSnapshot, id: string, eaten = true):
     portion: s.portion ? { label: s.portion.label, amount: s.portion.amount } : null,
     eaten,
     pinned: { text: quantityText, amount: s.amount },
+    slot,
+    review: false,
+    alternatives: [],
   };
 }
 
 export function editableFromDayItem(i: DayItem): EditableItem {
-  return editableFromSnapshot(i, i.id, i.eaten);
+  return editableFromSnapshot(i, i.id, i.eaten, i.slot);
 }
 
 export function editableFromEntry(entry: FoodEntry, amount: number, portion: ItemPortion | null, id: string): EditableItem {
@@ -55,7 +64,7 @@ export function editableFromEntry(entry: FoodEntry, amount: number, portion: Ite
 
 export function editableFromPlanItem(item: PlanItem, entries: ReadonlyMap<string, FoodEntry>): EditableItem | null {
   const entry = entries.get(item.foodId);
-  return entry ? editableFromEntry(entry, item.amount, item.portion, item.id) : null;
+  return entry ? { ...editableFromEntry(entry, item.amount, item.portion, item.id), review: item.review, alternatives: item.alternatives } : null;
 }
 
 export type ParsedQuantity = { amount: number; portion: ItemPortion | null } | { error: string };
@@ -127,6 +136,7 @@ export function parseEditableItems(items: readonly EditableItem[]): { ok: true; 
         amount: parsed.amount,
         portion: parsed.portion,
         eaten: item.eaten,
+        slot: item.slot,
       });
   }
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, items: out };

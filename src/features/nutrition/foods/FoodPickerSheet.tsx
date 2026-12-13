@@ -22,6 +22,10 @@ interface FoodPickerSheetProps {
   onPick: (picked: PickedFood) => void;
   /** Texto do botão de confirmação (ex.: "Adicionar ao Almoço"). */
   confirmLabel?: string;
+  /** Título da busca (padrão "Adicionar alimento"). */
+  title?: string;
+  /** Quantidade inicial ao escolher o alimento (ex.: a equivalente de uma troca). Padrão: a primeira medida. */
+  startAmount?: (entry: FoodEntry) => { amount: number; portion: ItemPortion | null };
 }
 
 /** Valores por porção de referência, em uma linha. */
@@ -33,7 +37,7 @@ export function perLine(entry: Pick<FoodEntry, "referenceAmount" | "unit" | "per
  * Adicionar alimento em dois passos na mesma folha: buscar (catálogo + seus alimentos) e informar a quantidade.
  * Os valores aparecem calculados antes de confirmar.
  */
-export function FoodPickerSheet({ open, onClose, onPick, confirmLabel = "Adicionar" }: FoodPickerSheetProps) {
+export function FoodPickerSheet({ open, onClose, onPick, confirmLabel = "Adicionar", title = "Adicionar alimento", startAmount }: FoodPickerSheetProps) {
   const entries = useEntries();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<FoodEntry | null>(null);
@@ -49,6 +53,11 @@ export function FoodPickerSheet({ open, onClose, onPick, confirmLabel = "Adicion
 
   function choose(entry: FoodEntry) {
     setSelected(entry);
+    if (startAmount) {
+      const start = startAmount(entry);
+      setItem(editableFromEntry(entry, start.amount, start.portion, newId()));
+      return;
+    }
     // Começa pela primeira medida documentada (ex.: 1 unidade) ou pela porção de referência.
     const first = entry.portions[0];
     setItem(first ? editableFromEntry(entry, first.amount, { label: first.label, amount: first.amount, count: 1 }, newId()) : editableFromEntry(entry, entry.referenceAmount, null, newId()));
@@ -62,7 +71,7 @@ export function FoodPickerSheet({ open, onClose, onPick, confirmLabel = "Adicion
       <BottomSheet
         open={open && !creating}
         onClose={onClose}
-        title={selected ? selected.name : "Adicionar alimento"}
+        title={selected ? selected.name : title}
         description={selected ? `${perLine(selected)}${selected.sourceLabel ? `. ${selected.sourceLabel}` : ""}` : undefined}
         actions={
           selected && item ? (

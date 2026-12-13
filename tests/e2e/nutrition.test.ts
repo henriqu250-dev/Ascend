@@ -34,8 +34,28 @@ after(async () => {
   await server?.close();
 });
 
+/**
+ * Abre uma tela da Alimentação e espera o app mostrá-la.
+ * - Uma folha fechada há pouco ainda tira a sua entrada do histórico (history.back adiado). Navegar antes disso deixava
+ *   a volta chegar depois e mostrar a tela de baixo: era a falha às vezes do teste offline, que recarregava em Alimentos.
+ * - Trocar só o hash é navegação no mesmo documento: o goto volta na hora, com a tela anterior ainda montada
+ *   (o seletor abaixo casa com ela). Então espera o hashchange; o React desenha nele mesmo (useSyncExternalStore).
+ */
 async function go(hash: string) {
-  await page.goto(`${server.url}/${hash}`);
+  await page.waitForFunction(
+    () => !(history.state && (history.state as Record<string, unknown>).ascendSheet) || document.querySelector("dialog[open]") !== null,
+  );
+  const target = new URL(`${server.url}/${hash}`).href;
+  const sameDocument = await page.evaluate((t) => location.href !== t && location.href.split("#")[0] === t.split("#")[0], target);
+  if (sameDocument) {
+    await page.evaluate(() => {
+      (window as unknown as { __goHash: Promise<void> }).__goHash = new Promise((resolve) =>
+        addEventListener("hashchange", () => setTimeout(resolve, 0), { once: true }),
+      );
+    });
+  }
+  await page.goto(target);
+  if (sameDocument) await page.evaluate(() => (window as unknown as { __goHash: Promise<void> }).__goHash);
   await page.waitForSelector('[data-route="alimentacao"] .nutrition__section');
 }
 
@@ -286,7 +306,7 @@ describe("Persistência, backup, offline, virada do dia e Android", () => {
     const read = await readBackupFile(file);
     assert.ok(read.ok);
     if (read.ok) {
-      assert.equal(read.backup.schemaVersion, 6);
+      assert.equal(read.backup.schemaVersion, 7);
       const c = read.backup.counts;
       assert.deepEqual([c.foods, c.diets, c.mealPlan, c.dayMeals, c.nutritionPrefs, c.nutritionDays, c.nutritionGoals], [1, 3, 5, 2, 1, 1, 1]);
       assert.ok((c.foodPrefs ?? 0) >= 6, "uso dos alimentos (recentes)");
@@ -308,6 +328,32 @@ describe("Persistência, backup, offline, virada do dia e Android", () => {
     await preview.getByRole("button", { name: "Substituir dados" }).click();
     await page.getByText("Backup importado. Seus dados foram restaurados.").waitFor();
     await go("#/alimentacao/dietas");
+    assert.deepEqual(await page.locator(".glist__title").allTextContents(), ["Dia de treino", "Dia de descanso", "Meu dia"]);
+  });
+
+  test("o \"⋯\" ao lado do nome da dieta duplica e exclui sem rolar a tela (13/12/2026)", async () => {
+    await go("#/alimentacao/dietas");
+    await page.getByRole("link", { name: /^Dia de treino/ }).click();
+    await page.getByRole("button", { name: "Opções da dieta" }).click();
+    let menu = dialog("Dia de treino");
+    assert.deepEqual(await menu.getByRole("button").allInnerTexts(), ["Renomear", "Duplicar dieta", "Excluir dieta"]);
+    await menu.getByRole("button", { name: "Duplicar dieta" }).click();
+    await page.getByText("Dieta duplicada.").waitFor();
+    await go("#/alimentacao/dietas");
+    assert.deepEqual(await page.locator(".glist__title").allTextContents(), ["Dia de treino", "Dia de descanso", "Dia de treino (cópia)", "Meu dia"]);
+
+    await page.getByRole("link", { name: /^Dia de treino \(cópia\)/ }).click();
+    // O botão fica no topo, à vista, sem rolar.
+    const more = page.getByRole("button", { name: "Opções da dieta" });
+    const box = (await more.boundingBox())!;
+    assert.ok(box.y + box.height < (page.viewportSize()?.height ?? 0) / 2, `no alto da tela: y=${box.y}`);
+    await more.click();
+    menu = dialog("Dia de treino (cópia)");
+    await menu.getByRole("button", { name: "Excluir dieta" }).click();
+    await dialog('Excluir "Dia de treino (cópia)"?').getByRole("button", { name: "Excluir dieta" }).click();
+    await page.getByText("Dieta excluída.").waitFor();
+    // O aviso aparece antes da troca de tela; espera a lista voltar.
+    await page.getByRole("link", { name: /^Meu dia/ }).waitFor();
     assert.deepEqual(await page.locator(".glist__title").allTextContents(), ["Dia de treino", "Dia de descanso", "Meu dia"]);
   });
 

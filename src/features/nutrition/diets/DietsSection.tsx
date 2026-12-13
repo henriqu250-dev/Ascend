@@ -9,11 +9,13 @@ import { dietDayTotals, mealsOfDiet, mealTotals, renameDiet, weekdaysLabel } fro
 import type { Diet, PlanMeal } from "../../../domain/nutrition/types.ts";
 import { plural } from "../../../domain/shared/format.ts";
 import { addDays, weekdayLongLabel, weekdayOfKey, weekdayOrder, weekdayShortLabel, type DayKey } from "../../../domain/time/dates.ts";
-import { Button, Chip, ConfirmSheet, EmptyState, GroupedList, LinkButton, ListRow, showToast, useStore } from "../../../ui/index.ts";
-import { IconAdd, IconBack, IconCheck, IconDelete, IconDuplicate, IconEdit, IconNutrition } from "../../../ui/icons.ts";
+import { BottomSheet, Button, Chip, ConfirmSheet, EmptyState, GroupedList, IconButton, LinkButton, ListRow, showToast, useStore } from "../../../ui/index.ts";
+import { IconAdd, IconBack, IconCheck, IconDelete, IconDuplicate, IconEdit, IconMore, IconNutrition } from "../../../ui/icons.ts";
 import { MealEditorSheet } from "../plan/MealEditorSheet.tsx";
 import { activeDietId, createNewDiet, deleteDiet, duplicateDiet, saveDiet, setActiveDiet, useEntries, useNutrition, useToday } from "../state.ts";
 import { DietNameSheet } from "./DietNameSheet.tsx";
+import { DietTemplateCard } from "./DietTemplateCard.tsx";
+import { DIET_TEMPLATES, isDietTemplateInstalled } from "../../../domain/nutrition/dietTemplates.ts";
 
 /** Total de um dia da dieta e se ele muda conforme o dia da semana. */
 function dietSummary(plan: readonly PlanMeal[], diet: Diet, today: DayKey, entries: ReadonlyMap<string, FoodEntry>) {
@@ -52,8 +54,12 @@ export function DietsSection() {
   if (diet) return <DietDetail diet={diet} openNewMeal={newMealFor === diet.id} onNewMealHandled={() => setNewMealFor(null)} />;
 
   const sorted = [...state.diets].sort((a, b) => Number(b.id === active) - Number(a.id === active) || a.name.localeCompare(b.name, "pt-BR"));
+  const templates = state.loaded ? DIET_TEMPLATES.filter((t) => !isDietTemplateInstalled(state.diets, t)) : [];
   return (
     <div className="screen-stack">
+      {templates.map((t) => (
+        <DietTemplateCard key={t.id} template={t} />
+      ))}
       {sorted.length === 0 ? (
         <EmptyState
           icon={<IconNutrition />}
@@ -119,6 +125,8 @@ function DietDetail({ diet, openNewMeal, onNewMealHandled }: { diet: Diet; openN
   const [editor, setEditor] = useState<{ meal: PlanMeal | null } | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // "⋯" ao lado do nome (13/12/2026): renomear, duplicar e excluir à mão, sem rolar até o fim.
+  const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
   const [weekday, setWeekday] = useState(weekdayOfKey(today));
 
@@ -156,7 +164,10 @@ function DietDetail({ diet, openNewMeal, onNewMealHandled }: { diet: Diet; openN
         </LinkButton>
       </div>
       <div className="diet-head">
-        <h2 className="diet-head__name">{diet.name}</h2>
+        <div className="diet-head__row">
+          <h2 className="diet-head__name">{diet.name}</h2>
+          <IconButton label="Opções da dieta" icon={<IconMore />} onClick={() => setMenu(true)} />
+        </div>
         {isActive ? (
           <p className="diet-head__status">
             <IconCheck aria-hidden="true" /> Dieta ativa: vale em todos os dias sem outra escolha.
@@ -236,6 +247,42 @@ function DietDetail({ diet, openNewMeal, onNewMealHandled }: { diet: Diet; openN
         </Button>
       </div>
 
+      <BottomSheet open={menu} onClose={() => setMenu(false)} title={diet.name}>
+        <div className="diet-menu">
+          <Button
+            fullWidth
+            icon={<IconEdit />}
+            onClick={() => {
+              setMenu(false);
+              setRenaming(true);
+            }}
+          >
+            Renomear
+          </Button>
+          <Button
+            fullWidth
+            icon={<IconDuplicate />}
+            disabled={busy}
+            onClick={() => {
+              setMenu(false);
+              void run(() => duplicateDiet(services, diet), "Dieta duplicada.");
+            }}
+          >
+            Duplicar dieta
+          </Button>
+          <Button
+            fullWidth
+            variant="danger"
+            icon={<IconDelete />}
+            onClick={() => {
+              setMenu(false);
+              setConfirmDelete(true);
+            }}
+          >
+            Excluir dieta
+          </Button>
+        </div>
+      </BottomSheet>
       <MealEditorSheet open={editor !== null} meal={editor?.meal ?? null} dietId={diet.id} onClose={() => setEditor(null)} />
       <DietNameSheet
         open={renaming}

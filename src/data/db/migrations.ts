@@ -76,15 +76,67 @@ function initialDiet(meals: unknown[]): { diets: unknown[]; prefs: unknown[] } {
   };
 }
 
-/** Lê a store inteira, regrava cada registro transformado e entrega os originais (dados pequenos). */
+interface RewriteStep {
+  transform: (record: unknown) => unknown;
+  after?: (records: unknown[]) => void;
+}
+
+/** Regravações pendentes por transação de upgrade e por store. */
+const pendingRewrites = new WeakMap<IDBTransaction, Map<string, RewriteStep[]>>();
+
+/**
+ * Lê a store inteira, regrava cada registro transformado e entrega a cada passo os registros como estavam
+ * na versão dele (dados pequenos).
+ *
+ * Num salto de várias versões (ex.: v3 → v7), todas as migrações rodam antes de qualquer leitura voltar. Se cada
+ * uma lesse e regravasse a store por conta própria, a mais nova leria os registros antigos e apagaria o trabalho das
+ * anteriores. Por isso as regravações da mesma store se juntam numa leitura só e se aplicam na ordem das versões.
+ */
 function rewriteStore(tx: IDBTransaction, name: string, transform: (record: unknown) => unknown, after?: (records: unknown[]) => void): void {
+  let stores = pendingRewrites.get(tx);
+  if (!stores) {
+    stores = new Map();
+    pendingRewrites.set(tx, stores);
+  }
+  const queued = stores.get(name);
+  if (queued) {
+    queued.push({ transform, after });
+    return;
+  }
+  const steps: RewriteStep[] = [{ transform, after }];
+  stores.set(name, steps);
   const store = tx.objectStore(name);
   const request = store.getAll();
   request.onsuccess = () => {
-    const records = request.result as unknown[];
-    for (const r of records) store.put(transform(r));
-    after?.(records);
+    stores.delete(name);
+    let records = request.result as unknown[];
+    for (const step of steps) {
+      step.after?.(records);
+      records = records.map(step.transform);
+    }
+    for (const r of records) store.put(r);
   };
+}
+
+// ---------- v7: trocas de alimento e opções de refeição ----------
+
+function planItemV6toV7(item: unknown): unknown {
+  return isRecord(item) ? { ...item, review: false, alternatives: [] } : item;
+}
+
+function planMealV6toV7(record: unknown): unknown {
+  if (!isRecord(record)) return record;
+  return { ...record, items: Array.isArray(record.items) ? record.items.map(planItemV6toV7) : record.items, options: [] };
+}
+
+/** Nas refeições da dieta, o item do dia nasce com o id do item da dieta: esse id vira a origem (`slot`). */
+function dayMealV6toV7(record: unknown): unknown {
+  if (!isRecord(record)) return record;
+  const fromPlan = typeof record.planMealId === "string";
+  const items = Array.isArray(record.items)
+    ? record.items.map((i) => (isRecord(i) ? { ...i, slot: fromPlan && typeof i.id === "string" ? i.id : null } : i))
+    : record.items;
+  return { ...record, items };
 }
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -197,6 +249,22 @@ export const MIGRATIONS: readonly Migration[] = [
     },
     // Backups das versões 1–5 não têm dados da Rotina: as stores ausentes são tratadas como vazias.
     upgradeBackupData: (data) => data,
+  },
+  {
+    version: 7,
+    description:
+      "Alimentação: trocas de alimento e opções da refeição inteira na dieta; cada item do dia guarda de qual item da dieta veio. Os registros existentes ganham listas vazias (sem trocas) e, nas refeições da dieta, o próprio id como origem.",
+    upgrade(_db, tx) {
+      rewriteStore(tx, "mealPlan", planMealV6toV7);
+      rewriteStore(tx, "dayMeals", dayMealV6toV7);
+    },
+    upgradeBackupData(data) {
+      return {
+        ...data,
+        ...(data.mealPlan ? { mealPlan: data.mealPlan.map(planMealV6toV7) } : {}),
+        ...(data.dayMeals ? { dayMeals: data.dayMeals.map(dayMealV6toV7) } : {}),
+      };
+    },
   },
 ];
 

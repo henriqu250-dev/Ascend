@@ -64,7 +64,7 @@ export function itemsTotal(items: readonly Pick<ItemSnapshot, "per" | "reference
 }
 
 /** Soma só dos itens marcados como comidos. */
-export function eatenTotal(items: readonly DayItem[]): Totals {
+export function eatenTotal(items: ReadonlyArray<Pick<DayItem, "eaten" | "per" | "referenceAmount" | "amount">>): Totals {
   return itemsTotal(items.filter((i) => i.eaten));
 }
 

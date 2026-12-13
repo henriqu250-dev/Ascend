@@ -7,6 +7,7 @@ import { getCatalog } from "../../data/catalog/catalog.ts";
 import type { NutritionRepository } from "../../data/repositories/nutritionRepository.ts";
 import { buildDayView, closeDay, dietForDay, type DayChange, type DayView } from "../../domain/nutrition/day.ts";
 import { buildEntries, type FoodEntry } from "../../domain/nutrition/entries.ts";
+import { buildDietFromTemplate, type DietTemplate } from "../../domain/nutrition/dietTemplates.ts";
 import { createDiet, dietFromDay, duplicateDiet as duplicateDietData } from "../../domain/nutrition/plan.ts";
 import type { DayMeal, Diet, Food, FoodPrefs, NutritionDay, NutritionGoals, NutritionPrefs, PlanMeal } from "../../domain/nutrition/types.ts";
 import { deviceTimeZone, logicalDayKey, type DayKey } from "../../domain/time/dates.ts";
@@ -170,6 +171,17 @@ export async function duplicateDiet(services: AppServices, diet: Diet): Promise<
   const now = nutritionStore.get();
   bump({ diets: [...now.diets, copy.diet], plan: [...now.plan, ...copy.meals] });
   return copy.diet;
+}
+
+/** Cria uma dieta pronta (refeições, trocas e opções). Como na primeira dieta criada, vira a ativa se não houver uma. */
+export async function installDietTemplate(services: AppServices, template: DietTemplate): Promise<Diet> {
+  const s = nutritionStore.get();
+  const created = buildDietFromTemplate(template, entriesOf(s), s.diets, newId, new Date());
+  await services.nutrition.saveDiet(created.diet, created.meals);
+  const now = nutritionStore.get();
+  bump({ diets: [...now.diets, created.diet], plan: [...now.plan, ...created.meals] });
+  if (!activeDietId(nutritionStore.get())) await savePrefs(services, created.diet.id);
+  return created.diet;
 }
 
 /** Salva as refeições de um dia como uma dieta nova, para reutilizar em outros dias. */

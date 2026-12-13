@@ -24,5 +24,5 @@ export const entries: Map<string, FoodEntry> = buildEntries([], foods, new Map()
 export const entryOf = (f: Food): FoodEntry => entries.get(f.id)!;
 
 export function meal(name: string, time: string, items: Array<[Food, number]>, weekdays = [0, 1, 2, 3, 4, 5, 6], dietId = DIET): PlanMeal {
-  return createPlanMeal({ name, time, weekdays, items: items.map(([f, amount]) => ({ id: newId(), foodId: f.id, amount, portion: null })) }, dietId, newId(), T0);
+  return createPlanMeal({ name, time, weekdays, items: items.map(([f, amount]) => ({ id: newId(), foodId: f.id, amount, portion: null, review: false, alternatives: [] })) }, dietId, newId(), T0);
 }

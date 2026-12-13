@@ -4,6 +4,43 @@
 
 ## Estado atual
 
+**Dieta de férias (13/12/2026): implementada e testada, aguardando sua avaliação.**
+- **O pedido:** criar a versão de férias do mesmo jeito que a primeira.
+- **O que entrou:** um segundo cartão "Dieta pronta" cria "Dieta de férias — Hipertrofia". Horários: 08:00, 10:30, 12:30, Pré-treino 14:30, 17:30, 21:00. Fica ≈ 2.104 kcal e 143 g de proteína por dia.
+- **Trocas por alimento** onde o texto aponta o alimento:
+  - pão integral, omelete e vitamina no café;
+  - no almoço: macarrão, batata inglesa, batata-doce e mandioca para o arroz; carne bovina, lombo e ovos para o frango.
+- **Opções da refeição inteira** onde o texto lista pratos:
+  - panqueca de banana e aveia no café;
+  - as quatro do lanche, do pré-treino, do jantar e da ceia.
+- **Pratos que a tabela não tem** entram pelos ingredientes, marcados "a conferir": panqueca, purê (batata cozida), escondidinho (frango desfiado + mandioca) e ovo mexido (ovo cozido).
+- **O cartão** agora lista de onde são as opções da refeição inteira, em vez de dizer sempre "da Ceia".
+- **As duas dietas convivem.** A de férias não vira a ativa se já existe uma: para trocar, é o "Usar como dieta ativa" que já existe, e o histórico dos dias fica.
+- **Testes:** completos, rodados: tipos, 458 de unidade, build e 173 no Chrome, sem falha. Novos: 3 de unidade e 1 no Chrome.
+- **Prévia** atualizada. Sem commit.
+
+**Dieta pronta e trocas de alimento (13/12/2026): implementado e testado, aguardando sua avaliação.** Desenho e plano: `docs/dieta-trocas.md`.
+- **A dieta:** o cartão "Dieta pronta" em Dietas cria "Hipertrofia e alimentação equilibrada", com as 6 refeições e os horários do texto, as trocas e as opções da refeição inteira (Ceia e iogurte do Lanche da manhã). Fica ≈ 2.143 kcal e 153 g de proteína por dia (catálogo TACO/TBCA).
+- **"A conferir":** 15 alimentos sem quantidade ou preparo no texto (arroz, feijão, carnes, legumes, aveia, iogurte, mamão, ovo) usam uma medida da tabela e levam a etiqueta. Ela sai quando ele muda a quantidade no editor da dieta.
+- **No Dia:** tocar num alimento com ⇄ abre as trocas (a da dieta e as outras, com kcal, macros e a diferença de proteína). A troca entra no mesmo lugar, só naquele dia. Na Ceia, "Opção da refeição" troca tudo. "Feito" marca a refeição; o check aparece na lista.
+- **Quantidade da troca:** a do texto quando ele diz (2 fatias, 1 banana). Senão, a mesma energia do original, arredondada em meia unidade/fatia ou a cada 5 g.
+- **Editor da dieta:** "Trocas (N)" embaixo de cada alimento tira e adiciona trocas; a busca já vem com a quantidade equivalente. As opções da refeição inteira aparecem e podem ser tiradas.
+- **Banco v7** (aditivo, também nos backups antigos): itens da dieta ganham trocas e marca; refeições ganham opções; itens do dia guardam de qual item da dieta vieram.
+- **Defeito achado e corrigido:** num salto de várias versões numa vez só (ex.: banco v3 → v7), a regravação da v7 lia os registros antes da v4 terminar e apagava o trabalho dela. Agora as regravações da mesma store se juntam, na ordem das versões. O teste do Chrome que pegou isso falhava antes e passa depois.
+- **Testes:** completos, tipos, 455 de unidade, build e 172 no Chrome, sem falha. Novos: 19 de unidade (trocas, migração, dieta pronta contra o catálogo) e 8 no Chrome (dieta pronta, troca do pão, Feito, voltar ao plano, Ceia, editor, backup, tela de 360 px).
+- **Fora desta etapa:** fotos do texto (vêm da internet), criar opção de refeição inteira no editor.
+- **Prévia** atualizada. Sem commit (o ⋯ de excluir dieta também segue sem commit; há um patch só dele).
+
+**Excluir dieta à vista (13/12/2026): implementado e testado, aguardando sua avaliação.**
+- **O pedido:** ter a opção de excluir dieta.
+- **O que havia:** "Excluir dieta" já existia, mas só no fim da tela da dieta, abaixo das refeições, fora da vista.
+- **O que mudou:** um botão "⋯" (Opções da dieta) ao lado do nome, no alto da tela, abre Renomear, Duplicar dieta e Excluir dieta. Excluir continua pedindo confirmação. Os botões do fim da tela continuam lá.
+- **Arquivos:** `src/features/nutrition/diets/DietsSection.tsx` e `Nutrition.css`.
+- **Teste novo:** o "⋯" duplica uma dieta e exclui a cópia, com o botão no alto da tela, e a lista volta a ser a mesma.
+- **O teste que falhava às vezes (offline da Alimentação) tem causa e correção.** A ajuda `go()` desses testes navegava logo depois de uma folha fechar. A folha ainda tirava a sua entrada do histórico um instante depois, e essa volta levava a tela para trás (6 em 60 tentativas num teste isolado). O teste offline vinha logo depois de "Cancelar" e recarregava em Alimentos. Além disso, trocar só o fim do endereço (depois do `#`) fazia a ajuda seguir com a tela anterior ainda montada. Agora `go()` espera as duas coisas (0 em 60). A correção é só nos testes; para uma pessoa a folha fecha bem antes do próximo toque. Outros arquivos de teste já esperavam do mesmo jeito.
+- **Testes:** completos, rodados de novo depois da correção: tipos, 436 de unidade, build e 164 no Chrome, sem falha. O arquivo da Alimentação também passou 4 vezes seguidas com o processador ocupado.
+- **Prévia** atualizada. Sem commit.
+
 **Logo novo (13/12/2026): nos ícones de instalação.**
 - **O desenho:** uma figura em salto, de braços para cima e joelho à frente, feita de fitas em menta e azul que dobram uma por baixo da outra, com brilho, sobre preto.
 - **A escolha:** você pediu um logo no estilo do exemplo que mandou, com desenho próprio, e escolheu "Menta e azul" entre três opções (prévia "Logo do ASCEND").

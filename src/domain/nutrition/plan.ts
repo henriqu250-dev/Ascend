@@ -6,10 +6,16 @@ import { itemsTotal, sumTotals, type Totals } from "./calc.ts";
 import { snapshotOf, type FoodEntry } from "./entries.ts";
 import { isItemPortion, REFERENCE_MAX } from "./food.ts";
 import { parseEditableItems, type EditableItem } from "./items.ts";
-import type { Diet, ItemSnapshot, NutritionPrefs, PlanItem, PlanMeal } from "./types.ts";
+import type { Diet, ItemSnapshot, NutritionPrefs, PlanAltItem, PlanAlternative, PlanItem, PlanMeal, PlanMealOption } from "./types.ts";
 
 export const MEAL_NAME_MAX = 40;
 export const DIET_NAME_MAX = 40;
+/** Limites das trocas: por alimento, alimentos numa troca, opções por refeição e alimentos numa opção. */
+export const ALTERNATIVES_MAX = 12;
+export const ALTERNATIVE_ITEMS_MAX = 4;
+export const ALTERNATIVE_NAME_MAX = 40;
+export const OPTIONS_MAX = 8;
+export const OPTION_ITEMS_MAX = 20;
 
 /** Atalhos de digitação ao criar uma refeição. Nada é criado automaticamente. */
 export const MEAL_NAME_SUGGESTIONS = ["Café da manhã", "Lanche da manhã", "Almoço", "Lanche da tarde", "Pré-treino", "Pós-treino", "Jantar", "Ceia"] as const;
@@ -55,13 +61,22 @@ export function validateMealForm(form: MealForm, entries: ReadonlyMap<string, Fo
   const parsed = parseEditableItems(form.items);
   if (!parsed.ok) for (const [id, message] of Object.entries(parsed.errors)) errors[`item-${id}`] = message;
   if (Object.keys(errors).length > 0 || !parsed.ok) return invalid(errors);
-  const items = parsed.items.map<PlanItem>((i) => ({ id: i.id, foodId: i.foodId, amount: i.amount, portion: i.portion }));
+  // Marca "a conferir" e trocas acompanham o item; a marca sai quando a quantidade é editada (ver ItemsEditor).
+  const extras = new Map(form.items.map((i) => [i.id, i]));
+  const items = parsed.items.map<PlanItem>((i) => ({
+    id: i.id,
+    foodId: i.foodId,
+    amount: i.amount,
+    portion: i.portion,
+    review: extras.get(i.id)?.review ?? false,
+    alternatives: extras.get(i.id)?.alternatives ?? [],
+  }));
   return ok({ ...basics, weekdays, items });
 }
 
 export function createPlanMeal(data: PlanMealData, dietId: string, id: string, now: Date): PlanMeal {
   const at = now.toISOString();
-  return { id, dietId, ...data, createdAt: at, updatedAt: at };
+  return { id, dietId, ...data, options: [], createdAt: at, updatedAt: at };
 }
 
 export function updatePlanMeal(meal: PlanMeal, data: PlanMealData, now: Date): PlanMeal {
@@ -110,14 +125,28 @@ export function dietDayTotals(plan: readonly PlanMeal[], dietId: string, dayKey:
   return sumTotals(mealsForDay(plan, dietId, dayKey).map((m) => mealTotals(m, entries)));
 }
 
-export function isFoodInPlan(plan: readonly PlanMeal[], foodId: string): boolean {
-  return plan.some((m) => m.items.some((i) => i.foodId === foodId));
+/** Todos os alimentos de uma refeição da dieta: os principais, as trocas e as opções da refeição inteira. */
+export function mealFoodIds(meal: PlanMeal): Set<string> {
+  const ids = new Set<string>();
+  const add = (items: readonly PlanItem[]) => {
+    for (const i of items) {
+      ids.add(i.foodId);
+      for (const alt of i.alternatives) for (const a of alt.items) ids.add(a.foodId);
+    }
+  };
+  add(meal.items);
+  for (const o of meal.options) add(o.items);
+  return ids;
 }
 
-/** Onde um alimento é usado: "Almoço (Dieta de treino)". */
+export function isFoodInPlan(plan: readonly PlanMeal[], foodId: string): boolean {
+  return plan.some((m) => mealFoodIds(m).has(foodId));
+}
+
+/** Onde um alimento é usado (inclusive como troca ou opção): "Almoço (Dieta de treino)". */
 export function foodUsage(plan: readonly PlanMeal[], diets: readonly Diet[], foodId: string): string[] {
   const names = new Map(diets.map((d) => [d.id, d.name]));
-  return plan.filter((m) => m.items.some((i) => i.foodId === foodId)).map((m) => `${m.name} (${names.get(m.dietId) ?? "dieta"})`);
+  return plan.filter((m) => mealFoodIds(m).has(foodId)).map((m) => `${m.name} (${names.get(m.dietId) ?? "dieta"})`);
 }
 
 export function weekdaysLabel(weekdays: readonly number[], weekStartsOn: WeekStart): string {
@@ -187,7 +216,8 @@ export function dietFromDay(
       weekdays: [...ALL_WEEKDAYS],
       items: m.items
         .filter((it) => m.status !== "consumida" || it.eaten)
-        .map((it) => ({ id: newId(), foodId: it.foodId, amount: it.amount, portion: it.portion ? { ...it.portion } : null })),
+        .map((it) => ({ id: newId(), foodId: it.foodId, amount: it.amount, portion: it.portion ? { ...it.portion } : null, review: false, alternatives: [] })),
+      options: [],
       // Mantém a ordem do dia mesmo com horários iguais.
       createdAt: new Date(now.getTime() + i).toISOString(),
       updatedAt: at,
@@ -197,11 +227,8 @@ export function dietFromDay(
 
 // ---------- Validação estrutural (banco e backup) ----------
 
-export function isPlanItem(i: unknown): i is PlanItem {
+function hasAmount(i: Record<string, unknown>): boolean {
   return (
-    isPlainObject(i) &&
-    Object.keys(i).sort().join(",") === "amount,foodId,id,portion" &&
-    typeof i.id === "string" &&
     typeof i.foodId === "string" &&
     i.foodId.length > 0 &&
     typeof i.amount === "number" &&
@@ -212,11 +239,65 @@ export function isPlanItem(i: unknown): i is PlanItem {
   );
 }
 
+function uniqueIds(list: ReadonlyArray<{ id: string }>): boolean {
+  return new Set(list.map((x) => x.id)).size === list.length;
+}
+
+export function isPlanAltItem(i: unknown): i is PlanAltItem {
+  return isPlainObject(i) && Object.keys(i).sort().join(",") === "amount,foodId,portion" && hasAmount(i);
+}
+
+export function isPlanAlternative(v: unknown): v is PlanAlternative {
+  if (!isPlainObject(v) || Object.keys(v).sort().join(",") !== "id,items,name") return false;
+  const items = v.items;
+  return (
+    typeof v.id === "string" &&
+    v.id.length > 0 &&
+    (v.name === null || (typeof v.name === "string" && v.name === cleanText(v.name) && v.name.length >= 1 && v.name.length <= ALTERNATIVE_NAME_MAX)) &&
+    Array.isArray(items) &&
+    items.length >= 1 &&
+    items.length <= ALTERNATIVE_ITEMS_MAX &&
+    items.every(isPlanAltItem)
+  );
+}
+
+export function isPlanItem(i: unknown): i is PlanItem {
+  if (!isPlainObject(i) || Object.keys(i).sort().join(",") !== "alternatives,amount,foodId,id,portion,review") return false;
+  const alternatives = i.alternatives;
+  return (
+    typeof i.id === "string" &&
+    hasAmount(i) &&
+    typeof i.review === "boolean" &&
+    Array.isArray(alternatives) &&
+    alternatives.length <= ALTERNATIVES_MAX &&
+    alternatives.every(isPlanAlternative) &&
+    uniqueIds(alternatives as PlanAlternative[])
+  );
+}
+
+export function isPlanMealOption(v: unknown): v is PlanMealOption {
+  if (!isPlainObject(v) || Object.keys(v).sort().join(",") !== "id,items,name") return false;
+  const items = v.items;
+  return (
+    typeof v.id === "string" &&
+    v.id.length > 0 &&
+    typeof v.name === "string" &&
+    v.name === cleanText(v.name) &&
+    v.name.length >= 1 &&
+    v.name.length <= MEAL_NAME_MAX &&
+    Array.isArray(items) &&
+    items.length >= 1 &&
+    items.length <= OPTION_ITEMS_MAX &&
+    items.every(isPlanItem)
+  );
+}
+
 export function isPlanMealRecord(v: unknown): v is PlanMeal {
   if (!isPlainObject(v)) return false;
-  if (Object.keys(v).sort().join(",") !== "createdAt,dietId,id,items,name,time,updatedAt,weekdays") return false;
+  if (Object.keys(v).sort().join(",") !== "createdAt,dietId,id,items,name,options,time,updatedAt,weekdays") return false;
   const items = v.items;
   const weekdays = v.weekdays;
+  const options = v.options;
   return (
     typeof v.id === "string" &&
     v.id.length > 0 &&
@@ -234,6 +315,12 @@ export function isPlanMealRecord(v: unknown): v is PlanMeal {
     weekdays.every((d) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6) &&
     Array.isArray(items) &&
     items.every(isPlanItem) &&
+    Array.isArray(options) &&
+    options.length <= OPTIONS_MAX &&
+    options.every(isPlanMealOption) &&
+    // Os ids dos itens (origem das trocas no dia) não se repetem entre a refeição e as opções.
+    uniqueIds([...(items as PlanItem[]), ...(options as PlanMealOption[]).flatMap((o) => o.items)]) &&
+    uniqueIds(options as PlanMealOption[]) &&
     isIsoDateTime(v.createdAt) &&
     isIsoDateTime(v.updatedAt)
   );

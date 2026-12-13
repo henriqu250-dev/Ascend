@@ -48,7 +48,8 @@ describe("Rotina: banco", () => {
         });
       const before = await dump(v5);
       v5.close();
-      const v6 = await h.openDatabase({ name: "t-v5-v6" });
+      // Até a v6 (a migração deste teste); a v7 (trocas na dieta) tem o teste dela em nutrition-swaps.test.ts.
+      const v6 = await h.openDatabase({ name: "t-v5-v6", migrations: h.MIGRATIONS.slice(0, 6) });
       const afterDump = await dump(v6);
       const schema = await h.readSchemaInfo(v6);
       const idx = await v6.transaction(["routineItems", "routineChecks"], "readonly", async (tx) => ({

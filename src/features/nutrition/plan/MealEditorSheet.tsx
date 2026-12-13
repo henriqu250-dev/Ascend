@@ -13,10 +13,10 @@ import {
   updatePlanMeal,
   validateMealForm,
 } from "../../../domain/nutrition/plan.ts";
-import type { PlanMeal } from "../../../domain/nutrition/types.ts";
+import type { PlanMeal, PlanMealOption } from "../../../domain/nutrition/types.ts";
 import type { FieldErrors } from "../../../domain/shared/validation.ts";
 import { weekdayOrder, weekdayShortLabel } from "../../../domain/time/dates.ts";
-import { BottomSheet, Button, Chip, ConfirmSheet, showToast, TextField, TimeField, useStore, WeekdayPicker } from "../../../ui/index.ts";
+import { BottomSheet, Button, Chip, ConfirmSheet, IconButton, showToast, TextField, TimeField, useStore, WeekdayPicker } from "../../../ui/index.ts";
 import { IconDelete, IconDuplicate } from "../../../ui/icons.ts";
 import { ItemsEditor } from "../shared/ItemsEditor.tsx";
 import { deletePlanMeal, newId, savePlanMeal, useEntries, useNutrition } from "../state.ts";
@@ -39,6 +39,7 @@ export function MealEditorSheet({ open, meal, dietId, onClose }: MealEditorSheet
   const [time, setTime] = useState("");
   const [weekdays, setWeekdays] = useState<number[]>([...ALL_WEEKDAYS]);
   const [items, setItems] = useState<EditableItem[]>([]);
+  const [options, setOptions] = useState<PlanMealOption[]>([]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -50,6 +51,7 @@ export function MealEditorSheet({ open, meal, dietId, onClose }: MealEditorSheet
     setTime(meal?.time ?? "");
     setWeekdays(meal ? [...meal.weekdays] : [...ALL_WEEKDAYS]);
     setItems(meal ? meal.items.map((i) => editableFromPlanItem(i, entries)).filter((i): i is EditableItem => i !== null) : []);
+    setOptions(meal ? meal.options : []);
     setErrors({});
   }, [open, meal?.id]);
 
@@ -64,7 +66,7 @@ export function MealEditorSheet({ open, meal, dietId, onClose }: MealEditorSheet
     setSaving(true);
     try {
       const saved = meal ? updatePlanMeal(meal, result.value, new Date()) : createPlanMeal(result.value, dietId, newId(), new Date());
-      await savePlanMeal(services, saved);
+      await savePlanMeal(services, { ...saved, options });
       showToast({ tone: "success", message: meal ? "Refeição atualizada." : "Refeição criada." });
       onClose();
     } catch {
@@ -141,11 +143,28 @@ export function MealEditorSheet({ open, meal, dietId, onClose }: MealEditorSheet
           />
           <div className="meal-form__items">
             <h3 className="meal-form__subtitle">Alimentos</h3>
-            <ItemsEditor items={items} onChange={setItems} errors={itemErrors} />
+            <ItemsEditor items={items} onChange={setItems} errors={itemErrors} editAlternatives />
             <p className="meal-form__total num">
               Total da refeição ≈ {formatKcal(total.kcal)} kcal, {formatMacros(total)}
             </p>
           </div>
+          {options.length > 0 ? (
+            <div className="meal-form__items">
+              <h3 className="meal-form__subtitle">Opções da refeição inteira</h3>
+              <p className="section-note">No Dia, "Opção da refeição" troca todos os alimentos de uma vez.</p>
+              <ul className="alternatives__list">
+                {options.map((o) => (
+                  <li key={o.id} className="alternatives__row">
+                    <span className="alternatives__info">
+                      <span className="alternatives__title">{o.name}</span>
+                      <span className="alternatives__detail">{o.items.map((i) => entries.get(i.foodId)?.name ?? "Alimento não encontrado").join(" + ")}</span>
+                    </span>
+                    <IconButton label={`Tirar a opção ${o.name}`} icon={<IconDelete />} onClick={() => setOptions((list) => list.filter((x) => x.id !== o.id))} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {meal ? (
             <div className="meal-form__manage">
               <Button variant="quiet" icon={<IconDuplicate />} onClick={onDuplicate}>

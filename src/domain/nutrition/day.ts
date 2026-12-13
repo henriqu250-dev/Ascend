@@ -80,7 +80,7 @@ function copySnapshot(s: ItemSnapshot): ItemSnapshot {
 }
 
 function copyItem(i: DayItem): DayItem {
-  return { ...copySnapshot(i), id: i.id, eaten: i.eaten };
+  return { ...copySnapshot(i), id: i.id, eaten: i.eaten, slot: i.slot };
 }
 
 function viewFromPlan(meal: PlanMeal, entries: ReadonlyMap<string, FoodEntry>): MealView {
@@ -91,7 +91,7 @@ function viewFromPlan(meal: PlanMeal, entries: ReadonlyMap<string, FoodEntry>): 
     if (!entry) continue;
     const snap = snapshotOf(entry, item.amount, item.portion);
     planned.push(snap);
-    items.push({ ...copySnapshot(snap), id: item.id, eaten: true });
+    items.push({ ...copySnapshot(snap), id: item.id, eaten: true, slot: item.id });
   }
   return {
     key: `plan:${meal.id}`,
@@ -227,9 +227,16 @@ export function toggleConsumed(view: MealView, ctx: EditContext): DayChange {
   return applyMealEdit(view, { status: view.status === "consumida" ? "pendente" : "consumida", items: view.items }, ctx);
 }
 
-/** Desfaz os ajustes do dia, voltando aos itens planejados. */
-export function restorePlanned(view: MealView, ctx: EditContext): DayChange {
-  const items = view.planned.map((p) => ({ ...copySnapshot(p), id: ctx.newId(), eaten: true }));
+/**
+ * Desfaz os ajustes do dia, voltando aos itens planejados. Com a refeição da dieta (ainda igual ao planejado),
+ * os itens voltam com o id e a origem dos itens da dieta, e as trocas continuam disponíveis.
+ */
+export function restorePlanned(view: MealView, ctx: EditContext, planMeal?: PlanMeal | null): DayChange {
+  const source = planMeal && planMeal.items.length === view.planned.length && planMeal.items.every((p, i) => p.foodId === view.planned[i]?.foodId) ? planMeal.items : null;
+  const items = view.planned.map<DayItem>((p, i) => {
+    const id = source?.[i]?.id ?? null;
+    return { ...copySnapshot(p), id: id ?? ctx.newId(), eaten: true, slot: id };
+  });
   return applyMealEdit(view, { status: view.status, items }, ctx);
 }
 
@@ -291,8 +298,8 @@ export function nextPendingMeal(view: DayView, nowTime: TimeOfDay): MealView | n
   return view.meals.find((m) => m.status === "pendente" && timeSortKey(m.time) >= now) ?? null;
 }
 
-export function newDayItem(entry: FoodEntry, amount: number, portion: ItemPortion | null, id: string): DayItem {
-  return { ...snapshotOf(entry, amount, portion), id, eaten: true };
+export function newDayItem(entry: FoodEntry, amount: number, portion: ItemPortion | null, id: string, slot: string | null = null): DayItem {
+  return { ...snapshotOf(entry, amount, portion), id, eaten: true, slot };
 }
 
 export interface MealShare {
@@ -343,7 +350,13 @@ export function isDayMealRecord(v: unknown): v is DayMeal {
     Array.isArray(planned) &&
     planned.every((p) => isItemSnapshot(p)) &&
     Array.isArray(items) &&
-    items.every((i) => isItemSnapshot(i, ["eaten", "id"]) && typeof (i as DayItem).id === "string" && typeof (i as DayItem).eaten === "boolean") &&
+    items.every(
+      (i) =>
+        isItemSnapshot(i, ["eaten", "id", "slot"]) &&
+        typeof (i as DayItem).id === "string" &&
+        typeof (i as DayItem).eaten === "boolean" &&
+        ((i as DayItem).slot === null || (typeof (i as DayItem).slot === "string" && ((i as DayItem).slot as string).length > 0)),
+    ) &&
     typeof v.customized === "boolean" &&
     (v.statusAt === null || isIsoDateTime(v.statusAt)) &&
     isIsoDateTime(v.createdAt) &&

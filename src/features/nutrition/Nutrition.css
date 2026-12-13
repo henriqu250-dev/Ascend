@@ -508,8 +508,22 @@
   align-items: flex-start;
   gap: var(--space-2);
 }
+.diet-head__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  align-self: stretch;
+}
 .diet-head__name {
   font-size: var(--text-2xl);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.diet-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 .diet-head__status {
   display: inline-flex;
@@ -654,4 +668,118 @@
   .meal-row__toggle.is-on svg {
     animation: none;
   }
+}
+
+/* Dieta pronta (13/12/2026): mesmo desenho do cartão da rotina pronta, no verde da Alimentação. */
+.diet-template {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--surface-highlight);
+}
+.diet-template__label {
+  color: var(--area);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.diet-template__name {
+  font-size: var(--text-2xl);
+}
+.diet-template__meals {
+  font-size: var(--text-md);
+}
+.diet-template__detail {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.diet-template > .btn {
+  margin-top: var(--space-2);
+}
+
+/* Trocas: ícone no alimento que tem trocas, etiquetas ("a conferir", "troca de…") e lista no editor da dieta. */
+.items__swap-icon {
+  margin-left: 6px;
+  color: var(--area);
+  font-size: 15px;
+  vertical-align: -2px;
+}
+.items__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 2px 0;
+}
+.items__tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--area-veil);
+  color: var(--area);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.items__tag--review {
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+}
+.swap-original {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.alternatives {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.alternatives__list {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+.alternatives__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.alternatives__row + .alternatives__row {
+  border-top: 1px solid var(--border);
+}
+.alternatives__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.alternatives__title {
+  overflow-wrap: anywhere;
+}
+.alternatives__detail {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.items__row:has(> .items__alts) {
+  flex-wrap: wrap;
+}
+.items__alts {
+  display: inline-flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--area);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+.items__row > .check ~ .items__alts {
+  padding-left: 32px;
 }

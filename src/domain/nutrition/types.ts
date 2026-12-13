@@ -66,11 +66,37 @@ export interface ItemPortion {
   count: number;
 }
 
+/** Alimento de uma troca, com a quantidade na unidade base (como no item da dieta). */
+export interface PlanAltItem {
+  foodId: string;
+  amount: number;
+  portion: ItemPortion | null;
+}
+
+/** Troca de um alimento da dieta: um ou mais alimentos que podem ocupar o lugar dele num dia. */
+export interface PlanAlternative {
+  id: string;
+  /** Nome da troca com mais de um alimento (ex.: "Vitamina de fruta com leite"); null = nome dos alimentos. */
+  name: string | null;
+  items: PlanAltItem[];
+}
+
 export interface PlanItem {
   id: string;
   foodId: string;
   amount: number;
   portion: ItemPortion | null;
+  /** Quantidade ou preparo ainda a conferir (ex.: dieta pronta sem a quantidade no texto). */
+  review: boolean;
+  /** Trocas previstas na dieta para este alimento. */
+  alternatives: PlanAlternative[];
+}
+
+/** Opção da refeição inteira (ex.: Ceia "escolha uma opção"): troca todos os alimentos de uma vez. */
+export interface PlanMealOption {
+  id: string;
+  name: string;
+  items: PlanItem[];
 }
 
 /** Dieta salva: um conjunto de refeições que pode ser seguido em qualquer dia. */
@@ -89,6 +115,8 @@ export interface PlanMeal {
   /** 0 = domingo … 6 = sábado. */
   weekdays: number[];
   items: PlanItem[];
+  /** Opções da refeição inteira (a principal são os `items`). */
+  options: PlanMealOption[];
   createdAt: string;
   updatedAt: string;
 }
@@ -111,6 +139,11 @@ export interface DayItem extends ItemSnapshot {
   id: string;
   /** Se o alimento foi de fato comido (conta no consumido quando a refeição está Consumida). */
   eaten: boolean;
+  /**
+   * Item da dieta cujo lugar este alimento ocupa (o próprio, uma troca dele ou um item de uma opção da refeição).
+   * null = alimento acrescentado no dia ou refeição extra.
+   */
+  slot: string | null;
 }
 
 /** Registro de uma refeição em um dia lógico. */

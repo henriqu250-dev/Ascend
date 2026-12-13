@@ -256,8 +256,8 @@ describe("Dietas salvas", () => {
 });
 
 describe("Migração da Alimentação para a v4", () => {
-  test("a v4 segue no histórico; o esquema atual é o 6 (Rotina)", () => {
-    assert.equal(LATEST_VERSION, 6);
+  test("a v4 segue no histórico; o esquema atual é o 7 (trocas na dieta)", () => {
+    assert.equal(LATEST_VERSION, 7);
   });
 
   test("backup da Fase 1 (v3) é convertido: plano vira a dieta ativa, medidas e macros opcionais passam a existir", async () => {
@@ -279,10 +279,18 @@ describe("Migração da Alimentação para a v4", () => {
     const d = read.backup.data;
     assert.deepEqual(d.diets, [{ id: "dieta-inicial", name: "Minha dieta", createdAt: at, updatedAt: at }]);
     assert.deepEqual(d.nutritionPrefs, [{ id: "prefs", activeDietId: "dieta-inicial", updatedAt: at }]);
-    assert.deepEqual((d.mealPlan as Array<{ dietId: string; weekdays: number[]; items: unknown[] }>)[0], { ...mealV3, dietId: "dieta-inicial", items: [{ id: "i1", foodId: "f1", amount: 150, portion: null }] });
+    // Lido hoje, o backup passa por todas as versões: a v7 acrescenta trocas e opções vazias.
+    assert.deepEqual((d.mealPlan as Array<{ dietId: string; weekdays: number[]; items: unknown[] }>)[0], {
+      ...mealV3,
+      dietId: "dieta-inicial",
+      items: [{ id: "i1", foodId: "f1", amount: 150, portion: null, review: false, alternatives: [] }],
+      options: [],
+    });
     assert.deepEqual(d.foods, [{ id: "f1", name: "Arroz cozido", searchKey: "arroz cozido", unit: "g", referenceAmount: 100, per: foodV3.per, notes: "", archived: false, createdAt: at, updatedAt: at, portions: [] }]);
     assert.deepEqual(d.foodPrefs, [{ foodId: "f1", lastUsedAt: at, useCount: 1, portions: [] }]);
     assert.equal((d.dayMeals as DayMeal[])[0]!.items[0]!.portion, null);
+    // Item de refeição da dieta: a origem (slot) é o próprio id, para as trocas funcionarem no dia.
+    assert.equal((d.dayMeals as DayMeal[])[0]!.items[0]!.slot, "i1");
     assert.deepEqual(d.nutritionDays, [{ dayKey: "2026-11-30", closedAt: at, dietId: null }]);
   });
 

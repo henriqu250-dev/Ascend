@@ -4,7 +4,7 @@ import { isCatalogId } from "../../domain/nutrition/catalog.ts";
 import { isDayMealRecord, isNutritionDayRecord } from "../../domain/nutrition/day.ts";
 import { isFoodPrefsRecord, isFoodRecord } from "../../domain/nutrition/food.ts";
 import { isGoalsRecord } from "../../domain/nutrition/history.ts";
-import { isDietRecord, isNutritionPrefsRecord, isPlanMealRecord } from "../../domain/nutrition/plan.ts";
+import { isDietRecord, isNutritionPrefsRecord, isPlanMealRecord, mealFoodIds } from "../../domain/nutrition/plan.ts";
 import type { DayMeal, Diet, Food, FoodPrefs, NutritionDay, NutritionPrefs, PlanMeal } from "../../domain/nutrition/types.ts";
 import { getCatalog } from "../catalog/catalog.ts";
 import { isSettingsRecord } from "../../domain/settings/settings.ts";
@@ -73,8 +73,8 @@ export function crossCheck(data: BackupData): string | null {
   const dietIds = new Set((data.diets as Diet[] | undefined)?.map((d) => d.id) ?? []);
   for (const meal of (data.mealPlan as PlanMeal[] | undefined) ?? []) {
     if (!dietIds.has(meal.dietId)) return `a refeição "${meal.name}" pertence a uma dieta que não está no backup`;
-    const missing = meal.items.find((i) => !knownFood(i.foodId));
-    if (missing) return `a refeição "${meal.name}" usa um alimento que não está no backup`;
+    // Conta também os alimentos das trocas e das opções da refeição inteira.
+    if ([...mealFoodIds(meal)].some((id) => !knownFood(id))) return `a refeição "${meal.name}" usa um alimento que não está no backup`;
   }
   for (const p of (data.foodPrefs as FoodPrefs[] | undefined) ?? []) {
     if (!knownFood(p.foodId)) return "há medidas ou uso de um alimento que não está no backup";

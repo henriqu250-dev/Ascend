@@ -38,10 +38,10 @@ describe("IndexedDB: schema e migrações", () => {
       db.close();
       return { version: db.version, stores, schema, install };
     });
-    assert.equal(r.version, 6);
+    assert.equal(r.version, 7);
     assert.deepEqual(r.stores.sort(), ["backupLog", "customExercises", "dayMeals", "diets", "exercisePrefs", "foodPrefs", "foods", "mealPlan", "meta", "nutritionDays", "nutritionGoals", "nutritionPrefs", "routineChecks", "routineItems", "settings", "trainingPrefs", "trainingPrograms", "trainingSessions"]);
-    assert.equal(r.schema?.version, 6);
-    assert.deepEqual(r.schema?.history.map((h) => [h.from, h.to]), [[0, 6]]);
+    assert.equal(r.schema?.version, 7);
+    assert.deepEqual(r.schema?.history.map((h) => [h.from, h.to]), [[0, 7]]);
     assert.match(r.install?.installId ?? "", /^[0-9a-f-]{36}$/);
   });
 
@@ -60,11 +60,11 @@ describe("IndexedDB: schema e migrações", () => {
       v2.close();
       return { version: v2.version, settings, history: schema?.history.map((x) => [x.from, x.to]), stores };
     });
-    assert.equal(r.version, 6);
+    assert.equal(r.version, 7);
     assert.deepEqual(r.settings, { id: "app", displayName: "Ana", updatedAt: "2026-12-01T10:00:00.000Z", weekStartsOn: 1 });
     assert.deepEqual(r.history, [
       [0, 1],
-      [1, 6],
+      [1, 7],
     ]);
     assert.ok(r.stores.includes("backupLog"));
   });
@@ -137,7 +137,7 @@ describe("IndexedDB: schema e migrações", () => {
       return { notified, version: fresh.version, closedCode };
     });
     assert.equal(r.notified, true);
-    assert.equal(r.version, 6);
+    assert.equal(r.version, 7);
     assert.equal(r.closedCode, "closed");
   });
 });
@@ -239,7 +239,7 @@ describe("Alimentação no banco (v4)", () => {
       v4.close();
       return { version: v4.version, name: settings.displayName, foods: nutrition.foods.length, diets: nutrition.diets.length, plan: nutrition.plan.length, history: schema?.history.map((x) => [x.from, x.to]) };
     });
-    assert.deepEqual(r, { version: 6, name: "Fase Zero", foods: 0, diets: 0, plan: 0, history: [[0, 2], [2, 6]] });
+    assert.deepEqual(r, { version: 7, name: "Fase Zero", foods: 0, diets: 0, plan: 0, history: [[0, 2], [2, 7]] });
   });
 
   test("banco da Fase 1 (v3) com dados reais migra para a v4: o plano vira a dieta ativa, nada se perde", async () => {
@@ -267,15 +267,17 @@ describe("Alimentação no banco (v4)", () => {
       v4.close();
       return { all, records, history: schema?.history.map((x) => [x.from, x.to]), indexes };
     });
-    assert.deepEqual(r.history, [[0, 3], [3, 6]]);
+    assert.deepEqual(r.history, [[0, 3], [3, 7]]);
     assert.deepEqual(r.all.diets.map((d) => [d.id, d.name]), [["dieta-inicial", "Minha dieta"]]);
     assert.equal(r.all.prefs?.activeDietId, "dieta-inicial");
-    assert.deepEqual(r.all.plan.map((m) => [m.id, m.dietId, m.weekdays, m.items]), [["m1", "dieta-inicial", [1, 3, 5], [{ id: "i1", foodId: "f1", amount: 150, portion: null }]]]);
+    // Salto v3 → v7 numa atualização só: as mudanças da v4 (dieta, medida) e da v7 (trocas) valem juntas.
+    assert.deepEqual(r.all.plan.map((m) => [m.id, m.dietId, m.weekdays, m.items, m.options]), [["m1", "dieta-inicial", [1, 3, 5], [{ id: "i1", foodId: "f1", amount: 150, portion: null, review: false, alternatives: [] }], []]]);
     assert.deepEqual(r.all.foods.map((f) => [f.id, f.portions, "lastUsedAt" in f]), [["f1", [], false]]);
     assert.deepEqual(r.all.foodPrefs, [{ foodId: "f1", lastUsedAt: "2026-11-30T12:00:00.000Z", useCount: 1, portions: [] }]);
     assert.deepEqual(r.all.days, [{ dayKey: "2026-11-30", closedAt: "2026-11-28T10:00:00.000Z", dietId: null }]);
     assert.equal(r.all.goals?.kcal, 2000);
     assert.equal(r.records[0]?.items[0]?.portion, null);
+    assert.equal(r.records[0]?.items[0]?.slot, "i1");
     assert.equal(r.records[0]?.status, "consumida");
     assert.deepEqual(r.indexes, ["by_searchKey"]);
   });
@@ -290,9 +292,9 @@ describe("Alimentação no banco (v4)", () => {
       await repo.saveFood(food);
       await repo.saveDiet({ id: "d1", name: "Minha dieta", createdAt: at, updatedAt: at });
       await repo.savePrefs({ id: "prefs", activeDietId: "d1", updatedAt: at });
-      await repo.savePlanMeal({ id: "m1", dietId: "d1", name: "Almoço", time: "12:30", weekdays: [0, 1, 2, 3, 4, 5, 6], items: [{ id: "i1", foodId: "f1", amount: 150, portion: null }, { id: "i2", foodId: "taco:3", amount: 100, portion: { label: "colher de servir cheia", amount: 55, count: 2 } }], createdAt: at, updatedAt: at });
+      await repo.savePlanMeal({ id: "m1", dietId: "d1", name: "Almoço", time: "12:30", weekdays: [0, 1, 2, 3, 4, 5, 6], items: [{ id: "i1", foodId: "f1", amount: 150, portion: null, review: false, alternatives: [] }, { id: "i2", foodId: "taco:3", amount: 100, portion: { label: "colher de servir cheia", amount: 55, count: 2 }, review: false, alternatives: [] }], options: [], createdAt: at, updatedAt: at });
       const snap = { foodId: "f1", name: "Arroz", unit: "g" as const, referenceAmount: 100, per: food.per, amount: 150, portion: null };
-      const rec = (id: string, dayKey: string) => ({ id, dayKey, planMealId: "m1", name: "Almoço", time: "12:30", status: "consumida" as const, planned: [snap], items: [{ ...snap, id: "i1", eaten: true }], customized: false, statusAt: at, createdAt: at, updatedAt: at });
+      const rec = (id: string, dayKey: string) => ({ id, dayKey, planMealId: "m1", name: "Almoço", time: "12:30", status: "consumida" as const, planned: [snap], items: [{ ...snap, id: "i1", eaten: true, slot: "i1" }], customized: false, statusAt: at, createdAt: at, updatedAt: at });
       const touched = await repo.applyDayChange({ put: [rec("r1", "2026-11-29"), rec("r2", "2026-11-30"), rec("r3", "2026-12-01")], remove: [], touchFoods: ["f1", "taco:3"] }, new Date("2026-12-01T12:00:00Z"));
       const day = (await repo.dayRecords("2026-11-30")).map((x) => x.id);
       const range = (await repo.rangeRecords("2026-11-30", "2026-12-01")).map((x) => x.id).sort();
@@ -328,8 +330,8 @@ describe("Alimentação no banco (v4)", () => {
       const db = await h.openDatabase({ name: "t-dieta" });
       const repo = h.createNutritionRepository(db);
       const at = "2026-12-01T10:00:00.000Z";
-      await repo.saveDiet({ id: "d1", name: "Treino", createdAt: at, updatedAt: at }, [{ id: "m1", dietId: "d1", name: "Almoço", time: "12:30", weekdays: [1], items: [], createdAt: at, updatedAt: at }]);
-      await repo.saveDiet({ id: "d2", name: "Descanso", createdAt: at, updatedAt: at }, [{ id: "m2", dietId: "d2", name: "Jantar", time: "20:00", weekdays: [1], items: [], createdAt: at, updatedAt: at }]);
+      await repo.saveDiet({ id: "d1", name: "Treino", createdAt: at, updatedAt: at }, [{ id: "m1", dietId: "d1", name: "Almoço", time: "12:30", weekdays: [1], items: [], options: [], createdAt: at, updatedAt: at }]);
+      await repo.saveDiet({ id: "d2", name: "Descanso", createdAt: at, updatedAt: at }, [{ id: "m2", dietId: "d2", name: "Jantar", time: "20:00", weekdays: [1], items: [], options: [], createdAt: at, updatedAt: at }]);
       await repo.closeDays([], [{ dayKey: "2026-11-30", closedAt: at, dietId: "d1" }]);
       await repo.setDayDiet("2026-12-05", "d1");
       await repo.deleteDiet("d1", { id: "prefs", activeDietId: "d2", updatedAt: at });
@@ -350,7 +352,7 @@ describe("Alimentação no banco (v4)", () => {
       await repo.saveFood({ ...base, id: "usado", name: "X", searchKey: "x" });
       await repo.saveFood({ ...base, id: "livre", name: "Y", searchKey: "y" });
       await repo.saveFoodPrefs({ foodId: "livre", lastUsedAt: at, useCount: 2, portions: [] });
-      await repo.savePlanMeal({ id: "m1", dietId: "d1", name: "Jantar", time: "20:00", weekdays: [1], items: [{ id: "i1", foodId: "usado", amount: 10, portion: null }], createdAt: at, updatedAt: at });
+      await repo.savePlanMeal({ id: "m1", dietId: "d1", name: "Jantar", time: "20:00", weekdays: [1], items: [{ id: "i1", foodId: "usado", amount: 10, portion: null, review: false, alternatives: [] }], options: [], createdAt: at, updatedAt: at });
       let blocked = "";
       try {
         await repo.deleteFood("usado");
