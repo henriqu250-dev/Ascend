@@ -341,6 +341,8 @@ Proteína ▓▓▓▓▓░  Carboidrato ▓▓▓░░  Gordura ▓▓▓▓�
 
 ### 4.4 Rotina (roxo)
 
+> **13/12/2026:** esta seção e a decisão D3 foram substituídas pelo escopo aprovado em [`rotina-escopo.md`](rotina-escopo.md). A Rotina passou a ter Diário, Semanal e Mensal, hábitos, deveres e lembretes, e o check que carrega.
+
 ```
 Rotina                                           ⋯
 Domingo, 6 de dezembro

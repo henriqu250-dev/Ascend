@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import type { Database } from "../data/db/database.ts";
 import type { BackupLogRepository } from "../data/repositories/backupLogRepository.ts";
 import type { NutritionRepository } from "../data/repositories/nutritionRepository.ts";
+import type { RoutineRepository } from "../data/repositories/routineRepository.ts";
 import type { SettingsRepository } from "../data/repositories/settingsRepository.ts";
 import type { TrainingRepository } from "../data/repositories/trainingRepository.ts";
 
@@ -12,6 +13,7 @@ export interface AppServices {
   backupLog: BackupLogRepository;
   nutrition: NutritionRepository;
   training: TrainingRepository;
+  routine: RoutineRepository;
   appVersion: string;
   buildId: string;
 }

@@ -83,7 +83,8 @@ describe("migração v4 → v5", () => {
       const before = await dump(v4);
       v4.close();
 
-      const v5 = await h.openDatabase({ name: "t-v4-v5" });
+      // Até a v5 (a migração deste teste); a v6 (Rotina) tem o teste dela em routine-data.test.ts.
+      const v5 = await h.openDatabase({ name: "t-v4-v5", migrations: h.MIGRATIONS.slice(0, 5) });
       const afterDump = await dump(v5);
       const schema = await h.readSchemaInfo(v5);
       const training = await v5.transaction(["customExercises", "exercisePrefs", "trainingPrograms", "trainingSessions", "trainingPrefs"], "readonly", async (tx) => ({

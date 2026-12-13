@@ -38,7 +38,7 @@ describe("Inicialização", () => {
     assert.match(await screenTitle(page), /^(Bom dia|Boa tarde|Boa noite)$/);
     assert.equal(await page.title(), "ASCEND");
     const cards = page.locator(".home__cards .card");
-    assert.deepEqual(await cards.locator(".card__title").allInnerTexts(), ["Alimentação de hoje", "Treino", "Rotina"]);
+    assert.deepEqual(await cards.locator(".card__title").allInnerTexts(), ["Alimentação de hoje", "Treino", "Rotina de hoje"]);
     assert.deepEqual(await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-area"))), ["alimentacao", "treino", "rotina"]);
     const text = await page.locator("body").innerText();
     for (const rpg of ["Valcinza", "Jornada", "Missões", "Nível", "Limiar", "personagem"]) assert.ok(!text.includes(rpg), `sem "${rpg}"`);
@@ -240,7 +240,7 @@ describe("Banco de dados no app real", () => {
           };
         }),
     );
-    assert.equal(after.version, 5);
+    assert.equal(after.version, 6);
     assert.ok(after.stores.includes("backupLog"));
     assert.deepEqual(after.settings, { id: "app", displayName: "Veterano", updatedAt: "2026-11-01T10:00:00.000Z", weekStartsOn: 1 });
     assert.equal((after.history as unknown[]).length, 2);

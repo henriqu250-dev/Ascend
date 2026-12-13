@@ -25,6 +25,9 @@ export const STORES = {
   trainingPrograms: "trainingPrograms",
   trainingSessions: "trainingSessions",
   trainingPrefs: "trainingPrefs",
+  /** Rotina (v6): itens (hábitos, deveres e lembretes) e marcações por período. */
+  routineItems: "routineItems",
+  routineChecks: "routineChecks",
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -48,6 +51,8 @@ export const BACKUP_STORES = [
   STORES.trainingPrograms,
   STORES.trainingPrefs,
   STORES.trainingSessions,
+  STORES.routineItems,
+  STORES.routineChecks,
 ] as const;
 export type BackupStoreName = (typeof BACKUP_STORES)[number];
 

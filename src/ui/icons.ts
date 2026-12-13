@@ -49,4 +49,6 @@ export {
   LuPause as IconPause,
   LuMinus as IconMinus,
   LuHistory as IconHistory,
+  LuEllipsis as IconMore,
+  LuBell as IconBell,
 } from "react-icons/lu";

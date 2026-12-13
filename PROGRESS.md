@@ -1,8 +1,16 @@
 # ASCEND — PROGRESS
 
-Última atualização: 12/12/2026
+Última atualização: 13/12/2026
 
 ## Estado atual
+
+**Rotina (13/12/2026): implementada e testada, aguardando sua avaliação.**
+- Hábitos, deveres e lembretes em Diário, Semanal e Mensal, com o check que carrega e vira check, como no escopo que você aprovou ([`docs/rotina-escopo.md`](docs/rotina-escopo.md)).
+- Plano em [`docs/rotina-plano.md`](docs/rotina-plano.md). Relatório logo abaixo, em "Rotina: relatório".
+- O trabalho do Treino foi para o commit `fd318e0` no branch `fase-2/treino`, com a sua autorização de 13/12.
+- A Rotina está no branch novo `fase-3/rotina`, criado a partir dele, e ainda sem commit.
+
+Antes disso:
 
 **Bonecos em 2D (12/12/2026, pedido das 16:37): implementado e testado, aguardando sua avaliação.**
 - O boneco virou um desenho chapado em 2D: cores sem luz e sem sombra, contorno e câmera sem perspectiva.
@@ -70,9 +78,9 @@ Antes disso: Fase 2 (Treino), etapas A (dados) e B (fichas e exercícios) implem
 Antes disso: Alimentação v2 implementada e testada (catálogo TACO/TBCA, medidas caseiras, alimentos próprios, dietas salvas, painel). A publicação está preparada e **não executada**: o deploy depende da sua autorização explícita.
 
 - Branch `fase-2/treino`, criado a partir de `fase-1/alimentacao`. A versão 1 do planejamento está no commit `c7ff128`. **A revisão do planejamento e as etapas A e B não têm commit:** tudo está no diretório de trabalho, como pedido. `main` intocada. Sem repositório remoto, push, merge ou deploy.
-- Versão `0.5.0-dev.1` (em desenvolvimento; era `0.4.0-dev.3` até a R0). Esquema do banco: **5** (nem a T1 nem o Saiyan Project mudaram o banco). Biblioteca: versão **2**, 361 exercícios.
-- Última execução de `npm test` (12/12/2026, depois do pedido das 18:56): 3 configurações de tipos, 399 testes unitários e build de produção aprovados. No Chrome, passaram 147 de 148 na rodada completa. O que falhou foi o teste já instável da Alimentação offline (tempo esgotado); rodando o arquivo inteiro de novo, passaram 19 de 19.
-- Prévias privadas no Claude, atualizadas em 12/12/2026 (depois do pedido das 18:56): a do app (versão 0.5.0-dev.1, com a rotina do Lyfta e os 28 bonecos) e a só das animações ("Bonecos 2D da sua rotina").
+- Versão `0.5.0-dev.1` (em desenvolvimento; era `0.4.0-dev.3` até a R0). Esquema do banco: **6** (Rotina, 13/12/2026; antes era 5, e nem a T1 nem o Saiyan Project mudaram o banco). Biblioteca: versão **2**, 361 exercícios.
+- Última execução de `npm test` (13/12/2026, com a Rotina): 3 configurações de tipos, 436 testes unitários, build de produção e 163 testes no Chrome, todos aprovados. Na primeira rodada, 3 testes de backup no Chrome falharam: eles ainda esperavam o esquema 5 e as stores antigas. Foram atualizados para a versão 6, com a Rotina vazia, e a rodada completa seguinte passou inteira.
+- Prévias privadas no Claude, atualizadas em 13/12/2026 (com a Rotina): a do app (versão 0.5.0-dev.1, com a rotina do Lyfta e os 28 bonecos) e a só das animações ("Bonecos 2D da sua rotina").
 
 ### Como rodar
 
@@ -87,7 +95,80 @@ node tools/screenshots-alimentacao.ts   # capturas em docs/capturas/alimentacao-
 
 Publicação: [`docs/PUBLICACAO.md`](docs/PUBLICACAO.md). Fontes nutricionais: [`docs/fontes-nutricionais.md`](docs/fontes-nutricionais.md).
 
-## Últimas mudanças do boneco: relatório (aguardando sua avaliação)
+## Rotina: relatório (aguardando sua avaliação)
+
+**Seu pedido (13/12/2026, 01:30):** hábitos, deveres e lembretes, divididos em diário, semanal e mensal, "sem inventar demais", com um espaço de check que tem "uma animação super bonita tipo uma tela de carregamento e no final aquilo se transforma no check".
+
+**Antes de implementar:**
+- **Escopo:** primeiro veio o escopo para debate, numa prévia privada ("Rotina: escopo do check"), com a tela de exemplo, as três animações e 8 pontos para debater.
+- **Aprovação (01:59):** "Acertou em cheio o que eu queria Claude, muito bom, pode incluir!".
+- **Etapas:** você escolheu Diário, Semanal e Mensal juntos (R1a + R1b). O botão para mandar lembretes à agenda do celular fica para depois de um teste no seu celular.
+- **Commit:** autorizado antes de começar.
+
+### O que você vê
+
+- **Três abas:** Diário, Semanal e Mensal.
+  - Cada aba tem um anel de progresso ("2 de 5 feitos hoje", "na semana", "no mês").
+  - Quando tudo fica feito, o anel brilha uma vez e aparece "Tudo feito hoje".
+- **O check (variante A):**
+  - um toque: o anel enche como um carregamento, o círculo fica roxo e o check se desenha (0,9 s), com uma vibração curta no Android;
+  - tocar de novo durante o carregamento cancela;
+  - tocar num item feito desfaz, ao contrário e rápido.
+- **"X vezes" (só no hábito):**
+  - o anel aparece dividido em partes;
+  - cada toque enche uma parte, e a última vira o check;
+  - segurar o círculo tira uma vez.
+- **Tipos:**
+  - hábito, com "X vezes" de 1 a 20;
+  - dever, com prazo ("até sábado", "até dia 10", "até o último dia") ou de uma vez só, com data. O de uma vez só fica na lista até ser feito, com "desde 10/12" em cinza, sem vermelho;
+  - lembrete, com horário obrigatório e, no semanal e no mensal, o dia. A partir de 1 h antes do horário, ele sobe para o topo, com o horário em roxo, e fica lá até ser feito.
+- **A lista não pula ao marcar:** o item feito fica com o nome em cinza.
+- **Criar e editar:**
+  - "+ Novo hábito, dever ou lembrete" abre a folha no período da aba aberta;
+  - só o nome é obrigatório;
+  - tocar no nome edita, com "Pausar" e "Excluir" (que pede confirmação).
+- **"⋯" no topo:** "Reordenar o Diário" (ou o Semanal ou o Mensal) e "Pausados", com "Retomar".
+- **Início:** o cartão "Rotina de hoje" mostra o Diário de hoje, com porcentagem, barra e até três pendentes ("Faltam: …").
+- **Viradas:** o dia vira às 04:00, a semana no início escolhido nos Ajustes e o mês no dia 1. Com o app aberto, a lista troca sozinha.
+
+### Por dentro
+
+- **Domínio** em `src/domain/routine/`: períodos, o que aparece, ordem, progresso, rótulos e validação.
+- **Dados:**
+  - migração **v6**, que só cria as stores `routineItems` e `routineChecks`;
+  - repositório `routineRepository.ts`. Das marcações, lê só as do dia, da semana, do mês e as de uma vez só;
+  - backup: os dois entram, com validação e verificação de marcação sem item.
+- **Tela** em `src/features/routine/`. O check (`CheckButton.tsx`) usa a Web Animations API, sem biblioteca. O estado é gravado no toque, e a animação é só o caminho até ele.
+- **Fora (como no escopo):** pontos, sequências, punição, categorias, IA, tela de histórico, notificação com o app fechado (exige servidor) e, por ora, o botão da agenda.
+
+### Testes
+
+- **Unitários:**
+  - `routine-domain` (33 testes): viradas de dia, semana e mês, visibilidade, ordem, lembrete perto da hora, uma vez só, "X vezes", rótulos exatos, validação e edição depois de marcar;
+  - `backup-routine` (4 testes);
+  - os testes de backup antigos foram atualizados com as duas stores novas, vazias.
+- **No Chrome:**
+  - `routine.test.ts` (12 testes):
+    - criar e validar;
+    - marcar, cancelar no meio e desfazer;
+    - "Tudo feito";
+    - 3× e segurar;
+    - Mensal e uma vez só;
+    - editar, pausar e retomar, reordenar e excluir;
+    - recarregar e o cartão do Início;
+    - layout em 360, 390, 768 e 1280 px;
+    - "reduzir movimento";
+    - nenhum erro;
+  - `routine-data.test.ts` (3 testes): migração v5 → v6 sem tocar no resto e o repositório;
+  - os testes que conferem a versão do banco passaram de 5 para 6. O de migração v4 → v5 continua testando exatamente a v5.
+- **Suíte completa:** 436 unitários, build e 163 no Chrome, todos aprovados (ver "Estado atual").
+
+### Riscos
+
+- **Vibração:** depende do aparelho. Alguns Android, em modo silencioso, não vibram.
+- **Lembretes:** com o app fechado, não avisam. É o limite combinado no escopo.
+
+## Últimas mudanças do boneco: relatório (avaliado: "agora tu amassou")
 
 **Seu pedido (12/12/2026, 18:56):** "Vamos melhorando aos poucos, eu ainda acho que a qualidade pode melhorar, e o aspecto de mexer na tela eu quero que volte, eu quero que os músculos estejam mais visíveis, essas são as últimas mudanças, se conseguir, faça a imagem com alta resolução 4k. Os aspectos do personagem suaves e limpos, músculos visíveis e movimentos fluídos, setas indicando onde o movimento vai e vem, rosa forte e rosa fraco como já havia dito."
 

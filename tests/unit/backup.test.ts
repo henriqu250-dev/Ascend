@@ -40,8 +40,8 @@ test("ida e volta: criar, serializar e ler o backup", async () => {
   const r = await readBackupFile(serializeBackupFile(file));
   assert.ok(r.ok);
   if (r.ok) {
-    assert.deepEqual(r.backup.data, { settings: [settings], foods: [], foodPrefs: [], diets: [], mealPlan: [], dayMeals: [], nutritionGoals: [], nutritionPrefs: [], nutritionDays: [], customExercises: [], exercisePrefs: [], trainingPrograms: [], trainingPrefs: [], trainingSessions: [] });
-    assert.equal(r.backup.schemaVersion, 5);
+    assert.deepEqual(r.backup.data, { settings: [settings], foods: [], foodPrefs: [], diets: [], mealPlan: [], dayMeals: [], nutritionGoals: [], nutritionPrefs: [], nutritionDays: [], customExercises: [], exercisePrefs: [], trainingPrograms: [], trainingPrefs: [], trainingSessions: [], routineItems: [], routineChecks: [] });
+    assert.equal(r.backup.schemaVersion, 6);
     assert.equal(r.backup.sourceSchemaVersion, 2);
     assert.equal(r.backup.checksum, file.checksum.value);
   }
@@ -103,7 +103,7 @@ test("backup da versão 1 é convertido para a versão atual na leitura", async 
   assert.ok(r.ok);
   if (r.ok) {
     assert.equal(r.backup.sourceSchemaVersion, 1);
-    assert.equal(r.backup.schemaVersion, 5);
+    assert.equal(r.backup.schemaVersion, 6);
     assert.deepEqual(r.backup.data.settings, [{ ...v1Settings, weekStartsOn: 1 }]);
   }
 });
@@ -111,7 +111,7 @@ test("backup da versão 1 é convertido para a versão atual na leitura", async 
 test("store ausente no backup é tratada como vazia", async () => {
   const r = await readBackupFile(await withData({}));
   assert.ok(r.ok);
-  if (r.ok) assert.deepEqual(r.backup.data, { settings: [], foods: [], foodPrefs: [], diets: [], mealPlan: [], dayMeals: [], nutritionGoals: [], nutritionPrefs: [], nutritionDays: [], customExercises: [], exercisePrefs: [], trainingPrograms: [], trainingPrefs: [], trainingSessions: [] });
+  if (r.ok) assert.deepEqual(r.backup.data, { settings: [], foods: [], foodPrefs: [], diets: [], mealPlan: [], dayMeals: [], nutritionGoals: [], nutritionPrefs: [], nutritionDays: [], customExercises: [], exercisePrefs: [], trainingPrograms: [], trainingPrefs: [], trainingSessions: [], routineItems: [], routineChecks: [] });
 });
 
 test("checksum depende da versão do schema e dos dados", async () => {

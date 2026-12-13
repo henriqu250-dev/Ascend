@@ -3,10 +3,12 @@ import { openDatabase } from "../data/db/database.ts";
 import { toDbError } from "../data/db/errors.ts";
 import { createBackupLogRepository } from "../data/repositories/backupLogRepository.ts";
 import { createNutritionRepository } from "../data/repositories/nutritionRepository.ts";
+import { createRoutineRepository } from "../data/repositories/routineRepository.ts";
 import { createSettingsRepository } from "../data/repositories/settingsRepository.ts";
 import { createTrainingRepository } from "../data/repositories/trainingRepository.ts";
 import { ensureDaysClosed, loadNutrition, todayKey } from "../features/nutrition/state.ts";
 import { loadTraining } from "../features/training/state.ts";
+import { loadRoutine } from "../features/routine/state.ts";
 import { readStorageStatus, requestPersistentStorage } from "../data/storage/storageStatus.ts";
 import type { AppServices } from "./services.ts";
 import { bootStore, lastExportStore, settingsStore, storageStore } from "./state.ts";
@@ -28,6 +30,7 @@ export async function boot(): Promise<void> {
       backupLog: createBackupLogRepository(db),
       nutrition: createNutritionRepository(db),
       training: createTrainingRepository(db),
+      routine: createRoutineRepository(db),
       appVersion: __APP_VERSION__,
       buildId: readMeta("ascend-build") || "dev",
     };
@@ -37,6 +40,7 @@ export async function boot(): Promise<void> {
     await loadNutrition(services.nutrition);
     await ensureDaysClosed(services.nutrition, todayKey());
     await loadTraining(services.training);
+    await loadRoutine(services.routine);
     bootStore.set({ status: "ready", services });
     void requestPersistentStorage()
       .then(() => readStorageStatus())

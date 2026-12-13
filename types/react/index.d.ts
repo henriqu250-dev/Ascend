@@ -125,6 +125,8 @@ export interface DOMAttributes<T> {
   onPointerMove?: EventHandler<PointerEvent<T>>;
   onPointerUp?: EventHandler<PointerEvent<T>>;
   onPointerCancel?: EventHandler<PointerEvent<T>>;
+  onPointerLeave?: EventHandler<PointerEvent<T>>;
+  onContextMenu?: EventHandler<MouseEvent<T>>;
   onKeyDown?: EventHandler<KeyboardEvent<T>>;
   onFocus?: EventHandler<FocusEvent<T>>;
   onBlur?: EventHandler<FocusEvent<T>>;

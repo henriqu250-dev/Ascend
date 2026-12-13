@@ -11,6 +11,8 @@ import { isSettingsRecord } from "../../domain/settings/settings.ts";
 import type { BackupData, BackupStoreName } from "../db/schema.ts";
 import type { StoreValidator } from "./format.ts";
 import { TRAINING_STORE_VALIDATORS, trainingCrossCheck } from "./trainingValidators.ts";
+import { isRoutineCheckRecord, isRoutineItemRecord } from "../../domain/routine/routine.ts";
+import type { RoutineCheck, RoutineItem } from "../../domain/routine/types.ts";
 
 function every(label: string, check: (r: unknown) => boolean): StoreValidator {
   return (records) => {
@@ -59,6 +61,8 @@ export const STORE_VALIDATORS: Record<BackupStoreName, StoreValidator> = {
   nutritionPrefs: (records) => (records.length > 1 ? "há mais de um registro de preferências da alimentação" : every("preferências da alimentação", isNutritionPrefsRecord)(records)),
   nutritionDays: combine(every("dias da alimentação", isNutritionDayRecord), (r) => uniqueBy(r, (d: { dayKey: string }) => d.dayKey, "dia")),
   ...TRAINING_STORE_VALIDATORS,
+  routineItems: combine(every("itens da Rotina", isRoutineItemRecord), (r) => uniqueBy(r, (i: RoutineItem) => i.id, "id de item da Rotina")),
+  routineChecks: combine(every("marcações da Rotina", isRoutineCheckRecord), (r) => uniqueBy(r, (c: RoutineCheck) => c.id, "marcação da Rotina")),
 };
 
 /** Verificações entre stores, feitas depois de cada store passar na própria validação. */
@@ -80,5 +84,7 @@ export function crossCheck(data: BackupData): string | null {
   for (const d of (data.nutritionDays as NutritionDay[] | undefined) ?? []) {
     if (d.dietId && !dietIds.has(d.dietId)) return `o dia ${d.dayKey} usa uma dieta que não está no backup`;
   }
+  const routineIds = new Set((data.routineItems as RoutineItem[] | undefined)?.map((i) => i.id) ?? []);
+  if (((data.routineChecks as RoutineCheck[] | undefined) ?? []).some((c) => !routineIds.has(c.itemId))) return "há marcações de um item da Rotina que não está no backup";
   return trainingCrossCheck(data);
 }

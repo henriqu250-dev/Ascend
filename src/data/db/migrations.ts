@@ -185,6 +185,19 @@ export const MIGRATIONS: readonly Migration[] = [
     // Backups das versões 1–4 não têm dados de treino: as stores ausentes são tratadas como vazias.
     upgradeBackupData: (data) => data,
   },
+  {
+    version: 6,
+    description:
+      "Rotina: cria as stores dos itens (hábitos, deveres e lembretes) e das marcações por período. Nenhum registro existente é lido ou alterado.",
+    upgrade(db) {
+      db.createObjectStore("routineItems", { keyPath: "id" });
+      const checks = db.createObjectStore("routineChecks", { keyPath: "id" });
+      checks.createIndex("by_period", "periodKey");
+      checks.createIndex("by_item", "itemId");
+    },
+    // Backups das versões 1–5 não têm dados da Rotina: as stores ausentes são tratadas como vazias.
+    upgradeBackupData: (data) => data,
+  },
 ];
 
 export const LATEST_VERSION: number = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;
