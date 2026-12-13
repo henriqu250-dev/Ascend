@@ -4,6 +4,15 @@
 
 ## Estado atual
 
+**Logo novo (13/12/2026): nos ícones de instalação.**
+- **O desenho:** uma figura em salto, de braços para cima e joelho à frente, feita de fitas em menta e azul que dobram uma por baixo da outra, com brilho, sobre preto.
+- **A escolha:** você pediu um logo no estilo do exemplo que mandou, com desenho próprio, e escolheu "Menta e azul" entre três opções (prévia "Logo do ASCEND").
+- **Arquivos:** as fontes do desenho estão em `tools/logo/`, e `tools/icons.ts` gera a partir delas os ícones de `public/icons/` e o `public/favicon.ico`. São os mesmos nomes e tamanhos de antes, então só a imagem mudou, nenhuma tela.
+- **Tamanho:** comprimidos com paleta, os ícones somam uns 80 KB.
+- **Testes:** tipos, build e os testes de instalação e do app no Chrome (24) aprovados.
+- **No celular:** um app já instalado pode demorar a mostrar o ícone novo. Se isso acontecer, desinstalar e instalar de novo pelo Chrome resolve.
+
+
 **Rotina (13/12/2026): implementada e testada, aguardando sua avaliação.**
 - Hábitos, deveres e lembretes em Diário, Semanal e Mensal, com o check que carrega e vira check, como no escopo que você aprovou ([`docs/rotina-escopo.md`](docs/rotina-escopo.md)).
 - Plano em [`docs/rotina-plano.md`](docs/rotina-plano.md). Relatório logo abaixo, em "Rotina: relatório".

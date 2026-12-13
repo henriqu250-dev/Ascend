@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs><radialGradient id="fundo" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#17171d"/><stop offset="1" stop-color="#040405"/></radialGradient></defs>
+  <rect width="1024" height="1024" fill="url(#fundo)"/>
+  <g transform="translate(512 512) scale(0.9) translate(-520 -528)">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="250" y1="840" x2="790" y2="220"><stop offset="0" stop-color="#74f2c4"/><stop offset=".5" stop-color="#58d2ea"/><stop offset="1" stop-color="#4b9ff2"/></linearGradient>
+    <linearGradient id="dobra" gradientUnits="userSpaceOnUse" x1="0" y1="380" x2="0" y2="520"><stop offset="0" stop-color="#163a9e" stop-opacity=".95"/><stop offset="1" stop-color="#163a9e" stop-opacity="0"/></linearGradient>
+    <radialGradient id="halo" cx="530" cy="500" r="380" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#58d2ea" stop-opacity=".42"/><stop offset=".55" stop-color="#58d2ea" stop-opacity=".12"/><stop offset="1" stop-color="#58d2ea" stop-opacity="0"/></radialGradient>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="40"/></filter>
+    <filter id="sombra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>
+  </defs>
+  <circle cx="530" cy="500" r="380" fill="url(#halo)"/>
+  <g filter="url(#blur)" opacity=".55">
+    <path d="M300 842C380 778 444 714 492 652C520 614 530 556 528 472" stroke="url(#g)" stroke-width="122" fill="none" stroke-linecap="round"/>
+    <path d="M512 654C578 642 636 630 690 620C722 614 740 642 730 670C716 716 696 772 674 828" stroke="url(#g)" stroke-width="122" fill="none" stroke-linecap="round"/>
+    <path d="M250 322C334 370 420 420 498 432C540 438 572 428 604 408C672 364 734 292 792 212" stroke="url(#g)" stroke-width="122" fill="none" stroke-linecap="round"/>
+    <circle cx="550" cy="246" r="86" fill="#74f2c4"/>
+  </g>
+  <mask id="cLeg" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><path d="M512 654C578 642 636 630 690 620C722 614 740 642 730 670C716 716 696 772 674 828" stroke="#fff" stroke-width="122" fill="none" stroke-linecap="round"/></mask>
+  <mask id="cBody" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><path d="M300 842C380 778 444 714 492 652C520 614 530 556 528 472" stroke="#fff" stroke-width="122" fill="none" stroke-linecap="round"/></mask>
+  <path d="M512 654C578 642 636 630 690 620C722 614 740 642 730 670C716 716 696 772 674 828" stroke="url(#g)" stroke-width="122" fill="none" stroke-linecap="round"/>
+  <!-- a perna da frente sai por baixo do quadril: dobra escura -->
+  <g mask="url(#cLeg)"><ellipse cx="566" cy="646" rx="96" ry="74" fill="#163a9e" opacity=".62" filter="url(#sombra)"/></g>
+  <path d="M300 842C380 778 444 714 492 652C520 614 530 556 528 472" stroke="url(#g)" stroke-width="122" fill="none" stroke-linecap="round"/>
+  <!-- o tronco entra por baixo dos braços: dobra escura -->
+  <g mask="url(#cBody)"><ellipse cx="528" cy="500" rx="96" ry="64" fill="#163a9e" opacity=".72" filter="url(#sombra)"/></g>
+  <path d="M250 322C334 370 420 420 498 432C540 438 572 428 604 408C672 364 734 292 792 212" stroke="url(#g)" stroke-width="122" fill="none" stroke-linecap="round"/>
+  <circle cx="550" cy="246" r="86" fill="#74f2c4"/></g>
+</svg>
