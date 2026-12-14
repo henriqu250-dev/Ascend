@@ -38,8 +38,31 @@ const label = arg("--label") ?? "";
 await fs.rm(outDir, { recursive: true, force: true });
 await fs.mkdir(outDir, { recursive: true });
 
+// Os "paths" do tsconfig apontam react e react-dom para as declarações de tipo do projeto (types/), que servem só para
+// a checagem de tipos. Algumas versões do Bun seguem esses paths também no bundle e tentam empacotar o .d.ts (a
+// publicação na Netlify falhou assim em 14/12/2026, com o Bun 1.3.12). Aqui os pacotes vêm sempre do node_modules,
+// em qualquer versão do Bun.
+const REAL_PACKAGES: Record<string, string> = {
+  react: "react/index.js",
+  "react/jsx-runtime": "react/jsx-runtime.js",
+  "react/jsx-dev-runtime": "react/jsx-dev-runtime.js",
+  "react-dom": "react-dom/index.js",
+  "react-dom/client": "react-dom/client.js",
+};
+const realPackages: BunPlugin = {
+  name: "pacotes-reais",
+  setup(build) {
+    build.onResolve({ filter: /^react(-dom)?(\/(jsx-runtime|jsx-dev-runtime|client))?$/ }, (args) => {
+      const file = REAL_PACKAGES[args.path];
+      if (!file) throw new Error(`Pacote sem caminho conhecido: ${args.path}`);
+      return { path: path.join(root, "node_modules", file) };
+    });
+  },
+};
+
 // 1. App: JS, CSS e fontes referenciadas pelo CSS, todos com hash no nome.
 const app = await Bun.build({
+  plugins: [realPackages],
   entrypoints: [path.join(root, "src/main.tsx")],
   outdir: path.join(outDir, "assets"),
   naming: { entry: "[name]-[hash].[ext]", chunk: "[name]-[hash].[ext]", asset: "[name]-[hash].[ext]" },

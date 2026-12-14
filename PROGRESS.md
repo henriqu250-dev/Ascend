@@ -1,8 +1,13 @@
 # ASCEND — PROGRESS
 
-Última atualização: 13/12/2026
+Última atualização: 14/12/2026
 
 ## Estado atual
+
+**Publicação na Netlify (14/12/2026), autorizada pelo dono:**
+- caminho: repositório no GitHub ligado ao site `ascend-app-ssma`; cada envio para a `main` gera o build lá (opção C de `docs/PUBLICACAO.md`, `netlify.toml` original);
+- o primeiro build falhou porque o Bun da Netlify (1.3.12) seguia os `paths` do `tsconfig.json` e empacotava os tipos de `types/react` no lugar do React;
+- conserto: o plugin "pacotes-reais" em `tools/build.ts` aponta React e React DOM para os arquivos reais em `node_modules`, qualquer que seja a versão do Bun. O JS gerado é idêntico ao já testado. `npm test` passou inteiro: 470 testes unitários e 188 no Chrome.
 
 **Aviso do treino e recordes (14/12/2026): implementado e testado, aguardando sua avaliação.** Desenho e plano: `docs/treino-aviso-recordes.md`.
 - **Aviso (opção B):**

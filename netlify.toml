@@ -1,37 +1,17 @@
-# Publicação na Netlify (14/12/2026): cada envio para a branch main do GitHub monta o app e publica a pasta dist.
-# Os testes rodam antes do envio (npm test); aqui só a montagem.
+# Publicação na Netlify. Leia docs/PUBLICACAO.md antes de usar.
+#
+# Caminho recomendado: publicar a pasta dist/ que já passou em `npm test`
+# (netlify deploy --dir=dist). Os cabeçalhos HTTP vêm de dist/_headers, gerado a partir de public/_headers,
+# e valem também para publicação por arrastar e soltar.
+#
+# Build pela própria Netlify (repositório conectado): instala só as dependências de execução e
+# empacota com Bun. Os testes não rodam lá (precisam do Chrome): rode `npm test` antes de enviar.
+
 [build]
-  command = "bun tools/build.ts"
+  command = "npm run build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
   BUN_VERSION = "1.4.4"
-  # O navegador dos testes (Playwright) não é preciso para montar o app.
-  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"
-
-# Segurança: a política de conteúdo (CSP) está na própria página; estes cabeçalhos só acrescentam proteção.
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Content-Type-Options = "nosniff"
-    X-Frame-Options = "DENY"
-    Referrer-Policy = "no-referrer"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
-
-# Arquivos com a versão no nome (assets/main-xxxx.js) nunca mudam: podem ficar guardados.
-[[headers]]
-  for = "/assets/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
-
-# Página e service worker sempre conferidos: a versão nova chega na próxima vez que o app abre.
-[[headers]]
-  for = "/sw.js"
-  [headers.values]
-    Cache-Control = "no-cache"
-
-[[headers]]
-  for = "/index.html"
-  [headers.values]
-    Cache-Control = "no-cache"
+  NPM_FLAGS = "--omit=dev"
