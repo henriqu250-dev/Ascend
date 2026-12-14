@@ -48,10 +48,10 @@ export function TrainingPrefsSection() {
     }
     const s = int(sets, LIMITS.setsMin, LIMITS.setsMax);
     const r = int(reps, 1, LIMITS.targetRepsMax);
-    const d = int(rest, 0, LIMITS.restMax);
+    const d = int(rest, LIMITS.restPlanMin, LIMITS.restMax);
     if (s === null) e.sets = `De ${LIMITS.setsMin} a ${LIMITS.setsMax}.`;
     if (r === null) e.reps = `De 1 a ${LIMITS.targetRepsMax}.`;
-    if (d === null) e.rest = `De 0 a ${LIMITS.restMax} segundos.`;
+    if (d === null) e.rest = `De ${LIMITS.restPlanMin} a ${LIMITS.restMax} segundos (mínimo de 2 min).`;
     setErrors(e);
     if (Object.keys(e).length > 0 || s === null || r === null || d === null) return;
     setSaving(true);

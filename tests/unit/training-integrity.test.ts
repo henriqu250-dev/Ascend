@@ -40,8 +40,8 @@ function programs(): { saiyan: TrainingProgram; outra: TrainingProgram } {
       saiyan,
       pull!.id,
       [
-        { exerciseId: rosca.id, config: config("carga-reps", "normal", 2, [3, 7], 90) },
-        { exerciseId: supino.id, config: config("carga-reps", "normal", 2, [8, 12], 90) },
+        { exerciseId: rosca.id, config: config("carga-reps", "normal", 2, [3, 7], 150) },
+        { exerciseId: supino.id, config: config("carga-reps", "normal", 2, [8, 12], 150) },
       ],
       T0,
       newId,
@@ -52,9 +52,9 @@ function programs(): { saiyan: TrainingProgram; outra: TrainingProgram } {
       saiyan,
       upper!.id,
       [
-        { exerciseId: supino.id, config: config("carga-reps", "normal", 2, [8, 12], 90) },
-        { exerciseId: rosca.id, config: config("carga-reps", "normal", 2, [8, 12], 90) },
-        { exerciseId: supino.id, config: config("carga-reps", "normal", 1, [12, 15], 60) },
+        { exerciseId: supino.id, config: config("carga-reps", "normal", 2, [8, 12], 150) },
+        { exerciseId: rosca.id, config: config("carga-reps", "normal", 2, [8, 12], 150) },
+        { exerciseId: supino.id, config: config("carga-reps", "normal", 1, [12, 15], 120) },
       ],
       T0,
       newId,
@@ -62,7 +62,7 @@ function programs(): { saiyan: TrainingProgram; outra: TrainingProgram } {
   );
   let outra = unwrap(createProgram({ name: "Outra", description: "" }, T0, newId));
   outra = unwrap(addDay(outra, { name: "Pull", weekdays: [3], estimatedMinutes: null }, T0, newId));
-  outra = unwrap(addExercises(outra, outra.days[0]!.id, [{ exerciseId: rosca.id, config: config("carga-reps", "normal", 2, [3, 7], 90) }], T0, newId));
+  outra = unwrap(addExercises(outra, outra.days[0]!.id, [{ exerciseId: rosca.id, config: config("carga-reps", "normal", 2, [3, 7], 150) }], T0, newId));
   return { saiyan, outra };
 }
 
@@ -137,7 +137,7 @@ describe("concluir sem valores (confirmação explícita)", () => {
     assert.equal(done.done, true);
     assert.deepEqual(done.entries, [entry(null, null)], "nenhum valor é inventado");
     assert.equal(isUnrecordedSet(done, "carga-reps"), true);
-    assert.equal(s.rest?.totalSec, 90, "o descanso começa como numa série normal");
+    assert.equal(s.rest?.totalSec, 150, "o descanso começa como numa série normal");
     assert.ok(isSessionRecord(s), "a sessão com série sem registro é um registro válido");
   });
 
@@ -168,7 +168,7 @@ describe("concluir sem valores (confirmação explícita)", () => {
     let s = begin(saiyan, 0, T0, []);
     s = record(s, 0, [[30, 6]], T0);
     assert.equal(isRecordedSet(s.exercises[0]!.sets[0]!, "carga-reps"), true);
-    const p = unwrap(addExercises(saiyan, saiyan.days[0]!.id, [{ exerciseId: prancha.id, config: config("tempo", "isometria", 1, [30, 45], 45) }], T0, newId));
+    const p = unwrap(addExercises(saiyan, saiyan.days[0]!.id, [{ exerciseId: prancha.id, config: config("tempo", "isometria", 1, [30, 45], 120) }], T0, newId));
     let t = begin(p, 0, T0, []);
     const iso = t.exercises[2]!;
     assert.equal(completeSet(t, iso.key, iso.sets[0]!.id, T0).ok, false);

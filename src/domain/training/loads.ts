@@ -34,6 +34,9 @@ export const isSeconds = (v: unknown): v is number =>
 
 export const isRestSec = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= LIMITS.restMax;
 
+/** Descanso que pode ser planejado: de 2 min (LIMITS.restPlanMin) a 30 min. Os registros guardados aceitam de 0 em diante (histórico). */
+export const isPlanRestSec = (v: unknown): v is number => isRestSec(v) && v >= LIMITS.restPlanMin;
+
 /** Carga digitada ("42,5", "42.5", "1,25"). Vazio = sem carga. */
 export function parseLoad(text: string): ParseResult<number | null> {
   if (text.trim() === "") return { ok: true, value: null };

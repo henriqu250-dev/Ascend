@@ -134,7 +134,7 @@ describe("repositório do Treino", () => {
     assert.equal(r.all.prefs.loadStep, 2.5);
     assert.equal(r.touched[0]!.useCount, 1);
     assert.equal(r.touched[0]!.lastConfig?.sets[0]?.load, 40);
-    assert.deepEqual([r.again[0]!.useCount, r.again[0]!.lastUsedAt, r.again[0]!.lastConfig?.restSec], [2, "2026-12-02T13:00:00.000Z", 90], "sem nova configuração, mantém a última");
+    assert.deepEqual([r.again[0]!.useCount, r.again[0]!.lastUsedAt, r.again[0]!.lastConfig?.restSec], [2, "2026-12-02T13:00:00.000Z", 150], "sem nova configuração, mantém a última");
     assert.deepEqual([r.fav.favorite, r.fav.useCount, r.fav.lastUsedAt], [true, 0, null]);
     assert.equal(r.all.exercisePrefs.length, 2);
   });

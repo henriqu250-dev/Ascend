@@ -256,8 +256,8 @@ describe("Dietas salvas", () => {
 });
 
 describe("Migração da Alimentação para a v4", () => {
-  test("a v4 segue no histórico; o esquema atual é o 8 (aviso do treino)", () => {
-    assert.equal(LATEST_VERSION, 8);
+  test("a v4 segue no histórico; o esquema atual é o 9 (descanso mínimo do treino)", () => {
+    assert.equal(LATEST_VERSION, 9);
   });
 
   test("backup da Fase 1 (v3) é convertido: plano vira a dieta ativa, medidas e macros opcionais passam a existir", async () => {

@@ -35,7 +35,7 @@ export const customs = [supino, rosca, prancha, barraFixa, crucifixo];
 
 export const info = (id: string): ExerciseInfo | undefined => customs.find((c) => c.id === id);
 
-export function config(measure: Measure, technique: Technique, sets: number, target: [number, number] | null, restSec = 90, load: number | null = null): ExerciseConfig {
+export function config(measure: Measure, technique: Technique, sets: number, target: [number, number] | null, restSec = 150, load: number | null = null): ExerciseConfig {
   return { measure, technique, restSec, notes: "", loadStep: null, sets: uniformSets(sets, target ? { min: target[0], max: target[1] } : null, load) };
 }
 
@@ -50,9 +50,9 @@ export function program(): TrainingProgram {
       p,
       a!.id,
       [
-        { exerciseId: supino.id, config: config("carga-reps", "normal", 3, [8, 12], 90, 40) },
-        { exerciseId: rosca.id, config: config("carga-reps", "unilateral", 2, [10, 10], 60) },
-        { exerciseId: prancha.id, config: config("tempo", "isometria", 2, [30, 45], 45) },
+        { exerciseId: supino.id, config: config("carga-reps", "normal", 3, [8, 12], 150, 40) },
+        { exerciseId: rosca.id, config: config("carga-reps", "unilateral", 2, [10, 10], 120) },
+        { exerciseId: prancha.id, config: config("tempo", "isometria", 2, [30, 45], 120) },
       ],
       T0,
       newId,
@@ -64,7 +64,7 @@ export function program(): TrainingProgram {
       b!.id,
       [
         { exerciseId: barraFixa.id, config: { ...config("reps", "bi-set", 3, null, 0), sets: uniformSets(3, fixedTarget(8)) } },
-        { exerciseId: crucifixo.id, config: config("carga-reps", "normal", 3, [12, 15], 60) },
+        { exerciseId: crucifixo.id, config: config("carga-reps", "normal", 3, [12, 15], 120) },
       ],
       T0,
       newId,

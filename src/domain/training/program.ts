@@ -1,7 +1,7 @@
 // Fichas: criação, edição de dias e exercícios, reordenação, configuração e padrões.
 // Funções puras: devolvem uma ficha nova; quem grava é o repositório.
 import { cleanText, invalid, ok, type FieldErrors, type ValidationResult } from "../shared/validation.ts";
-import { isLoad, isLoadStep, isRestSec } from "./loads.ts";
+import { isLoad, isLoadStep, isPlanRestSec, isRestSec } from "./loads.ts";
 import { isTarget, isWeekdayList, techniqueFitsMeasure } from "./records.ts";
 import {
   LIMITS,
@@ -250,7 +250,9 @@ export function resizeSets(sets: readonly PlannedSet[], count: number): PlannedS
 export function validateConfig(config: ExerciseConfig): ValidationResult<ExerciseConfig> {
   const errors: FieldErrors = {};
   if (!techniqueFitsMeasure(config.technique, config.measure)) errors.technique = "Isometria é registrada em segundos.";
-  if (!isRestSec(config.restSec)) errors.restSec = `O descanso vai de 0 a ${LIMITS.restMax} segundos.`;
+  // Mínimo de 2 min; no bi-set, o primeiro exercício do par pode ficar sem descanso (o descanso vem depois do par).
+  const restOk = config.technique === "bi-set" ? isRestSec(config.restSec) : isPlanRestSec(config.restSec);
+  if (!restOk) errors.restSec = `O descanso vai de ${LIMITS.restPlanMin / 60} a ${LIMITS.restMax / 60} minutos (${LIMITS.restPlanMin} a ${LIMITS.restMax} segundos).`;
   if (config.notes.length > LIMITS.notesMax) errors.notes = `Use até ${LIMITS.notesMax} caracteres.`;
   if (config.loadStep !== null && !isLoadStep(config.loadStep)) errors.loadStep = "O passo vai de 0,1 a 50 kg, com até 2 casas.";
   if (config.sets.length < LIMITS.setsMin || config.sets.length > LIMITS.setsMax) errors.sets = `Use de ${LIMITS.setsMin} a ${LIMITS.setsMax} séries.`;

@@ -4,6 +4,16 @@
 
 ## Estado atual
 
+**Descanso mínimo de 2 min (14/12/2026), versão 0.5.0-dev.2, banco v9.** Desenho: `docs/treino-descanso.md`.
+- **Pedido:** "3 min para exercícios pesados e um limite mínimo de 2 minutos". Os pesados são os que você já deixou com 3 min: supino reto, remada cavalinho, os dois hacks, leg press, supino deitado articulado e búlgaro. Continuam em 3 min.
+- **Editor da ficha e Ajustes:** não aceitam menos de 120 s. Exercício novo começa com 2 min. Os atalhos agora são 2 min, 2 min 30 s, 3 min e 4 min.
+- **Migração v9:**
+  - o que estava abaixo de 2 min sobe para 2 min: fichas, última configuração, padrão e treino em andamento;
+  - não mudam o que já tinha 2 min ou mais (o supino inclinado continua com 2 min 30 s), os treinos concluídos nem o primeiro exercício de um bi-set.
+- **Rotina pronta do Lyfta:** entra com no mínimo 2 min.
+- **Prévia do backup:** as linhas da Rotina aparecem com nome em português.
+- **Seu backup de 14/12:** testado no app publicado. Ele entra inteiro, com dieta, refeições do dia, ficha e o Push de hoje.
+
 **Publicação na Netlify (14/12/2026), autorizada pelo dono:**
 - caminho: repositório no GitHub ligado ao site `ascend-v0` (https://ascend-v0.netlify.app); cada envio para a `main` gera o build lá (opção C de `docs/PUBLICACAO.md`, `netlify.toml` original);
 - o primeiro build falhou porque o Bun da Netlify (1.3.12) seguia os `paths` do `tsconfig.json` e empacotava os tipos de `types/react` no lugar do React;

@@ -16,7 +16,8 @@ const TECHNIQUE_HINT: Record<Technique, string> = {
   "bi-set": "Feito em par com o exercício seguinte do dia. No treino aparece o par; não há alternância automática.",
 };
 
-const REST_PRESETS = [30, 60, 90, 120, 180];
+// Descanso mínimo de 2 min (docs/treino-descanso.md).
+const REST_PRESETS = [120, 150, 180, 240];
 
 export const MEASURE_OPTIONS = [
   { value: "carga-reps" as Measure, label: "Carga" },
@@ -89,7 +90,7 @@ function parseIntText(v: string): number | null {
 function buildConfig(d: Draft): { config: ExerciseConfig } | { errors: FieldErrors } {
   const errors: FieldErrors = {};
   const restSec = parseIntText(d.rest);
-  if (restSec === null) errors.restSec = "Informe o descanso em segundos (0 para sem descanso).";
+  if (restSec === null) errors.restSec = "Informe o descanso em segundos (mínimo de 120, ou seja, 2 min).";
   let loadStep: number | null = null;
   if (d.stepMode === "outro") {
     const r = parseLoadStep(d.stepText);

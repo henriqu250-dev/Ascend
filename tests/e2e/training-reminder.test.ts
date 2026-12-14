@@ -101,7 +101,7 @@ describe("Aviso do treino: banco", () => {
           );
         });
         v7.close();
-        const v8 = await x.openDatabase({ name: "t-v7-v8" });
+        const v8 = await x.openDatabase({ name: "t-v7-v8", migrations: x.MIGRATIONS.slice(0, 8) });
         const snap = await x.createTrainingRepository(v8).loadAll(new Date("2026-12-08T13:00:00-03:00"));
         v8.close();
         return { version: v8.version, prefs: snap.prefs };

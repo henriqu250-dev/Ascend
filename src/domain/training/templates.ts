@@ -323,7 +323,8 @@ export function instantiateTemplate(template: ProgramTemplate, ctx: TemplateCont
         return fail(`Exercício inválido: ${item.exercise}.`);
       }
       const target = item.reps ? { min: item.reps[0], max: item.reps[1] } : null;
-      const config: ExerciseConfig = { measure, technique: "normal", restSec: item.restSec, notes: "", loadStep: null, sets: uniformSets(item.sets, target) };
+      // O modelo guarda o descanso como está no Lyfta; a ficha respeita o mínimo de 2 min (docs/treino-descanso.md).
+      const config: ExerciseConfig = { measure, technique: "normal", restSec: Math.max(item.restSec, LIMITS.restPlanMin), notes: "", loadStep: null, sets: uniformSets(item.sets, target) };
       const v = validateConfig(config);
       if (!v.ok) return fail(`Configuração inválida em ${day.name}: ${Object.values(v.errors)[0] ?? ""}`);
       exercises.push({ id: ctx.newId(), exerciseId, ...config });

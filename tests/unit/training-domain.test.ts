@@ -209,7 +209,7 @@ describe("fichas", () => {
     assert.equal(defaultConfig("tempo", prefs.defaults).sets[0]!.target, null, "por tempo, sem meta inventada");
     const last = config("carga-reps", "normal", 4, [6, 8], 120, 60);
     assert.deepEqual(configForNewItem("carga-reps", prefs, { exerciseId: supino.id, favorite: false, lastUsedAt: null, useCount: 1, lastConfig: last }), last);
-    assert.equal(configForNewItem("carga-reps", prefs, undefined).restSec, 60);
+    assert.equal(configForNewItem("carga-reps", prefs, undefined).restSec, 120);
     const p = program();
     const item = p.days[0]!.exercises[0]!;
     const changed = unwrap(updateExerciseConfig(p, p.days[0]!.id, item.id, { ...configOf(item), loadStep: 1.25 }, T0));
@@ -294,7 +294,7 @@ describe("sessão", () => {
     s = unwrap(updateEntry(s, ex.key, set.id, "principal", { load: 0 }, T0));
     s = unwrap(completeSet(s, ex.key, set.id, T0));
     assert.equal(s.exercises[0]!.sets[0]!.done, true, "carga zero é válida");
-    assert.equal(s.rest?.totalSec, 90);
+    assert.equal(s.rest?.totalSec, 150);
     assert.ok(isSessionRecord(s));
     // Apagar um valor de série concluída é permitido: ela passa a ser "sem registro" (não volta a ser registrada sozinha).
     const cleared = unwrap(updateEntry(s, ex.key, set.id, "principal", { reps: null }, T0));
@@ -350,10 +350,10 @@ describe("sessão", () => {
     assert.ok(isSessionRecord(s));
     assert.equal(elapsedSec(s, plusMin(T0, 40)), 600, "30 min de pausa não contam");
     s = unwrap(resumeSession(s, plusMin(T0, 40)));
-    assert.equal(restRemainingMs(s.rest!, plusMin(T0, 40)), 90_000);
+    assert.equal(restRemainingMs(s.rest!, plusMin(T0, 40)), 150_000);
     s = unwrap(adjustSessionRest(s, -15, plusMin(T0, 40)));
     s = unwrap(toggleRestPause(s, plusMin(T0, 40)));
-    assert.equal(s.rest?.remainingSec, 75);
+    assert.equal(s.rest?.remainingSec, 135);
     s = unwrap(skipRest(s, plusMin(T0, 40)));
     assert.equal(s.rest, null);
     assert.equal(elapsedSec(s, plusMin(T0, 50)), 1200);
@@ -379,7 +379,7 @@ describe("sessão", () => {
     let s = start(program(), 0, T0);
     s = doAll(s, 0, plusMin(T0, 15));
     assert.equal(suggestedEnd(s, plusMin(T0, 40)), null, "menos de 30 min: termina agora");
-    assert.deepEqual(suggestedEnd(s, plusMin(T0, 300)), new Date(plusMin(T0, 15).getTime() + 90_000));
+    assert.deepEqual(suggestedEnd(s, plusMin(T0, 300)), new Date(plusMin(T0, 15).getTime() + 150_000));
     assert.equal(suggestedEnd(start(program(), 0, T0), plusMin(T0, 300)), null, "sem séries, sem sugestão");
   });
 
@@ -552,10 +552,10 @@ describe("histórico e evolução", () => {
 });
 
 describe("registros de preferências", () => {
-  test("padrões: passo 1 kg, 3 × 10, 60 s, tela acesa ligada, estimativa desligada", () => {
+  test("padrões: passo 1 kg, 3 × 10, 2 min, tela acesa ligada, estimativa desligada", () => {
     const prefs = defaultTrainingPrefs(T0);
     assert.ok(isTrainingPrefsRecord(prefs));
-    assert.deepEqual([prefs.loadStep, prefs.defaults, prefs.keepScreenOn, prefs.showEstimate, prefs.activeProgramId], [1, { sets: 3, reps: 10, restSec: 60 }, true, false, null]);
+    assert.deepEqual([prefs.loadStep, prefs.defaults, prefs.keepScreenOn, prefs.showEstimate, prefs.activeProgramId], [1, { sets: 3, reps: 10, restSec: 120 }, true, false, null]);
     assert.equal(isTrainingPrefsRecord({ ...prefs, loadStep: 0.05 }), false);
     assert.ok(isExercisePrefsRecord({ exerciseId: barraFixa.id, favorite: true, lastUsedAt: null, useCount: 0, lastConfig: null }));
     assert.equal(isExercisePrefsRecord({ exerciseId: "qualquer", favorite: true, lastUsedAt: null, useCount: 0, lastConfig: null }), false);

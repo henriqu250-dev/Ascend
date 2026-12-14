@@ -146,6 +146,45 @@ function trainingPrefsV7toV8(record: unknown): unknown {
   return isRecord(record) ? { ...record, reminder: { enabled: true, time: "14:00", dismissedDay: null } } : record;
 }
 
+// ---------- v9: descanso mínimo de 2 min ----------
+// Pedido de 14/12/2026 (docs/treino-descanso.md): nenhum descanso planejado abaixo de 120 s. O que estava abaixo sobe
+// para 120 s; o resto fica igual. Treinos concluídos são histórico e não mudam.
+
+const V9_REST_MIN = 120;
+
+function restV8toV9(value: unknown): unknown {
+  return typeof value === "number" && value < V9_REST_MIN ? V9_REST_MIN : value;
+}
+
+/**
+ * Configuração de um exercício (item da ficha, última configuração usada, exercício do treino). O primeiro exercício
+ * de um bi-set fica como está: o descanso dele vem depois do par.
+ */
+function restConfigV8toV9(config: unknown): unknown {
+  if (!isRecord(config) || !("restSec" in config) || config.technique === "bi-set") return config;
+  return { ...config, restSec: restV8toV9(config.restSec) };
+}
+
+function programV8toV9(record: unknown): unknown {
+  if (!isRecord(record) || !Array.isArray(record.days)) return record;
+  const days = record.days.map((d) => (isRecord(d) && Array.isArray(d.exercises) ? { ...d, exercises: d.exercises.map(restConfigV8toV9) } : d));
+  return { ...record, days };
+}
+
+function exercisePrefsV8toV9(record: unknown): unknown {
+  return isRecord(record) && isRecord(record.lastConfig) ? { ...record, lastConfig: restConfigV8toV9(record.lastConfig) } : record;
+}
+
+function trainingPrefsV8toV9(record: unknown): unknown {
+  return isRecord(record) && isRecord(record.defaults) ? { ...record, defaults: restConfigV8toV9(record.defaults) } : record;
+}
+
+/** Só o treino em andamento: o descanso das próximas séries passa a ser de pelo menos 2 min. */
+function sessionV8toV9(record: unknown): unknown {
+  if (!isRecord(record) || record.status !== "em-andamento" || !Array.isArray(record.exercises)) return record;
+  return { ...record, exercises: record.exercises.map(restConfigV8toV9) };
+}
+
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
@@ -281,6 +320,26 @@ export const MIGRATIONS: readonly Migration[] = [
     },
     upgradeBackupData(data) {
       return data.trainingPrefs ? { ...data, trainingPrefs: data.trainingPrefs.map(trainingPrefsV7toV8) } : data;
+    },
+  },
+  {
+    version: 9,
+    description:
+      "Treino: descanso mínimo de 2 min. Descansos abaixo de 120 s sobem para 120 s nas fichas, na última configuração de cada exercício, no padrão e no treino em andamento. Treinos concluídos não mudam.",
+    upgrade(_db, tx) {
+      rewriteStore(tx, "trainingPrograms", programV8toV9);
+      rewriteStore(tx, "exercisePrefs", exercisePrefsV8toV9);
+      rewriteStore(tx, "trainingPrefs", trainingPrefsV8toV9);
+      rewriteStore(tx, "trainingSessions", sessionV8toV9);
+    },
+    upgradeBackupData(data) {
+      return {
+        ...data,
+        ...(data.trainingPrograms ? { trainingPrograms: data.trainingPrograms.map(programV8toV9) } : {}),
+        ...(data.exercisePrefs ? { exercisePrefs: data.exercisePrefs.map(exercisePrefsV8toV9) } : {}),
+        ...(data.trainingPrefs ? { trainingPrefs: data.trainingPrefs.map(trainingPrefsV8toV9) } : {}),
+        ...(data.trainingSessions ? { trainingSessions: data.trainingSessions.map(sessionV8toV9) } : {}),
+      };
     },
   },
 ];

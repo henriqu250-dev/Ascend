@@ -249,7 +249,7 @@ describe("Fichas", () => {
     await picker.getByRole("button", { name: "Adicionar (3)" }).click();
     await picker.waitFor({ state: "hidden" });
     await expectRows(["Prancha na escada", "Supino caseiro", "Rosca com galão"]);
-    assert.deepEqual(await page.locator(".glist__detail").allInnerTexts(), ["3 séries, 1 min", "3 × 10, 1 min", "3 × 10, 1 min"], "padrões: 3 séries, 10 repetições, 60 s; por tempo, sem meta inventada");
+    assert.deepEqual(await page.locator(".glist__detail").allInnerTexts(), ["3 séries, 2 min", "3 × 10, 2 min", "3 × 10, 2 min"], "padrões: 3 séries, 10 repetições, 2 min; por tempo, sem meta inventada");
   });
 
   test("configurar: faixa, séries, descanso, passo e carga planejada decimais; erros explicados", async () => {
@@ -263,6 +263,8 @@ describe("Fichas", () => {
     await cfg.getByLabel("Mínimo").fill("8");
     await cfg.getByLabel("Máximo").fill("12");
     await cfg.getByRole("button", { name: "Aumentar séries" }).click();
+    // Descanso mínimo de 2 min (docs/treino-descanso.md): 90 s é recusado; os atalhos vão de 2 a 4 min.
+    assert.deepEqual(await cfg.getByRole("group", { name: "Atalhos de descanso" }).getByRole("button").allInnerTexts(), ["2 min", "2 min 30 s", "3 min", "4 min"]);
     await cfg.getByLabel("Descanso entre séries (segundos)").fill("90");
     await cfg.getByLabel("Carga planejada (opcional)").fill("42,5");
     await cfg.getByText("Outro", { exact: true }).click();
@@ -271,8 +273,11 @@ describe("Fichas", () => {
     assert.ok(await cfg.getByText("Use no máximo 2 casas decimais.").isVisible());
     await cfg.getByLabel("Passo personalizado").fill("1,25");
     await cfg.getByRole("button", { name: "Salvar" }).click();
+    await cfg.getByText("O descanso vai de 2 a 30 minutos (120 a 1800 segundos).").waitFor();
+    await cfg.getByRole("button", { name: "2 min 30 s", exact: true }).click();
+    await cfg.getByRole("button", { name: "Salvar" }).click();
     await cfg.waitFor({ state: "hidden" });
-    assert.equal(await text(page.locator(".glist__row").nth(1).locator(".glist__detail")), "4 × 8–12, 1 min 30 s, 42,5 kg");
+    assert.equal(await text(page.locator(".glist__row").nth(1).locator(".glist__detail")), "4 × 8–12, 2 min 30 s, 42,5 kg");
     await page.getByRole("button", { name: /^Supino caseiro/ }).click();
     assert.equal(await cfg.getByLabel("Passo personalizado").inputValue(), "1,25", "decimal preservado");
     assert.equal(await cfg.getByLabel("Carga planejada (opcional)").inputValue(), "42,5");
@@ -288,7 +293,7 @@ describe("Fichas", () => {
     await p.getByLabel("Segundos", { exact: true }).fill("45");
     await p.getByRole("button", { name: "Salvar" }).click();
     await p.waitFor({ state: "hidden" });
-    assert.equal(await text(page.locator(".glist__row").nth(0).locator(".glist__detail")), "3 × 45 s, 1 min, Isometria");
+    assert.equal(await text(page.locator(".glist__row").nth(0).locator(".glist__detail")), "3 × 45 s, 2 min, Isometria");
 
     await page.getByRole("button", { name: /^Rosca com galão/ }).click();
     const r = dialog("Rosca com galão");
@@ -299,7 +304,7 @@ describe("Fichas", () => {
     await r.getByLabel("Meta máxima da série 1").fill("15");
     await r.getByRole("button", { name: "Salvar" }).click();
     await r.waitFor({ state: "hidden" });
-    assert.equal(await text(page.locator(".glist__row").nth(2).locator(".glist__detail")), "2 × 10 (+ 1 aquecimento), 1 min, Unilateral");
+    assert.equal(await text(page.locator(".glist__row").nth(2).locator(".glist__detail")), "2 × 10 (+ 1 aquecimento), 2 min, Unilateral");
   });
 
   test("reordenar exercícios e dias; editar, duplicar e excluir dia", async () => {
@@ -405,7 +410,7 @@ describe("Fichas", () => {
     await expectRows(["B — Costas", "A — Peito"]);
     await page.getByRole("link", { name: /^A — Peito/ }).click();
     await page.getByRole("heading", { name: "A — Peito" }).waitFor();
-    assert.deepEqual(await page.locator(".glist__detail").allInnerTexts(), ["4 × 8–12, 1 min 30 s, 42,5 kg", "2 × 10 (+ 1 aquecimento), 1 min, Unilateral", "3 × 45 s, 1 min, Isometria"]);
+    assert.deepEqual(await page.locator(".glist__detail").allInnerTexts(), ["4 × 8–12, 2 min 30 s, 42,5 kg", "2 × 10 (+ 1 aquecimento), 2 min, Unilateral", "3 × 45 s, 2 min, Isometria"]);
     await page.getByRole("button", { name: /^Supino caseiro/ }).click();
     // A folha monta o formulário logo depois de abrir: espera o texto em vez de ler na hora.
     await dialog("Supino caseiro").getByText(/Padrão: 2,5 kg \(Ajustes\)/).waitFor();
@@ -421,7 +426,7 @@ describe("Fichas", () => {
     await picker.getByRole("button", { name: /^Supino caseiro/ }).click();
     await picker.getByRole("button", { name: "Adicionar (1)" }).click();
     await picker.waitFor({ state: "hidden" });
-    assert.equal(await text(page.locator(".glist__row").last().locator(".glist__detail")), "4 × 8–12, 1 min 30 s, 42,5 kg");
+    assert.equal(await text(page.locator(".glist__row").last().locator(".glist__detail")), "4 × 8–12, 2 min 30 s, 42,5 kg");
   });
 
   test("adicionar um exercício da biblioteca a um dia da ficha", async () => {
@@ -432,7 +437,7 @@ describe("Fichas", () => {
     await picker.getByRole("button", { name: "Adicionar (1)" }).click();
     await picker.waitFor({ state: "hidden" });
     assert.equal(await text(page.locator(".glist__row").last().locator(".glist__title")), "Puxada frontal aberta");
-    assert.equal(await text(page.locator(".glist__row").last().locator(".glist__detail")), "5 × 10, 1 min", "padrões dos Ajustes (5 séries)");
+    assert.equal(await text(page.locator(".glist__row").last().locator(".glist__detail")), "5 × 10, 2 min", "padrões dos Ajustes (5 séries)");
     await page.reload();
     await page.waitForSelector('[data-route="treino"] .training__section');
     assert.equal(await text(page.locator(".glist__row").last().locator(".glist__title")), "Puxada frontal aberta", "continua depois de recarregar");

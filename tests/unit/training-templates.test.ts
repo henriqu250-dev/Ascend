@@ -81,7 +81,7 @@ const LYFTA: Record<string, [string, string, string][]> = {
 };
 
 describe("Push Pull Legs e Upper Lower: modelo", () => {
-  test("cinco dias na ordem do Lyfta, com os exercícios, séries e repetições de lá", () => {
+  test("cinco dias na ordem do Lyfta, com os exercícios, séries e repetições de lá; descanso de pelo menos 2 min", () => {
     const r = instantiateTemplate(PPL_UPPER_LOWER, ctx());
     assert.ok(r.ok, JSON.stringify(!r.ok && r.errors));
     const names = new Map<string, string>([...library.map((e) => [e.id, e.name] as const), ...r.value.customs.map((c) => [c.id, c.name] as const)]);
@@ -91,7 +91,9 @@ describe("Push Pull Legs e Upper Lower: modelo", () => {
     );
     for (const day of r.value.program.days) {
       const actual = day.exercises.map((e) => [names.get(e.exerciseId), describeConfig(e)]);
-      assert.deepEqual(actual, LYFTA[day.name]!.map(([, name, config]) => [name, config]), day.name);
+      // A tabela guarda o descanso do Lyfta; na ficha, o que é menor que 2 min entra com 2 min (docs/treino-descanso.md).
+      const minimo = (config: string) => config.replace(/, (?:1 min(?: \d+ s)?|\d+ s)$/, ", 2 min");
+      assert.deepEqual(actual, LYFTA[day.name]!.map(([, name, config]) => [name, minimo(config)]), day.name);
     }
     for (const day of PPL_UPPER_LOWER.days) {
       assert.deepEqual(

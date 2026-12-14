@@ -31,7 +31,7 @@ test("backup da v5 (antes da Rotina) continua importável, com a Rotina vazia", 
   const r = await read({}, 5);
   assert.ok(r.ok);
   if (!r.ok) return;
-  assert.equal(r.backup.schemaVersion, 8);
+  assert.equal(r.backup.schemaVersion, 9);
   assert.equal(r.backup.sourceSchemaVersion, 5);
   assert.deepEqual(r.backup.data.routineItems, []);
   assert.deepEqual(r.backup.data.routineChecks, []);

@@ -213,6 +213,8 @@ export const LIMITS = {
   /** Meta em segundos (isometria e exercícios por tempo). */
   targetSecondsMax: 3600,
   restMax: 1800,
+  /** Menor descanso que se planeja (ficha, modelos e padrão): 2 min, pedido de 14/12/2026. Treinos já feitos podem ter menos. */
+  restPlanMin: 120,
   setsMin: 1,
   setsMax: 20,
   /** Passo dos botões − e +, em kg, até 2 casas. */
@@ -521,7 +523,7 @@ export function defaultTrainingPrefs(now: Date): TrainingPrefs {
     id: "prefs",
     activeProgramId: null,
     loadStep: 1,
-    defaults: { sets: 3, reps: 10, restSec: 60 },
+    defaults: { sets: 3, reps: 10, restSec: 120 },
     restAlert: { vibrate: true, sound: true },
     keepScreenOn: true,
     showEstimate: false,

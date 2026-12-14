@@ -268,7 +268,7 @@ describe("Dieta pronta e trocas no app", () => {
     const read = await readBackupFile(readFileSync(await download.path(), "utf8"));
     assert.ok(read.ok, read.ok ? "" : (read.problem.detail ?? read.problem.message));
     if (!read.ok) return;
-    assert.equal(read.backup.schemaVersion, 8);
+    assert.equal(read.backup.schemaVersion, 9);
     // As duas dietas prontas estão no backup; as conferências abaixo são da escolar.
     const diets = read.backup.data.diets as Array<{ id: string; name: string }>;
     assert.deepEqual(diets.map((d) => d.name).sort(), ["Dieta de férias — Hipertrofia", "Hipertrofia e alimentação equilibrada"]);
