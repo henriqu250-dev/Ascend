@@ -5,3 +5,4 @@ dist-html/
 test-results/
 *.log
 .DS_Store
+.netlify/
