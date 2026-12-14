@@ -6,6 +6,7 @@
 import type { ExerciseId, LibraryDetail, LibraryExercise } from "../../domain/training/types.ts";
 import { decodeEntry } from "./indexCodec.ts";
 import { LIBRARY_DETAILS_FILE, LIBRARY_INDEX_ROWS, LIBRARY_VERSION } from "./libraryIndex.ts";
+import { embeddedText } from "../../app/embedded.ts";
 
 export { LIBRARY_DETAILS_FILE, LIBRARY_VERSION };
 
@@ -33,6 +34,9 @@ export interface LibraryDetailsFile {
 export type DetailsLoader = (file: string) => Promise<unknown>;
 
 const defaultLoader: DetailsLoader = async (file) => {
+  // Versão em arquivo único: as instruções vêm dentro da página.
+  const embedded = embeddedText(file);
+  if (embedded !== null) return JSON.parse(embedded) as unknown;
   const res = await fetch(`./${file}`);
   if (!res.ok) throw new Error(`instruções da biblioteca: HTTP ${res.status}`);
   return res.json();

@@ -5,6 +5,7 @@ import { GroupedList, ListRow, Section } from "../../ui/index.ts";
 import { IconClock, IconInfo, IconOffline, IconShield } from "../../ui/icons.ts";
 import { DAY_ROLLOVER_HOUR } from "../../domain/time/dates.ts";
 import { libraryExercises } from "../../data/exercises/library.ts";
+import { assetHref } from "../../app/embedded.ts";
 
 /** Autores do wger cujos registros entraram na biblioteca (crédito exigido pela CC BY-SA). */
 function wgerAuthors(): string[] {
@@ -59,7 +60,7 @@ export function AboutSection() {
           Free Exercise DB
         </a>{" "}
         (domínio público,{" "}
-        <a href="./licenses/Unlicense-free-exercise-db.txt" target="_blank" rel="noopener">
+        <a href={assetHref("licenses/Unlicense-free-exercise-db.txt")} target="_blank" rel="noopener">
           Unlicense
         </a>
         ) e de registros do{" "}
@@ -67,14 +68,14 @@ export function AboutSection() {
           wger
         </a>{" "}
         (
-        <a href="./licenses/CC-BY-SA-4.0.txt" target="_blank" rel="noopener">
+        <a href={assetHref("licenses/CC-BY-SA-4.0.txt")} target="_blank" rel="noopener">
           CC BY-SA 4.0
         </a>
         ; autores: {wgerAuthors().join(", ")}). A tradução, a divisão em seções e a classificação feitas para o ASCEND estão sob a mesma CC BY-SA 4.0. Cada exercício mostra a sua fonte na página de ajuda.
       </p>
       <p className="settings__credits">
         Fonte Fira Sans sob a{" "}
-        <a href="./licenses/FiraSans-OFL.txt" target="_blank" rel="noopener">
+        <a href={assetHref("licenses/FiraSans-OFL.txt")} target="_blank" rel="noopener">
           SIL Open Font License
         </a>
         . Ícones Lucide, licença ISC.
