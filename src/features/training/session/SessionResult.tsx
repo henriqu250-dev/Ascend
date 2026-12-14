@@ -9,6 +9,7 @@ import { formatLoad, formatLoadKg } from "../../../domain/training/loads.ts";
 import type { SessionExercise, SetEntry, TrainingSession } from "../../../domain/training/types.ts";
 import { deviceTimeZone, formatDayLong, formatTime } from "../../../domain/time/dates.ts";
 import { LinkButton } from "../../../ui/index.ts";
+import { SessionRecords } from "../RecordsSection.tsx";
 import { IconChart, IconCheck } from "../../../ui/icons.ts";
 
 /** Tela mostrada logo depois de finalizar. */
@@ -21,6 +22,7 @@ export function SessionResult({ session }: { session: TrainingSession }) {
         </p>
         <h2 className="result-head__day">{session.dayName}</h2>
       </div>
+      <SessionRecords session={session} />
       <SessionDetail session={session} />
       <div className="toolbar">
         <LinkButton variant="primary" href={trainingHref("historico")}>

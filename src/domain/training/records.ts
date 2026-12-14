@@ -2,7 +2,7 @@
 // limites da seção 5 e combinações de entradas da seção 4 do escopo.
 import { searchKeyOf } from "../nutrition/entries.ts";
 import { cleanText, isIsoDateTime, isPlainObject } from "../shared/validation.ts";
-import { isDayKey } from "../time/dates.ts";
+import { isDayKey, isTimeOfDay } from "../time/dates.ts";
 import { isLoad, isLoadStep, isReps, isRestSec, isSeconds } from "./loads.ts";
 import {
   isCustomId,
@@ -166,9 +166,10 @@ export function isExercisePrefsRecord(v: unknown): v is ExercisePrefs {
 }
 
 export function isTrainingPrefsRecord(v: unknown): v is TrainingPrefs {
-  if (!isPlainObject(v) || !keysAre(v, "activeProgramId,defaults,id,keepScreenOn,loadStep,restAlert,showEstimate,updatedAt")) return false;
+  if (!isPlainObject(v) || !keysAre(v, "activeProgramId,defaults,id,keepScreenOn,loadStep,reminder,restAlert,showEstimate,updatedAt")) return false;
   const d = v.defaults;
   const a = v.restAlert;
+  const r = v.reminder;
   return (
     v.id === "prefs" &&
     (v.activeProgramId === null || isId(v.activeProgramId)) &&
@@ -184,6 +185,11 @@ export function isTrainingPrefsRecord(v: unknown): v is TrainingPrefs {
     typeof a.vibrate === "boolean" &&
     typeof v.keepScreenOn === "boolean" &&
     typeof v.showEstimate === "boolean" &&
+    isPlainObject(r) &&
+    keysAre(r, "dismissedDay,enabled,time") &&
+    typeof r.enabled === "boolean" &&
+    isTimeOfDay(r.time) &&
+    (r.dismissedDay === null || isDayKey(r.dismissedDay)) &&
     isIsoDateTime(v.updatedAt)
   );
 }

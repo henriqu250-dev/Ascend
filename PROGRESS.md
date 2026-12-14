@@ -4,6 +4,44 @@
 
 ## Estado atual
 
+**Aviso do treino e recordes (14/12/2026): implementado e testado, aguardando sua avaliação.** Desenho e plano: `docs/treino-aviso-recordes.md`.
+- **Aviso (opção B):**
+  - nos dias de treino da ficha ativa, a partir das 14:00, um cartão aparece no alto de qualquer tela (menos durante o treino);
+  - ele traz o anel rosa da semana (feitos ÷ planejados, ex.: 1/5), "Hoje: Pull", "Começar treino" e "Agora não" (vale até o próximo dia de treino);
+  - some com treino feito ou em andamento.
+- **Ajustes → Aviso do treino:**
+  - Ligado/Desligado e o horário;
+  - "Adicionar à agenda do celular" baixa `ascend-treinos.ics`: um lembrete semanal por dia da ficha, com alerta na hora;
+  - notificação com o app fechado só pela agenda, porque o app é offline e sem servidor.
+- **Recordes (PR):**
+  - **carga:** a maior já registrada;
+  - **repetições:** mais do que nunca com a mesma carga; sem carga, mais repetições;
+  - **tempo:** mais segundos;
+  - a primeira vez num exercício, aquecimento e série sem registro não contam.
+- **Onde os recordes aparecem:**
+  - ao concluir a série, "Bateu PR em <exercício>: …", uma vez por exercício e tipo, sem repetir ao recarregar;
+  - no fim do treino e no detalhe do histórico, "N recordes neste treino";
+  - em Treino → Semana, no fim, **Recordes**: total e lista com data, mais recentes primeiro.
+- **Como são calculados:** do histórico, sem gravar nada novo (os treinos antigos entram).
+- **Banco v8** (aditivo, também nos backups): preferências do treino ganham `reminder` (ligado, 14:00).
+- **Defeitos achados pelos testes e corrigidos:**
+  - ponto e vírgula sem escape no arquivo de agenda;
+  - Ligado/Desligado só mudava depois de gravar (agora muda no toque);
+  - a caixa de marcar tinha alvo de toque de 22 px (virou o controle Ligado/Desligado, como os outros ajustes).
+- **Testes:** completos, rodados: tipos, 470 de unidade, build e 188 no Chrome, sem falha. Novos: 12 de unidade (recordes, aviso, agenda, v8) e 10 no Chrome.
+- **Prévia** e `ASCEND.html` atualizados. Sem commit.
+
+**App em arquivo HTML (13/12/2026): gerado e testado.**
+- **O pedido:** "Me mande o app em arquivo HTML".
+- **Como gerar:** `npm run build:html` gera `dist-html/ASCEND.html` (1,6 MB), um arquivo só, a partir do build normal (`tools/single-html.ts`). Dentro dele vão script, estilo, Fira Sans, ícone, biblioteca de exercícios e licenças.
+- **Segurança:** a CSP continua estrita. Script e estilo entram só pela impressão digital (sha256), sem 'unsafe-inline' e sem nenhum endereço de fora. A ferramenta para se achar algo que não dá para embutir com segurança.
+- **No app, só uma mudança:** `src/app/embedded.ts`. A biblioteca e os links de licença leem o conteúdo embutido quando ele existe; na versão normal, nada muda.
+- **Limites do arquivo:**
+  - sem service worker e sem instalação, que exigem endereço http/https;
+  - os dados ficam no navegador onde o arquivo foi aberto, separados do app instalado.
+- **Testes:** completos, rodados: tipos, 458 de unidade, build e 178 no Chrome, sem falha. Novos: 5 no Chrome, abrindo o arquivo direto do disco (sem erro de segurança, fonte, dados após recarregar, biblioteca, licença).
+- Sem commit.
+
 **Dieta de férias (13/12/2026): implementada e testada, aguardando sua avaliação.**
 - **O pedido:** criar a versão de férias do mesmo jeito que a primeira.
 - **O que entrou:** um segundo cartão "Dieta pronta" cria "Dieta de férias — Hipertrofia". Horários: 08:00, 10:30, 12:30, Pré-treino 14:30, 17:30, 21:00. Fica ≈ 2.104 kcal e 143 g de proteína por dia.

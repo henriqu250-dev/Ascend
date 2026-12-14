@@ -1,0 +1,80 @@
+/* Aviso do treino (14/12/2026): cartão no alto da tela, como uma notificação, no rosa do Treino. */
+.training-reminder {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + var(--space-3));
+  left: 50%;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: calc(100% - 2 * var(--space-4));
+  max-width: calc(var(--content-max) - 2 * var(--gutter));
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-surface);
+  background: var(--surface-raised);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  transform: translateX(-50%);
+  animation: training-reminder-in var(--dur-slow) var(--ease-out);
+}
+@keyframes training-reminder-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}
+.training-reminder__body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.training-reminder__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.training-reminder__title {
+  color: var(--area);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.training-reminder__day {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.training-reminder__week {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.training-reminder__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.week-ring {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+.week-ring svg {
+  position: absolute;
+  inset: 0;
+}
+.week-ring__track {
+  fill: none;
+  stroke: var(--area-veil);
+}
+.week-ring__fill {
+  fill: none;
+  stroke: var(--area);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--dur-fill) var(--ease-out);
+}
+.week-ring__text {
+  font-size: var(--text-md);
+  font-weight: 600;
+}

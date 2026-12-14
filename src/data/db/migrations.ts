@@ -139,6 +139,13 @@ function dayMealV6toV7(record: unknown): unknown {
   return { ...record, items };
 }
 
+// ---------- v8: aviso do treino ----------
+
+/** Preferências do treino ganham o aviso do dia, ligado às 14:00 (pedido de 14/12/2026). */
+function trainingPrefsV7toV8(record: unknown): unknown {
+  return isRecord(record) ? { ...record, reminder: { enabled: true, time: "14:00", dismissedDay: null } } : record;
+}
+
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
@@ -264,6 +271,16 @@ export const MIGRATIONS: readonly Migration[] = [
         ...(data.mealPlan ? { mealPlan: data.mealPlan.map(planMealV6toV7) } : {}),
         ...(data.dayMeals ? { dayMeals: data.dayMeals.map(dayMealV6toV7) } : {}),
       };
+    },
+  },
+  {
+    version: 8,
+    description: "Treino: aviso do treino do dia nas preferências (ligado, a partir das 14:00). Nada mais muda.",
+    upgrade(_db, tx) {
+      rewriteStore(tx, "trainingPrefs", trainingPrefsV7toV8);
+    },
+    upgradeBackupData(data) {
+      return data.trainingPrefs ? { ...data, trainingPrefs: data.trainingPrefs.map(trainingPrefsV7toV8) } : data;
     },
   },
 ];

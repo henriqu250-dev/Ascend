@@ -20,6 +20,7 @@ import { SessionScreen } from "./session/SessionScreen.tsx";
 import { loadRecentSessions, useTraining } from "./state.ts";
 import { WeekStrip } from "./WeekStrip.tsx";
 import "./Training.css";
+import { RecordsSection } from "./RecordsSection.tsx";
 
 const TABS = [
   { id: "semana", label: "Semana", href: trainingHref("semana") },
@@ -179,6 +180,7 @@ function WeekSection() {
           <p className="today-card__meta">Ficha ativa: {status.program.name}</p>
         </section>
       ) : null}
+      <RecordsSection />
     </div>
   );
 }

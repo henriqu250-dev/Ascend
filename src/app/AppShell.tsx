@@ -13,6 +13,7 @@ import { ScreenError } from "./ErrorScreens.tsx";
 import { NotFoundScreen } from "./NotFoundScreen.tsx";
 import { areaFor, documentTitle, hrefFor, tabFor, type RouteId } from "./router.ts";
 import "./AppShell.css";
+import { TrainingReminder } from "../features/training/TrainingReminder.tsx";
 
 const TABS: readonly TabItem[] = [
   { id: "inicio", label: "Início", href: hrefFor("inicio"), icon: <IconHome />, area: "neutra" },
@@ -69,6 +70,10 @@ export function AppShell() {
           </ErrorBoundary>
         </div>
       </main>
+      {/* Aviso do treino do dia (por cima, como notificação); um erro nele nunca derruba a tela. */}
+      <ErrorBoundary source="tela" fallback={() => null}>
+        <TrainingReminder />
+      </ErrorBoundary>
       <TabBar items={TABS} activeId={tabFor(route)} />
     </div>
   );

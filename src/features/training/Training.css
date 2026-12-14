@@ -815,3 +815,54 @@ a.result-item__name svg {
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
+
+/* Recordes (PR), 14/12/2026: lista no fim da Semana e no fim de cada treino. */
+.record-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+}
+.record-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+}
+.record-row + .record-row {
+  border-top: 1px solid var(--border);
+}
+.record-row__icon {
+  flex: none;
+  color: var(--area);
+  font-size: 18px;
+}
+.record-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.record-row__name {
+  overflow-wrap: anywhere;
+}
+.record-row__detail,
+.record-row__date {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.record-row__date {
+  flex: none;
+}
+.session-records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.session-records__title {
+  color: var(--area);
+  font-size: var(--text-md);
+  font-weight: 600;
+}

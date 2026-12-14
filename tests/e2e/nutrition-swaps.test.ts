@@ -64,7 +64,8 @@ describe("Trocas: banco", () => {
           await x.requestToPromise(tx.objectStore("dayMeals").put(day("r2", null)));
         });
         v6.close();
-        const v7 = await x.openDatabase({ name: "t-v6-v7" });
+        // Até a v7 (a migração deste teste); a v8 (aviso do treino) tem o teste dela em training-reminder.test.ts.
+        const v7 = await x.openDatabase({ name: "t-v6-v7", migrations: x.MIGRATIONS.slice(0, 7) });
         const repo = x.createNutritionRepository(v7);
         const all = await repo.loadAll();
         const records = await repo.dayRecords("2026-11-30");
@@ -267,7 +268,7 @@ describe("Dieta pronta e trocas no app", () => {
     const read = await readBackupFile(readFileSync(await download.path(), "utf8"));
     assert.ok(read.ok, read.ok ? "" : (read.problem.detail ?? read.problem.message));
     if (!read.ok) return;
-    assert.equal(read.backup.schemaVersion, 7);
+    assert.equal(read.backup.schemaVersion, 8);
     // As duas dietas prontas estão no backup; as conferências abaixo são da escolar.
     const diets = read.backup.data.diets as Array<{ id: string; name: string }>;
     assert.deepEqual(diets.map((d) => d.name).sort(), ["Dieta de férias — Hipertrofia", "Hipertrofia e alimentação equilibrada"]);

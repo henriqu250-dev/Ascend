@@ -3,6 +3,7 @@ export {
   LuHouse as IconHome,
   LuUtensils as IconNutrition,
   LuDumbbell as IconTraining,
+  LuTrendingUp as IconRecord,
   LuListChecks as IconRoutine,
   LuMap as IconMap,
   LuSettings as IconSettings,

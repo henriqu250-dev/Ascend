@@ -1,6 +1,6 @@
 // Tipos, limites e vocabulário do Treino (Fase 2). Sem React, sem IndexedDB.
 // Referência: docs/fase-2-escopo.md, seções 4, 5 e 8.
-import type { DayKey } from "../time/dates.ts";
+import type { DayKey, TimeOfDay } from "../time/dates.ts";
 
 // ---------- Vocabulário ----------
 
@@ -499,8 +499,20 @@ export interface TrainingPrefs {
   keepScreenOn: boolean;
   /** Mostrar a estimativa de Epley na evolução (desligado por padrão). */
   showEstimate: boolean;
+  /** Aviso do treino do dia (dentro do app; a agenda do celular usa o mesmo horário). */
+  reminder: TrainingReminder;
   updatedAt: string;
 }
+
+export interface TrainingReminder {
+  enabled: boolean;
+  /** A partir deste horário, nos dias de treino da ficha ativa. */
+  time: TimeOfDay;
+  /** Dia em que você tocou em "Agora não": o aviso volta no próximo dia de treino. */
+  dismissedDay: DayKey | null;
+}
+
+export const DEFAULT_REMINDER_TIME = "14:00" as TimeOfDay;
 
 export const LOAD_STEP_PRESETS = [0.5, 1, 2.5] as const;
 
@@ -513,6 +525,7 @@ export function defaultTrainingPrefs(now: Date): TrainingPrefs {
     restAlert: { vibrate: true, sound: true },
     keepScreenOn: true,
     showEstimate: false,
+    reminder: { enabled: true, time: DEFAULT_REMINDER_TIME, dismissedDay: null },
     updatedAt: now.toISOString(),
   };
 }

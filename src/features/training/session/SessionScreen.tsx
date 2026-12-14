@@ -7,6 +7,7 @@ import { useServices } from "../../../app/services.ts";
 import { plural } from "../../../domain/shared/format.ts";
 import { clockLabel, restLabel, setsLabel } from "../../../domain/training/format.ts";
 import { lastPerformance, occurrenceOf } from "../../../domain/training/history.ts";
+import { recordKey, recordText, sessionRecords } from "../../../domain/training/prs.ts";
 import type { CatalogEntry } from "../../../domain/training/library.ts";
 import { formatLoad, loadInputText, parseLoad, parseReps, parseSeconds } from "../../../domain/training/loads.ts";
 import {
@@ -47,6 +48,10 @@ export function SessionScreen() {
   const [finished, setFinished] = useState<TrainingSession | null>(null);
   // Registro equivalente de cada exercício da sessão (chave: o `key` do exercício na sessão).
   const [previous, setPrevious] = useState<Map<string, SessionExercise | undefined>>(new Map());
+  // Treinos anteriores com os exercícios deste (base do Anterior e dos recordes).
+  const [history, setHistory] = useState<TrainingSession[] | null>(null);
+  // Recordes já avisados neste treino (ao abrir ou recarregar, os que já existiam não se repetem).
+  const announced = useRef<{ sessionId: string; keys: Set<string> } | null>(null);
   const [help, setHelp] = useState<CatalogEntry | null>(null);
   const [askEmpty, setAskEmpty] = useState<AskEmpty | null>(null);
   const lastAsk = useRef<AskEmpty | null>(null);
@@ -64,6 +69,7 @@ export function SessionScreen() {
       .then((pairs) => {
         if (!alive) return;
         const lists = new Map(pairs);
+        setHistory([...new Map(pairs.flatMap(([, list]) => list).map((s) => [s.id, s] as const)).values()]);
         setPrevious(
           new Map(
             session.exercises.map((e, i) => [
@@ -78,6 +84,22 @@ export function SessionScreen() {
       alive = false;
     };
   }, [session?.id, session?.exerciseIds.join("|")]);
+
+  // Recorde batido numa série concluída: aviso na hora, uma vez por exercício e tipo de recorde.
+  useEffect(() => {
+    if (!session || !history) return;
+    const records = sessionRecords(history, session);
+    if (announced.current?.sessionId !== session.id) {
+      announced.current = { sessionId: session.id, keys: new Set(records.map(recordKey)) };
+      return;
+    }
+    for (const r of records) {
+      const key = recordKey(r);
+      if (announced.current.keys.has(key)) continue;
+      announced.current.keys.add(key);
+      showToast({ tone: "success", message: `Bateu PR em ${r.exerciseName}: ${recordText(r)}` });
+    }
+  }, [session, history]);
 
   if (finished) return <SessionResult session={finished} />;
   if (!state.loaded) return null;

@@ -13,6 +13,7 @@ import { deviceTimeZone, formatDayShort, logicalDayKey, relativeDayLabel } from 
 import { Button, Chip, EmptyState, GroupedList, LinkButton, Section } from "../../../ui/index.ts";
 import { IconBack, IconHistory } from "../../../ui/icons.ts";
 import { SessionDetail } from "../session/SessionResult.tsx";
+import { SessionRecords } from "../RecordsSection.tsx";
 import { TrainingRow } from "../shared/Rows.tsx";
 import { loadRecentSessions, RECENT_SESSIONS, useCatalog, useTraining } from "../state.ts";
 
@@ -128,6 +129,7 @@ function SessionView({ id }: { id: string }) {
         <h2 className="program-head__name">{shown.dayName}</h2>
         <p className="program-head__status">{formatDayShort(shown.dayKey)}</p>
       </div>
+      <SessionRecords session={shown} />
       <SessionDetail session={shown} />
     </div>
   );
