@@ -1,0 +1,348 @@
+/* Aba Jogo (J2): pixel art só aqui. Bordas retas de 2 px, sem arredondado, cores da cena; textos longos em Fira Sans. */
+.game {
+  --game-ink: #14121c;
+  --game-panel: #1a1726;
+  --game-edge: #3a3448;
+  --game-edge-light: #564d6b;
+  --game-gold: #ffe47a;
+  --game-xp: #f2c14e;
+  --game-hp: #ff4f5e;
+}
+
+.pixel-canvas {
+  display: block;
+  line-height: 0;
+}
+.pixel-canvas canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.pixel-text {
+  display: inline-block;
+}
+.pixel-text--fit {
+  display: block;
+  width: 100%;
+}
+
+.game__scene {
+  position: relative;
+  border: 2px solid var(--game-edge);
+  box-shadow:
+    0 0 0 2px var(--game-ink),
+    inset 0 0 0 2px var(--game-ink);
+  background: var(--game-ink);
+}
+.game__canvas {
+  width: 100%;
+}
+.game__shortcuts {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.game__shortcut {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  background: rgba(20, 18, 28, 0.82);
+  border: 2px solid var(--game-edge-light);
+  box-shadow: 0 2px 0 var(--game-ink);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.game__shortcut:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.game__shortcut:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.game__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--game-panel);
+  border: 2px solid var(--game-edge);
+  box-shadow: 0 0 0 2px var(--game-ink);
+}
+.game__label {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+.game__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.game__panel p {
+  margin: 0;
+}
+.game__error {
+  color: var(--danger-text);
+}
+
+.game__score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.game__clean {
+  color: var(--game-gold);
+  font-weight: 600;
+}
+
+.game__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+}
+.game__stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+  background: var(--game-ink);
+  border: 2px solid var(--game-edge);
+}
+.game__stats dt {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.game__stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--game-gold);
+}
+
+.game__enemies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.game__enemy {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  text-decoration: none;
+  background: var(--game-ink);
+  border: 2px solid var(--game-edge);
+  border-left: 4px solid var(--enemy-area, var(--game-edge));
+}
+.game__enemy[data-area="rotina"] {
+  --enemy-area: var(--roxo);
+}
+.game__enemy[data-area="treino"] {
+  --enemy-area: var(--rosa);
+}
+.game__enemy[data-area="alimentacao"] {
+  --enemy-area: var(--verde);
+}
+.game__enemy:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.game__enemy-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.game__enemy-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game__enemy-area {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.game__enemy-status {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+.game__enemy[data-status="feito"] .game__enemy-icon {
+  opacity: 0.4;
+}
+.game__enemy[data-status="feito"] .game__enemy-name {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.game__enemy[data-status="feito"] .game__enemy-status {
+  color: var(--game-gold);
+}
+.game__enemy[data-status="perdido"] .game__enemy-status {
+  color: var(--danger-text);
+}
+.game__enemy[data-status="coberto"] .game__enemy-status {
+  color: var(--text-muted);
+}
+
+.game__waves {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.game__wave {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.game__wave-box {
+  width: 100%;
+  max-width: 36px;
+  aspect-ratio: 1;
+  border: 2px solid var(--game-edge-light);
+  background: var(--game-ink);
+}
+.game__wave[data-outcome="limpa"] .game__wave-box {
+  background: var(--game-gold);
+  border-color: var(--game-gold);
+  box-shadow: inset 0 -4px 0 #c9962a;
+}
+.game__wave[data-outcome="incompleta"] .game__wave-box {
+  background: repeating-linear-gradient(45deg, var(--game-ink) 0 4px, #3a1e26 4px 8px);
+  border-color: #7a3442;
+}
+.game__wave[data-outcome="sem-onda"] .game__wave-box {
+  border-style: dotted;
+}
+.game__wave[data-outcome="em-andamento"] .game__wave-box {
+  border-style: dashed;
+  border-color: var(--game-gold);
+}
+.game__wave-day {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Equipamento */
+.game__gear {
+  display: grid;
+  grid-template-columns: minmax(96px, 38%) 1fr;
+  align-items: center;
+  gap: var(--space-4);
+}
+.game__gear-title {
+  grid-column: 1 / -1;
+}
+.game__gear-art {
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  background: var(--game-ink);
+  border: 2px solid var(--game-edge);
+}
+.game__gear-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.game__ladder {
+  grid-column: 1 / -1;
+  display: grid;
+  /* Sete materiais: numa linha quando cabe, senão quebra (4 + 3 no celular), com o nome legível. */
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.game__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 2px;
+  border: 2px solid transparent;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+.game__step[data-reached="false"] .pixel-canvas {
+  filter: grayscale(1) brightness(0.45);
+}
+.game__step[data-current="true"] {
+  border-color: var(--game-gold);
+  color: var(--game-gold);
+}
+
+/* Casa */
+.game__house {
+  align-items: center;
+  text-align: center;
+}
+.game__house-hero {
+  width: min(100%, 240px);
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  background: linear-gradient(#2c4f8a, #5b8fca 70%, #3f8a3c 70%);
+  border: 2px solid var(--game-edge);
+}
+.game__meter {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-3);
+  align-items: center;
+}
+.game__meter-label {
+  font-weight: 600;
+}
+.game__meter-bar {
+  height: 16px;
+  background: var(--game-ink);
+  border: 2px solid var(--game-edge-light);
+  box-shadow: 0 0 0 2px var(--game-ink);
+}
+.game__meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--game-xp);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35);
+}
+.game__meter[data-tone="vida"] .game__meter-fill {
+  background: var(--game-hp);
+}
+.game__meter-detail {
+  grid-column: 2;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game__shortcut {
+    transition: none;
+  }
+}
+.game__house .pixel-text--fit canvas {
+  margin: 0 auto;
+}

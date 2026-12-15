@@ -6,7 +6,7 @@ import { SettingsScreen } from "../features/settings/SettingsScreen.tsx";
 import { TrainingScreen } from "../features/training/TrainingScreen.tsx";
 import { useDayRollover } from "../features/nutrition/state.ts";
 import { TabBar, type TabItem } from "../ui/index.ts";
-import { IconHome, IconNutrition, IconRoutine, IconTraining } from "../ui/icons.ts";
+import { IconGame, IconHome, IconNutrition, IconRoutine, IconTraining } from "../ui/icons.ts";
 import { useRoute } from "./hooks.ts";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { ScreenError } from "./ErrorScreens.tsx";
@@ -14,12 +14,14 @@ import { NotFoundScreen } from "./NotFoundScreen.tsx";
 import { areaFor, documentTitle, hrefFor, tabFor, type RouteId } from "./router.ts";
 import "./AppShell.css";
 import { TrainingReminder } from "../features/training/TrainingReminder.tsx";
+import { GameScreen } from "../features/game/GameScreen.tsx";
 
 const TABS: readonly TabItem[] = [
   { id: "inicio", label: "Início", href: hrefFor("inicio"), icon: <IconHome />, area: "neutra" },
   { id: "alimentacao", label: "Alimentação", href: hrefFor("alimentacao"), icon: <IconNutrition />, area: "alimentacao" },
   { id: "treino", label: "Treino", href: hrefFor("treino"), icon: <IconTraining />, area: "treino" },
   { id: "rotina", label: "Rotina", href: hrefFor("rotina"), icon: <IconRoutine />, area: "rotina" },
+  { id: "jogo", label: "Jogo", href: hrefFor("jogo"), icon: <IconGame />, area: "neutra" },
 ];
 
 function Screen({ route }: { route: RouteId }) {
@@ -32,6 +34,8 @@ function Screen({ route }: { route: RouteId }) {
       return <TrainingScreen />;
     case "rotina":
       return <RoutineScreen />;
+    case "jogo":
+      return <GameScreen />;
     case "ajustes":
       return <SettingsScreen />;
     default:

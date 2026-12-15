@@ -5,6 +5,7 @@ export {
   LuDumbbell as IconTraining,
   LuTrendingUp as IconRecord,
   LuListChecks as IconRoutine,
+  LuSwords as IconGame,
   LuMap as IconMap,
   LuSettings as IconSettings,
   LuChevronLeft as IconBack,

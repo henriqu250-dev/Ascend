@@ -18,7 +18,7 @@ const VIEWPORTS = [
   { name: "tablet", width: 768, height: 1024 },
   { name: "desktop", width: 1280, height: 800 },
 ];
-const ROUTES = ["inicio", "alimentacao", "treino", "rotina", "ajustes"];
+const ROUTES = ["inicio", "alimentacao", "treino", "rotina", "jogo", "ajustes"];
 
 before(async () => {
   server = await startServer(buildApp("responsive").dir);

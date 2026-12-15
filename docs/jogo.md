@@ -8,6 +8,21 @@ Escopo aprovado em 15/12/2026. O documento completo, com esboços, está no arte
 2. **J2, tela.** Aba Jogo, cena em pixel art, Equipamento (atalho da espada) e Casa (atalho da casinha).
 3. **J3, animações.** Ataque, onda limpa, subir de nível, espada e armadura novas.
 
+## Tela (J2)
+
+Pasta `src/features/game/`. A arte é desenhada em código (sem imagens nem bibliotecas):
+- `pixel/sprites.ts`: herói, goblin (Rotina), orc (Treino), slime (refeição), pinheiro, nuvem, armadura, casinha, coração e a espada gerada no tamanho pedido; as cores de cada material;
+- `pixel/font.ts`: fonte de pixels 5×7 com acentos e Ç;
+- `pixel/scene.ts`: o cenário (céu, montanhas, pinheiros, estrada), o HUD (onda, nível, XP, vida) e os inimigos (até 10 na cena; o resto vira "+N");
+- `pixel/PixelCanvas.tsx`: desenha na resolução da arte (a cena tem 192×128) e amplia sem borrar.
+
+Rotas: `#/jogo` (onda de hoje), `#/jogo/equipamento` (atalho da espada) e `#/jogo/casa` (atalho da casinha). A aba fica na cor neutra.
+- **Onda de hoje:** a cena; o placar (derrubados × perdidos); XP, vida, Força e Foco; a lista de inimigos (tocar leva à aba da tarefa); as últimas 7 ondas.
+- **Equipamento:** espada e armadura em tamanho grande, o material, quanto falta para o próximo e a escada dos 7 materiais.
+- **Casa:** o herói, o nome dos Ajustes (ou "Herói"), o nível, as barras de vida e XP (com quanto falta) e Força, Foco, ondas limpas e quedas.
+
+O jogo começa no primeiro acesso à aba (o registro é criado aí). A tela recalcula ao abrir, quando o dia vira e quando o app volta a ficar visível.
+
 ## Regras (J1)
 
 O jogo não guarda pontos: tudo é recalculado do histórico, do dia em que o jogo começou (`startDay`) até hoje. O dia vira às 04:00, como no resto do app.

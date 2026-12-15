@@ -1,7 +1,7 @@
 // Rotas por hash (#/treino, #/alimentacao/dietas?dieta=…): funcionam em hospedagem estática e offline.
 // Sem React aqui.
 
-export const TAB_ROUTES = ["inicio", "alimentacao", "treino", "rotina"] as const;
+export const TAB_ROUTES = ["inicio", "alimentacao", "treino", "rotina", "jogo"] as const;
 export type TabRoute = (typeof TAB_ROUTES)[number];
 export type RouteId = TabRoute | "ajustes" | "nao-encontrado";
 export type NavigableRoute = Exclude<RouteId, "nao-encontrado">;
@@ -13,11 +13,15 @@ export type NutritionSection = (typeof NUTRITION_SECTIONS)[number];
 export const TRAINING_SECTIONS = ["semana", "fichas", "historico", "exercicios", "sessao"] as const;
 export type TrainingSection = (typeof TRAINING_SECTIONS)[number];
 
+/** Jogo (J2): a onda de hoje, o Equipamento (atalho da espada) e a Casa (atalho da casinha). */
+export const GAME_SECTIONS = ["onda", "equipamento", "casa"] as const;
+export type GameSection = (typeof GAME_SECTIONS)[number];
+
 /** Endereços antigos que continuam funcionando, por tela. */
 const SECTION_ALIASES: Partial<Record<RouteId, Record<string, string>>> = { alimentacao: { plano: "dietas" } };
 
 const KNOWN: readonly string[] = [...TAB_ROUTES, "ajustes"];
-const SUBSECTIONS: Partial<Record<RouteId, readonly string[]>> = { alimentacao: NUTRITION_SECTIONS, treino: TRAINING_SECTIONS };
+const SUBSECTIONS: Partial<Record<RouteId, readonly string[]>> = { alimentacao: NUTRITION_SECTIONS, treino: TRAINING_SECTIONS, jogo: GAME_SECTIONS };
 
 export interface AppLocation {
   route: RouteId;
@@ -71,6 +75,10 @@ export function trainingHref(section: TrainingSection = "semana", params: Record
   return `#/treino${section === "semana" ? "" : `/${section}`}${query(params)}`;
 }
 
+export function gameHref(section: GameSection = "onda"): string {
+  return `#/jogo${section === "onda" ? "" : `/${section}`}`;
+}
+
 /** Aba destacada na navegação para cada rota (Ajustes e páginas inexistentes não destacam nenhuma). */
 export function tabFor(route: RouteId): TabRoute | null {
   return (TAB_ROUTES as readonly string[]).includes(route) ? (route as TabRoute) : null;
@@ -81,6 +89,7 @@ export const ROUTE_TITLES: Record<RouteId, string> = {
   alimentacao: "Alimentação",
   treino: "Treino",
   rotina: "Rotina",
+  jogo: "Jogo",
   ajustes: "Ajustes",
   "nao-encontrado": "Página não encontrada",
 };

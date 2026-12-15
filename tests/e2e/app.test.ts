@@ -68,15 +68,16 @@ describe("Navegação", () => {
     { label: "Alimentação", route: "alimentacao", title: "Alimentação" },
     { label: "Treino", route: "treino", title: "Treino" },
     { label: "Rotina", route: "rotina", title: "Rotina" },
+    { label: "Jogo", route: "jogo", title: "Jogo" },
     { label: "Início", route: "inicio", title: "" },
   ];
 
-  test("as quatro abas funcionam pela navegação inferior, marcam a aba atual e trocam a cor da área", async () => {
+  test("as cinco abas funcionam pela navegação inferior, marcam a aba atual e trocam a cor da área", async () => {
     const page = await newPage();
     await openRoute(page, server.url);
     const nav = page.getByRole("navigation", { name: "Navegação principal" });
-    assert.equal(await nav.getByRole("link").count(), 4);
-    const areas: Record<string, string> = { alimentacao: "alimentacao", treino: "treino", rotina: "rotina", inicio: "neutra" };
+    assert.equal(await nav.getByRole("link").count(), 5);
+    const areas: Record<string, string> = { alimentacao: "alimentacao", treino: "treino", rotina: "rotina", jogo: "neutra", inicio: "neutra" };
     for (const tab of TABS) {
       await nav.getByRole("link", { name: tab.label }).click();
       await page.waitForSelector(`[data-route="${tab.route}"]`);

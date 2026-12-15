@@ -1,8 +1,14 @@
 # ASCEND — PROGRESS
 
-Última atualização: 14/12/2026
+Última atualização: 15/12/2026
 
 ## Estado atual
+
+**Jogo, etapa J2: a aba Jogo (15/12/2026), versão 0.6.0-dev.2.** Quinta aba da navegação, em pixel art desenhada em código (detalhes em `docs/jogo.md`). Ainda sem animações (é a J3).
+- **Onda de hoje:** cena com herói e inimigos, placar, XP, vida, Força, Foco, lista de inimigos e as últimas ondas.
+- **Atalhos:** a espada abre o Equipamento; a casinha abre a Casa (nome, nível, vida e XP).
+- As outras abas não mudaram; a barra de navegação ganhou o quinto item.
+- Testes: 7 novos no Chrome (`tests/e2e/game.test.ts`): primeiro acesso, hábito derrubando inimigo, os dois atalhos, offline, layout no celular e console limpo. A navegação e a responsividade passaram a contar a quinta aba.
 
 **Jogo, etapa J1: regras (15/12/2026), versão 0.6.0-dev.1, banco v10.** Escopo aprovado no artefato "ASCEND — Escopo do Jogo"; as regras que o código segue estão em `docs/jogo.md`. Ainda não tem tela (é a J2).
 - `src/domain/game/`:

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { areaFor, documentTitle, hrefFor, nutritionHref, parseHash, parseLocation, tabFor, TAB_ROUTES, trainingHref } from "../../src/app/router.ts";
+import { areaFor, documentTitle, gameHref, hrefFor, nutritionHref, parseHash, parseLocation, tabFor, TAB_ROUTES, trainingHref } from "../../src/app/router.ts";
 import { nextStep } from "../../src/features/home/nextStep.ts";
 import { formatTime } from "../../src/domain/time/dates.ts";
 
@@ -12,8 +12,8 @@ test("rotas: hash vazio abre o Início; rotas conhecidas e desconhecidas", () =>
   assert.equal(parseHash("#/TREINO"), "nao-encontrado");
 });
 
-test("quatro abas na ordem aprovada, cada uma com endereço próprio", () => {
-  assert.deepEqual([...TAB_ROUTES], ["inicio", "alimentacao", "treino", "rotina"]);
+test("cinco abas na ordem aprovada (o Jogo por último, 15/12/2026), cada uma com endereço próprio", () => {
+  assert.deepEqual([...TAB_ROUTES], ["inicio", "alimentacao", "treino", "rotina", "jogo"]);
   for (const r of TAB_ROUTES) {
     assert.equal(parseHash(hrefFor(r)), r);
     assert.equal(tabFor(r), r);
@@ -35,14 +35,25 @@ test("próximo passo: nome, primeira refeição, primeiro backup, depois nada", 
   assert.equal(nextStep({ displayName: "Ana", hasPlan: true, hasExported: true }), null);
 });
 
-test("sem RPG: quatro abas, cada uma com a sua área; endereços antigos da Jornada levam ao Início", () => {
-  assert.deepEqual([...TAB_ROUTES], ["inicio", "alimentacao", "treino", "rotina"]);
+test("cada aba com a sua área (o Jogo é neutro); endereços antigos da Jornada levam ao Início", () => {
   assert.deepEqual(parseLocation("#/jornada"), { route: "inicio", section: null, params: {} });
   assert.equal(parseHash("#/jornada/personagem"), "inicio");
   assert.deepEqual(
-    (["inicio", "alimentacao", "treino", "rotina", "ajustes", "nao-encontrado"] as const).map(areaFor),
-    ["neutra", "alimentacao", "treino", "rotina", "neutra", "neutra"],
+    (["inicio", "alimentacao", "treino", "rotina", "jogo", "ajustes", "nao-encontrado"] as const).map(areaFor),
+    ["neutra", "alimentacao", "treino", "rotina", "neutra", "neutra", "neutra"],
   );
+});
+
+test("sub-rotas do Jogo: onda de hoje, Equipamento e Casa", () => {
+  assert.deepEqual(parseLocation("#/jogo"), { route: "jogo", section: "onda", params: {} });
+  assert.equal(parseLocation("#/jogo/equipamento").section, "equipamento");
+  assert.equal(parseLocation("#/jogo/casa").section, "casa");
+  assert.equal(parseLocation("#/jogo/loja").route, "nao-encontrado");
+  assert.equal(parseLocation("#/jogo/casa/extra").route, "nao-encontrado");
+  assert.equal(gameHref("onda"), "#/jogo");
+  assert.equal(gameHref("equipamento"), "#/jogo/equipamento");
+  assert.equal(gameHref("casa"), "#/jogo/casa");
+  assert.equal(documentTitle("jogo"), "Jogo — ASCEND");
 });
 
 test("hora curta no fuso local", () => {

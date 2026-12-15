@@ -3,6 +3,7 @@ import { openDatabase } from "../data/db/database.ts";
 import { toDbError } from "../data/db/errors.ts";
 import { createBackupLogRepository } from "../data/repositories/backupLogRepository.ts";
 import { createNutritionRepository } from "../data/repositories/nutritionRepository.ts";
+import { createGameRepository } from "../data/repositories/gameRepository.ts";
 import { createRoutineRepository } from "../data/repositories/routineRepository.ts";
 import { createSettingsRepository } from "../data/repositories/settingsRepository.ts";
 import { createTrainingRepository } from "../data/repositories/trainingRepository.ts";
@@ -31,6 +32,7 @@ export async function boot(): Promise<void> {
       nutrition: createNutritionRepository(db),
       training: createTrainingRepository(db),
       routine: createRoutineRepository(db),
+      game: createGameRepository(db),
       appVersion: __APP_VERSION__,
       buildId: readMeta("ascend-build") || "dev",
     };
