@@ -1,5 +1,6 @@
 // Fonte de pixels do Jogo, desenhada para o ASCEND: letras de 5 × 7, com acentos em cima e cedilha embaixo.
-// Só maiúsculas: o texto é convertido antes de desenhar. Caracteres sem desenho viram espaço.
+// Só maiúsculas: o texto é convertido antes de desenhar. Caracteres sem desenho viram "?".
+import type { Pix, RGB } from "./pix.ts";
 
 const GLYPHS: Record<string, readonly string[]> = {
   A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
@@ -48,6 +49,15 @@ const GLYPHS: Record<string, readonly string[]> = {
   "!": ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
   "×": [".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "....."],
   "%": ["##..#", "##..#", "...#.", "..#..", ".#...", "#..##", "#..##"],
+  "?": [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."],
+  "(": ["...#.", "..#..", ".#...", ".#...", ".#...", "..#..", "...#."],
+  ")": [".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..."],
+  "'": ["..#..", "..#..", ".....", ".....", ".....", ".....", "....."],
+  "·": [".....", ".....", ".....", "..#..", ".....", ".....", "....."],
+  "…": [".....", ".....", ".....", ".....", ".....", ".....", "#.#.#"],
+  "›": [".#...", "..#..", "...#.", "....#", "...#.", "..#..", ".#..."],
+  "&": [".##..", "#..#.", "#.#..", ".#...", "#.#.#", "#..#.", ".##.#"],
+  "=": [".....", ".....", "#####", ".....", "#####", ".....", "....."],
 };
 
 /** Acentos: letra-base + marca nas 2 linhas de cima. */
@@ -66,6 +76,9 @@ const ACCENTS: Record<string, readonly [string, readonly string[]]> = {
   Ü: ["U", [".#.#.", "....."]],
 };
 
+/** Letras parecidas que a fonte não tem desenho próprio. */
+const NORMALIZE: Record<string, string> = { "–": "-", "—": "-", "“": "'", "”": "'", "‘": "'", "’": "'", '"': "'", ";": ",", "Ñ": "N", "È": "E", "Ì": "I", "Ò": "O", "Ù": "U", "Ä": "A", "Ë": "E", "Ï": "I", "Ö": "O" };
+
 export const GLYPH_W = 5;
 /** Altura da célula: 2 linhas de acento + 7 da letra + 1 da cedilha. */
 export const CELL_H = 10;
@@ -82,32 +95,50 @@ export function glyphFor(char: string): GlyphCell {
   if (up === "Ç") return { rows: [blank, blank, ...GLYPHS.C!, "..#.."] };
   const accent = ACCENTS[up];
   if (accent) return { rows: [...accent[1], ...GLYPHS[accent[0]]!, blank] };
-  const g = GLYPHS[up] ?? GLYPHS[" "]!;
+  const g = GLYPHS[up] ?? GLYPHS[NORMALIZE[up] ?? ""] ?? GLYPHS["?"]!;
   return { rows: [blank, blank, ...g, blank] };
 }
 
-export function textWidth(text: string): number {
-  return text.length === 0 ? 0 : [...text].length * ADVANCE - 1;
+export function textWidth(text: string, scale = 1): number {
+  return text.length === 0 ? 0 : ([...text].length * ADVANCE - 1) * scale;
 }
 
-/** Desenha o texto com o canto de cima à esquerda em (x, y), em pixels lógicos. */
-export function drawText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, shadow: string | null = null): void {
+/** Corta o texto para caber em `max` pixels, terminando com "…". */
+export function fitText(text: string, max: number, scale = 1): string {
+  if (textWidth(text, scale) <= max) return text;
+  const chars = [...text];
+  while (chars.length > 1 && textWidth(chars.join("") + "…", scale) > max) chars.pop();
+  return chars.join("").trimEnd() + "…";
+}
+
+/** Desenha o texto com o canto de cima à esquerda em (x, y) (a célula tem 10 linhas: 2 de acento, 7 da letra, 1 da cedilha). */
+export function drawText(p: Pix, text: string, x: number, y: number, color: RGB, shadow: RGB | null = null, scale = 1): void {
   let cx = x;
   for (const ch of [...text]) {
     const { rows } = glyphFor(ch);
     rows.forEach((row, ry) => {
       for (let rx = 0; rx < GLYPH_W; rx++) {
         if (row[rx] !== "#") continue;
-        if (shadow) {
-          ctx.fillStyle = shadow;
-          ctx.fillRect(cx + rx + 1, y + ry + 1, 1, 1);
+        for (let sy = 0; sy < scale; sy++) {
+          for (let sx = 0; sx < scale; sx++) {
+            if (shadow !== null) p.set(cx + rx * scale + sx + scale, y + ry * scale + sy + scale, shadow);
+          }
         }
-        ctx.fillStyle = color;
-        ctx.fillRect(cx + rx, y + ry, 1, 1);
       }
     });
-    cx += ADVANCE;
+    rows.forEach((row, ry) => {
+      for (let rx = 0; rx < GLYPH_W; rx++) {
+        if (row[rx] !== "#") continue;
+        for (let sy = 0; sy < scale; sy++) for (let sx = 0; sx < scale; sx++) p.set(cx + rx * scale + sx, y + ry * scale + sy, color);
+      }
+    });
+    cx += ADVANCE * scale;
   }
+}
+
+/** Texto centrado em `cx`. */
+export function drawTextCentered(p: Pix, text: string, cx: number, y: number, color: RGB, shadow: RGB | null = null, scale = 1): void {
+  drawText(p, text, Math.round(cx - textWidth(text, scale) / 2), y, color, shadow, scale);
 }
 
 export const SUPPORTED_CHARS = [...Object.keys(GLYPHS), ...Object.keys(ACCENTS), "Ç"];

@@ -4,6 +4,18 @@
 
 ## Estado atual
 
+**Jogo, J2 refeita (15/12/2026), versão 0.6.0-dev.3.** Atende ao pedido depois da primeira prévia (detalhes em `docs/jogo.md`).
+- O combate ocupa a tela inteira. A espada e a casinha são botões no desenho e abrem o Equipamento e a Casa, que também são telas de jogo, com botão de voltar.
+- Arte nova no estilo da imagem de referência:
+  - cenário: céu de dia, nuvens, montanhas, pinheiros, campo com flores, estrada e chão de pedras;
+  - herói de cabelo espetado e capa;
+  - orc com porrete, goblin e gosma;
+  - sombreado e contorno automáticos.
+- Tocar num monstro mostra a tarefa e leva à aba dela.
+- Testes:
+  - Chrome: `tests/e2e/game.test.ts` refeito com 7 testes (tela cheia, monstro e painel, os dois botões, offline, toques e nitidez, console);
+  - unidade: 6 testes em `tests/unit/game-pixel.test.ts` (palco, posições, sprites, fonte).
+
 **Jogo, etapa J2: a aba Jogo (15/12/2026), versão 0.6.0-dev.2.** Quinta aba da navegação, em pixel art desenhada em código (detalhes em `docs/jogo.md`). Ainda sem animações (é a J3).
 - **Onda de hoje:** cena com herói e inimigos, placar, XP, vida, Força, Foco, lista de inimigos e as últimas ondas.
 - **Atalhos:** a espada abre o Equipamento; a casinha abre a Casa (nome, nível, vida e XP).

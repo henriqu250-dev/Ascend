@@ -38,13 +38,13 @@ async function go(hash: string) {
   await page.waitForSelector(`[data-route="${hash.replace(/^#\//, "").split("/")[0] || "inicio"}"]`);
 }
 
-/** Espera a onda montar (some o carregamento) e devolve a cena. */
-async function wave(): Promise<Locator> {
-  await page.locator(".game__scene canvas[role=img]").waitFor();
-  return page.locator(".game__scene canvas[role=img]");
+/** Espera a tela do jogo desenhar e devolve o canvas (a descrição dele diz tudo o que está desenhado). */
+async function stage(): Promise<Locator> {
+  const canvas = page.locator(".game-stage canvas[role=img]");
+  await canvas.waitFor();
+  return canvas;
 }
-const stat = (name: string) => page.locator(".game__stats div").filter({ has: page.locator("dt", { hasText: new RegExp(`^${name}$`) }) }).locator("dd");
-const enemy = (name: string) => page.locator(".game__enemy").filter({ hasText: name });
+const sceneLabel = async () => (await stage()).getAttribute("aria-label");
 
 /** O dia lógico de hoje em São Paulo (vira às 04:00), como o app calcula. */
 function logicalToday(): string {
@@ -75,7 +75,7 @@ async function gameRecord(): Promise<{ id: string; startDay: string } | null> {
 }
 
 describe("Jogo", () => {
-  test("a aba Jogo é a quinta da navegação e abre do zero: onda 1, nível 1, vida cheia, começando hoje", async () => {
+  test("a aba Jogo é a quinta da navegação e abre do zero em tela cheia: onda 1, nível 1, vida cheia, começando hoje", async () => {
     await go("#/inicio");
     assert.equal(await gameRecord(), null, "nada do jogo é gravado antes de abrir a aba");
     const nav = page.getByRole("navigation", { name: "Navegação principal" });
@@ -83,19 +83,23 @@ describe("Jogo", () => {
     await nav.getByRole("link", { name: "Jogo" }).click();
     await page.waitForSelector('[data-route="jogo"]');
     assert.equal(await screenTitle(page), "Jogo");
-    assert.equal(await (await wave()).getAttribute("aria-label"), "Onda 1, nível 1. Nenhum inimigo hoje.");
-    assert.equal(await stat("XP").innerText(), "0/150");
-    assert.equal(await stat("Vida").innerText(), "100/100");
-    assert.equal(await stat("Força").innerText(), "0");
-    assert.equal(await stat("Foco").innerText(), "0");
-    assert.equal(await text(page.locator("#game-enemies")), "Nenhum inimigo hoje");
+    assert.equal(await sceneLabel(), "Onda 1, nível 1. Nenhum inimigo hoje. Placar 0 a 0. Vida 100 de 100. XP 0 de 150.");
     const record = await gameRecord();
     assert.equal(record?.startDay, logicalToday(), "o jogo começa no dia em que a aba é aberta");
-    assert.equal(await page.locator(".game__wave").count(), 1, "uma onda só: a de hoje");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.area), "neutra", "o Jogo não pega a cor de nenhuma área");
+
+    // Tela cheia: o desenho cobre tudo, do topo até a barra de navegação, de lado a lado.
+    const viewport = page.viewportSize()!;
+    const navBox = (await nav.boundingBox())!;
+    const canvas = (await (await stage()).boundingBox())!;
+    assert.equal(Math.round(canvas.x), 0);
+    assert.equal(Math.round(canvas.y), 0);
+    assert.ok(canvas.width >= viewport.width - 1, `largura ${canvas.width} de ${viewport.width}`);
+    assert.ok(canvas.y + canvas.height >= navBox.y - 1, `o desenho termina em ${canvas.y + canvas.height}, a barra começa em ${navBox.y}`);
+    assert.equal(await page.locator(".screen-header, .card").count(), 0, "sem cabeçalho nem cartões do app por cima");
   });
 
-  test("um hábito de hoje vira inimigo; marcar na Rotina derruba: placar, XP e onda limpa (+1 nível)", async () => {
+  test("um hábito de hoje vira monstro; tocar mostra a tarefa e leva à Rotina; marcar derruba: placar, XP e onda limpa", async () => {
     await go("#/rotina");
     await page.getByRole("button", { name: "Novo hábito, dever ou lembrete" }).click();
     const sheet = page.getByRole("dialog");
@@ -104,63 +108,57 @@ describe("Jogo", () => {
     await sheet.waitFor({ state: "hidden" });
 
     await go("#/jogo");
-    assert.equal(await (await wave()).getAttribute("aria-label"), "Onda 1, nível 1. 0 de 1 inimigo derrubado.");
-    assert.equal(await text(enemy("Beber água")), "Beber água Rotina, 10 XP de pé");
-    assert.equal(await page.getByRole("img", { name: "0 derrubados, 0 perdidos" }).count(), 1, "placar 0 × 0");
-
-    // Tocar no inimigo leva à aba da tarefa.
-    await enemy("Beber água").click();
+    assert.equal(await sceneLabel(), "Onda 1, nível 1. 0 de 1 inimigo derrubado. Placar 0 a 0. Vida 100 de 100. XP 0 de 150.");
+    const monster = page.getByRole("button", { name: "Beber água: Rotina, 10 XP, de pé" });
+    assert.equal(await monster.getAttribute("aria-pressed"), "false");
+    await monster.click();
+    assert.equal(await monster.getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator(".game-stage [role=status]").innerText(), "Beber água: Rotina, 10 XP, de pé.");
+    // Tocar fora fecha; tocar de novo abre.
+    await page.getByRole("button", { name: "Fechar detalhes do monstro" }).click({ position: { x: 10, y: 200 } });
+    assert.equal(await monster.getAttribute("aria-pressed"), "false");
+    await monster.click();
+    await page.getByRole("link", { name: "Abrir Beber água na aba Rotina" }).click();
     await page.waitForSelector('[data-route="rotina"]');
+
     const ck = page.locator(".routine__item").filter({ hasText: "Beber água" }).locator(".ck");
     await ck.click();
     await page.waitForFunction((el) => (el as HTMLElement).dataset.state === "feito", await ck.elementHandle(), { timeout: 5000 });
 
     await go("#/jogo");
-    assert.equal(await (await wave()).getAttribute("aria-label"), "Onda 1, nível 2. 1 de 1 inimigo derrubado.");
-    assert.equal(await text(enemy("Beber água")), "Beber água Rotina, 10 XP derrubado");
-    assert.equal(await page.getByRole("img", { name: "1 derrubado, 0 perdidos" }).count(), 1, "placar 1 × 0");
-    assert.equal(await stat("XP").innerText(), "10/150");
-    assert.equal(await stat("Vida").innerText(), "100/100");
-    assert.equal(await page.getByText("Onda limpa! +1 nível.").count(), 1);
-    assert.equal(await page.locator(".game__wave").getAttribute("data-outcome"), "limpa");
+    assert.equal(await sceneLabel(), "Onda 1, nível 2. 1 de 1 inimigo derrubado. Placar 1 a 0. Vida 100 de 100. XP 10 de 150. Onda limpa!");
+    assert.equal(await page.getByRole("button", { name: "Beber água: Rotina, 10 XP, derrubado" }).count(), 1);
   });
 
-  test("o atalho da espada abre o Equipamento: espada e armadura de madeira e a escada de materiais", async () => {
+  test("o botão da espada abre o Equipamento (espada, armadura e o que falta) e o de voltar retorna ao combate", async () => {
     await go("#/jogo");
-    await wave();
+    await stage();
     await page.getByRole("link", { name: "Equipamento: espada e armadura" }).click();
-    await page.waitForSelector('[data-route="jogo"] .game__gear');
-    assert.equal(new URL(page.url()).hash, "#/jogo/equipamento");
+    await page.waitForFunction(() => location.hash === "#/jogo/equipamento");
     assert.equal(await screenTitle(page), "Equipamento");
-    assert.deepEqual(await page.locator(".game__gear h2").allInnerTexts(), ["Espada de madeira", "Armadura de madeira"]);
-    const sword = page.getByRole("region", { name: "Espada de madeira" });
-    assert.match(await text(sword), /Poder 0: \+0 de Força\. 0 de 10 pontos para Pedra\./);
-    const steps = sword.getByRole("list", { name: "Materiais da espada" }).getByRole("listitem");
-    assert.deepEqual(await steps.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))), ["Madeira, atual", "Pedra", "Ferro", "Ouro", "Diamante", "Prisma", "Cromática"]);
-    const armor = page.getByRole("region", { name: "Armadura de madeira" });
-    assert.match(await text(armor), /0 pontos de armadura\. Um dia ruim tira no máximo 50 XP e 50 de vida\. Faltam 4 ondas limpas para Pedra\./, "uma onda limpa já conta");
-    await page.getByRole("link", { name: "Onda de hoje" }).click();
-    await page.waitForSelector(".game__scene");
-    assert.equal(new URL(page.url()).hash, "#/jogo");
+    assert.equal(
+      await sceneLabel(),
+      "Espada de madeira: poder 0, +0 de Força. 0 de 10 pontos para Pedra. Armadura de madeira: 0 pontos; um dia ruim tira no máximo 50 XP e 50 de vida. Faltam 4 ondas limpas para Pedra.",
+      "a onda limpa de hoje já conta para a armadura",
+    );
+    await page.getByRole("link", { name: "Voltar ao combate" }).click();
+    await page.waitForFunction(() => location.hash === "#/jogo");
+    assert.match((await sceneLabel()) ?? "", /^Onda 1, nível 2\./);
   });
 
-  test("o atalho da casinha abre a Casa: nome, nível, vida e XP com o que falta", async () => {
+  test("o botão da casinha abre a Casa: nome, nível, vida, XP com o que falta, atributos e últimas ondas", async () => {
     await saveDisplayName(page, server.url, "Ana");
     await go("#/jogo");
-    await wave();
+    await stage();
     await page.getByRole("link", { name: "Casa: personagem, nível, vida e XP" }).click();
-    await page.waitForSelector('[data-route="jogo"] .game__house');
-    assert.equal(new URL(page.url()).hash, "#/jogo/casa");
+    await page.waitForFunction(() => location.hash === "#/jogo/casa");
     assert.equal(await screenTitle(page), "Casa");
-    assert.equal(await page.locator("#house-name").innerText(), "Ana");
-    assert.equal(await page.getByRole("img", { name: "Nível 2" }).count(), 1);
-    assert.equal(await page.getByRole("img", { name: "Ana com espada de madeira e armadura de madeira" }).count(), 1);
-    const vida = page.getByRole("progressbar", { name: "Vida" });
-    const xp = page.getByRole("progressbar", { name: "XP" });
-    assert.equal(await vida.getAttribute("aria-valuetext"), "100 de 100");
-    assert.equal(await xp.getAttribute("aria-valuetext"), "10 de 150, faltam 140 para o nível 3");
-    assert.equal(await stat("Ondas limpas").innerText(), "1");
-    assert.equal(await stat("Quedas").innerText(), "0");
+    assert.match(
+      (await sceneLabel()) ?? "",
+      /^Ana, nível 2, com espada de madeira e armadura de madeira\. Vida 100 de 100\. XP 10 de 150, faltam 140 para o nível 3\. Força 0, Foco 0, 1 onda limpa, 0 quedas\. Últimas ondas: \d+ [a-z]{3} onda limpa\.$/,
+    );
+    await page.getByRole("link", { name: "Voltar ao combate" }).click();
+    await page.waitForFunction(() => location.hash === "#/jogo");
   });
 
   test("funciona offline depois da primeira visita", async () => {
@@ -168,26 +166,24 @@ describe("Jogo", () => {
     await waitForServiceWorkerControl(page);
     await context.setOffline(true);
     await page.reload();
-    assert.equal(await (await wave()).getAttribute("aria-label"), "Onda 1, nível 2. 1 de 1 inimigo derrubado.");
+    assert.match((await sceneLabel()) ?? "", /^Onda 1, nível 2\. 1 de 1 inimigo derrubado\./);
     await go("#/jogo/casa");
-    await page.locator(".game__house").waitFor();
+    assert.match((await sceneLabel()) ?? "", /^Ana, nível 2/);
     await context.setOffline(false);
   });
 
-  test("as três telas cabem no celular: sem rolagem lateral, texto legível, alvos de toque de 40px", async () => {
+  test("as três telas cabem no celular: sem rolagem, alvos de toque de 40px, pixels nítidos", async () => {
     for (const hash of ["#/jogo", "#/jogo/equipamento", "#/jogo/casa"]) {
       await go(hash);
-      await page.locator(".game .game__panel").first().waitFor();
+      const canvas = await stage();
       const a = await auditLayout(page);
       assert.ok(a.overflowX <= 0, `${hash}: transborda ${a.overflowX}px`);
-      assert.ok(a.minFont.size >= 13, `${hash}: texto de ${a.minFont.size}px ("${a.minFont.text}")`);
       assert.deepEqual(a.smallTargets, [], `${hash}: alvos de toque pequenos`);
-      // A cena ocupa a largura do painel (não fica estreita no meio).
-      if (hash === "#/jogo") {
-        const box = await page.locator(".game__scene").boundingBox();
-        const canvas = await page.locator(".game__scene canvas[role=img]").boundingBox();
-        assert.ok(box && canvas && canvas.width >= box.width - 8, `cena com ${canvas?.width}px num quadro de ${box?.width}px`);
-      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), true, `${hash}: a página não rola`);
+      // Cada pixel da arte vira um quadrado inteiro de pixels da tela (sem borrar).
+      const px = await canvas.evaluate((c) => ({ w: (c as HTMLCanvasElement).width, cssW: c.getBoundingClientRect().width, dpr: devicePixelRatio, style: getComputedStyle(c).imageRendering }));
+      assert.ok(Math.abs(px.w - px.cssW * px.dpr) < 0.5, `${hash}: canvas ${px.w} para ${px.cssW}px × ${px.dpr}`);
+      assert.equal(px.style, "pixelated");
     }
   });
 

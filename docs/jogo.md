@@ -10,16 +10,23 @@ Escopo aprovado em 15/12/2026. O documento completo, com esboços, está no arte
 
 ## Tela (J2)
 
-Pasta `src/features/game/`. A arte é desenhada em código (sem imagens nem bibliotecas):
-- `pixel/sprites.ts`: herói, goblin (Rotina), orc (Treino), slime (refeição), pinheiro, nuvem, armadura, casinha, coração e a espada gerada no tamanho pedido; as cores de cada material;
-- `pixel/font.ts`: fonte de pixels 5×7 com acentos e Ç;
-- `pixel/scene.ts`: o cenário (céu, montanhas, pinheiros, estrada), o HUD (onda, nível, XP, vida) e os inimigos (até 10 na cena; o resto vira "+N");
-- `pixel/PixelCanvas.tsx`: desenha na resolução da arte (a cena tem 192×128) e amplia sem borrar.
+Pedido de 15/12/2026, depois da primeira prévia: o combate ocupa a tela inteira, a espada e a casinha são botões no desenho que abrem outras telas de jogo, e a arte segue a imagem de referência (dia claro, montanhas, pinheiros, estrada de terra, chão de pedras).
 
-Rotas: `#/jogo` (onda de hoje), `#/jogo/equipamento` (atalho da espada) e `#/jogo/casa` (atalho da casinha). A aba fica na cor neutra.
-- **Onda de hoje:** a cena; o placar (derrubados × perdidos); XP, vida, Força e Foco; a lista de inimigos (tocar leva à aba da tarefa); as últimas 7 ondas.
-- **Equipamento:** espada e armadura em tamanho grande, o material, quanto falta para o próximo e a escada dos 7 materiais.
-- **Casa:** o herói, o nome dos Ajustes (ou "Herói"), o nível, as barras de vida e XP (com quanto falta) e Força, Foco, ondas limpas e quedas.
+Rotas: `#/jogo` (combate), `#/jogo/equipamento` (botão da espada) e `#/jogo/casa` (botão da casinha). As três cobrem tudo acima da barra de navegação (no computador, à direita do trilho). A barra continua, para ir às outras abas. A aba fica na cor neutra.
+- **Combate:** cenário, herói à esquerda, monstros do dia na estrada (orc = treino, goblin = Rotina, gosma = refeição; derrubado fica deitado e apagado; até 3 fileiras, o resto vira "+N"). Em cima: nível, vida e XP; a placa da onda com o placar (feitos × perdidos); "ONDA LIMPA!" quando não sobra ninguém; "DIA DE DESCANSO" sem tarefas. Botões no canto: espada em cima, casinha embaixo. Tocar num monstro mostra o nome, a área, o XP e a situação, com o botão IR para a aba da tarefa; tocar fora fecha.
+- **Equipamento:** arsenal de pedra com estandarte e tochas; a espada no quadro e a armadura no suporte; painéis da espada e da armadura com o material, o que falta para o próximo e a escada dos 7 materiais (os não alcançados ficam escuros).
+- **Casa:** cabana de troncos com janela, prateleira e lareira; o herói no tapete; placa com o nome (dos Ajustes, ou "Herói") e o nível; painel com vida, XP, quanto falta para o próximo nível, Força, Foco, ondas limpas, quedas e as últimas 7 ondas (bandeirinhas: verde limpa, vermelha com inimigos de pé, cinza sem onda, dourada hoje).
+
+Como é desenhado (`src/features/game/pixel/`), tudo em código, sem imagens nem bibliotecas:
+- `pix.ts`: quadro de pixels RGBA (o desenho é feito aqui e só no fim vira imagem no canvas);
+- `palette.ts`: rampas de 5 tons e as cores de cada material (prisma em faixas de arco-íris, cromática com o arco-íris correndo);
+- `sprite.ts` e `art.ts`: sprites em grade de letras (herói, orc, goblin, gosma, armadura, ícones); o sombreado (luz de cima à esquerda) e o contorno são automáticos, então armadura e espada trocam de material sem redesenho;
+- `landscape.ts`: o cenário, gerado a partir de uma semente (sempre igual);
+- `battle.ts` e `rooms.ts`: posições e desenho do combate, da Casa e do Equipamento, para qualquer tamanho de tela (retrato ou paisagem);
+- `font.ts`: fonte 5×7 com acentos e Ç;
+- `PixelStage.tsx` e `stage.ts`: o palco. A arte tem cerca de 170 pixels de largura no combate e 144 nas salas. Cada pixel da arte vira um quadrado inteiro de pixels do aparelho (nítido, sem borrar).
+
+Acessibilidade: o canvas tem uma descrição com tudo o que está desenhado; botões, monstros e o IR são áreas de toque transparentes por cima do desenho (com nome para leitor de tela e foco de teclado visível).
 
 O jogo começa no primeiro acesso à aba (o registro é criado aí). A tela recalcula ao abrir, quando o dia vira e quando o app volta a ficar visível.
 
