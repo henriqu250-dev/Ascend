@@ -4,6 +4,17 @@
 
 ## Estado atual
 
+**Dieta pronta "Dieta em busca do shape" (15/12/2026), versão 0.5.0-dev.3.** Fica em Alimentação → Dietas, como cartão, igual às outras duas.
+- **Refeições:** Café da manhã 07:30, Almoço 12:00, Pré-treino 13:00, Pós-treino 16:00, Jantar 20:00 e Ceia (opcional) 21:30. Não tem lanche da manhã.
+- **Quantidades do texto:** 50 g de pão (1 unidade) e 2 ovos. Os 238 ml de café com leite viram 119 g de leite e 119 g de café, porque a tabela não tem a mistura. Essa divisão fica "a conferir".
+- **Trocas do texto:**
+  - café: pão (pão de forma, tapioca, cuscuz), ovos (frango, queijo, leite), café com leite (leite puro, vitamina) e banana (morango);
+  - almoço e jantar: carboidrato, feijão (lentilha, ervilha) e proteína.
+  - As trocas sem quantidade no texto têm a mesma energia do original.
+- **"Escolher uma opção"** (pré-treino, pós-treino e ceia): a primeira opção da lista é a refeição, e as outras viram opções da refeição inteira.
+- **"A conferir":** tudo o que o texto não deu em quantidade usa a medida da tabela. O recheio do "sanduíche" do pós-treino é queijo.
+- **Orientações gerais:** não entram, porque a dieta no app não tem campo de texto.
+
 **Descanso mínimo de 2 min (14/12/2026), versão 0.5.0-dev.2, banco v9.** Desenho: `docs/treino-descanso.md`.
 - **Pedido:** "3 min para exercícios pesados e um limite mínimo de 2 minutos". Os pesados são os que você já deixou com 3 min: supino reto, remada cavalinho, os dois hacks, leg press, supino deitado articulado e búlgaro. Continuam em 3 min.
 - **Editor da ficha e Ajustes:** não aceitam menos de 120 s. Exercício novo começa com 2 min. Os atalhos agora são 2 min, 2 min 30 s, 3 min e 4 min.

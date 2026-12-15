@@ -80,6 +80,9 @@ const ABOBRINHA = "taco:70"; // Abobrinha, italiana, cozida
 const TAPIOCA = "tbca:BRC0906B"; // Tapioca, sem manteiga, sem recheio — unidade média 60 g
 const CUSCUZ = "taco:533"; // Cuscuz, de milho, cozido com sal
 const BATATA_DOCE = "taco:88"; // Batata, doce, cozida
+const MORANGO = "taco:239"; // Morango, cru
+const CAFE = "taco:471"; // Café, infusão 10%
+const ERVILHA = "taco:560"; // Ervilha, enlatada, drenada
 
 const un = (count: number) => ({ measure: "unidade média", count });
 const fatias = (count: number) => ({ measure: "fatia média", count });
@@ -87,7 +90,7 @@ const g = (grams: number) => ({ grams });
 /** Troca com a mesma energia do original. */
 const eq = (food: string): TemplateAlternative => ({ items: [{ food, amount: "equivalente" }] });
 
-/** As dietas enviadas pelo usuário em 13/12/2026: a escolar ("Hipertrofia e alimentação equilibrada") e a de férias. */
+/** As dietas enviadas pelo usuário: a escolar ("Hipertrofia e alimentação equilibrada") e a de férias (13/12/2026), e "Dieta em busca do shape" (15/12/2026). */
 export const DIET_TEMPLATES: readonly DietTemplate[] = [
   {
     id: "hipertrofia-equilibrada",
@@ -287,6 +290,119 @@ export const DIET_TEMPLATES: readonly DietTemplate[] = [
           { name: "Vitamina de banana", items: [{ food: LEITE, amount: g(200) }, { food: BANANA, amount: un(1) }] },
           { name: "Pão com queijo", items: [{ food: PAO_FRANCES, amount: un(1) }, { food: QUEIJO, amount: fatias(1), review: true }] },
           { name: "Ovos mexidos com pão", items: [{ food: OVO, amount: un(2), review: true }, { food: PAO_FRANCES, amount: un(1) }] },
+        ],
+      },
+    ],
+  },
+  // Rotina de hipertrofia nas férias com academia às 14h (15/12/2026). Sem lanche da manhã; ceia opcional.
+  // "Escolher uma opção": a primeira da lista é a refeição e as outras viram opções da refeição inteira.
+  {
+    id: "em-busca-do-shape",
+    name: "Dieta em busca do shape",
+    source: "Rotina de férias enviada por você em 15/12/2026",
+    meals: [
+      {
+        name: "Café da manhã",
+        time: "07:30",
+        items: [
+          // 50 g de pão francês = 1 unidade média.
+          { food: PAO_FRANCES, amount: un(1), alternatives: [{ items: [{ food: PAO_INTEGRAL, amount: fatias(2) }] }, eq(TAPIOCA), eq(CUSCUZ)] },
+          { food: OVO, amount: un(2), alternatives: [eq(FRANGO_DESFIADO), eq(QUEIJO), eq(LEITE)] },
+          // 238 ml de café com leite: a tabela não tem a mistura; metade leite, metade café, a conferir.
+          {
+            food: LEITE,
+            amount: g(119),
+            review: true,
+            alternatives: [
+              { name: "Leite puro", items: [{ food: LEITE, amount: g(238) }] },
+              { name: "Vitamina de banana", items: [{ food: LEITE, amount: g(238) }, { food: BANANA, amount: un(1) }] },
+            ],
+          },
+          { food: CAFE, amount: g(119), review: true },
+          // Banana opcional.
+          { food: BANANA, amount: un(1), review: true, alternatives: [eq(MORANGO)] },
+        ],
+      },
+      {
+        name: "Almoço",
+        time: "12:00",
+        items: [
+          {
+            food: ARROZ,
+            amount: { measure: "escumadeira cheia", count: 1 },
+            review: true,
+            // Purê pela batata cozida (a tabela não tem purê de batata).
+            alternatives: [eq(MACARRAO), eq(BATATA), eq(MANDIOCA), { name: "Purê de batata", items: [{ food: BATATA, amount: "equivalente" }] }],
+          },
+          { food: FEIJAO, amount: { measure: "concha cheia", count: 1 }, review: true, alternatives: [eq(LENTILHA), eq(ERVILHA)] },
+          { food: FRANGO_GRELHADO, amount: g(100), review: true, alternatives: [eq(CARNE_BOVINA), eq(LOMBO), eq(OVO)] },
+        ],
+      },
+      {
+        name: "Pré-treino",
+        time: "13:00",
+        items: [
+          { food: PAO_FRANCES, amount: un(1), review: true },
+          { food: FRANGO_DESFIADO, amount: g(50), review: true },
+        ],
+        options: [
+          { name: "Pão com ovos", items: [{ food: PAO_FRANCES, amount: un(1), review: true }, { food: OVO, amount: un(2), review: true }] },
+          { name: "Banana com aveia", items: [{ food: BANANA, amount: un(1), review: true }, { food: AVEIA, amount: { measure: "colher de sopa cheia", count: 2 }, review: true }] },
+          { name: "Vitamina de banana com leite", items: [{ food: LEITE, amount: g(200), review: true }, { food: BANANA, amount: un(1), review: true }] },
+          { name: "Tapioca com ovos", items: [{ food: TAPIOCA, amount: un(1), review: true }, { food: OVO, amount: un(2), review: true }] },
+          { name: "Pão com queijo", items: [{ food: PAO_FRANCES, amount: un(1), review: true }, { food: QUEIJO, amount: fatias(1), review: true }] },
+        ],
+      },
+      {
+        name: "Pós-treino",
+        time: "16:00",
+        items: [
+          { food: LEITE, amount: g(200), review: true },
+          { food: BANANA, amount: un(1), review: true },
+          { food: AVEIA, amount: { measure: "colher de sopa cheia", count: 2 }, review: true },
+        ],
+        options: [
+          {
+            name: "Vitamina de morango com leite e aveia",
+            items: [
+              { food: LEITE, amount: g(200), review: true },
+              { food: MORANGO, amount: g(100), review: true },
+              { food: AVEIA, amount: { measure: "colher de sopa cheia", count: 2 }, review: true },
+            ],
+          },
+          { name: "Pão com frango desfiado", items: [{ food: PAO_FRANCES, amount: un(1), review: true }, { food: FRANGO_DESFIADO, amount: g(50), review: true }] },
+          { name: "Pão com ovos", items: [{ food: PAO_FRANCES, amount: un(1), review: true }, { food: OVO, amount: un(2), review: true }] },
+          { name: "Sanduíche de carne", items: [{ food: PAO_FRANCES, amount: un(1), review: true }, { food: CARNE_DESFIADA, amount: g(50), review: true }] },
+          // O texto não diz o recheio do sanduíche: queijo, a conferir.
+          {
+            name: "Leite com banana e um sanduíche",
+            items: [
+              { food: LEITE, amount: g(200), review: true },
+              { food: BANANA, amount: un(1), review: true },
+              { food: PAO_FRANCES, amount: un(1), review: true },
+              { food: QUEIJO, amount: fatias(1), review: true },
+            ],
+          },
+        ],
+      },
+      {
+        name: "Jantar",
+        time: "20:00",
+        items: [
+          { food: ARROZ, amount: { measure: "escumadeira cheia", count: 1 }, review: true, alternatives: [eq(MACARRAO), eq(BATATA), eq(MANDIOCA)] },
+          { food: FEIJAO, amount: { measure: "concha cheia", count: 1 }, review: true, alternatives: [eq(LENTILHA), eq(ERVILHA)] },
+          { food: FRANGO_GRELHADO, amount: g(100), review: true, alternatives: [eq(CARNE_BOVINA), eq(CARNE_MOIDA), eq(OVO), eq(LOMBO)] },
+        ],
+      },
+      {
+        name: "Ceia (opcional)",
+        time: "21:30",
+        items: [{ food: LEITE, amount: g(200), review: true }],
+        options: [
+          { name: "Vitamina de banana", items: [{ food: LEITE, amount: g(200), review: true }, { food: BANANA, amount: un(1), review: true }] },
+          { name: "Iogurte com morango", items: [{ food: IOGURTE, amount: g(170), review: true }, { food: MORANGO, amount: g(100), review: true }] },
+          { name: "Pão com queijo", items: [{ food: PAO_FRANCES, amount: un(1), review: true }, { food: QUEIJO, amount: fatias(1), review: true }] },
+          { name: "Ovos mexidos com pão", items: [{ food: OVO, amount: un(2), review: true }, { food: PAO_FRANCES, amount: un(1), review: true }] },
         ],
       },
     ],

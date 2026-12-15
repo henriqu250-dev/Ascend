@@ -151,3 +151,91 @@ describe("versão de férias (13/12/2026)", () => {
     assert.deepEqual(frango.alternatives.map((a) => [a.items[0]!.foodId, a.items[0]!.amount, a.items[0]!.portion?.count ?? null]), [["taco:377", 75, null], ["taco:432", 75, null], ["taco:488", 100, 2]]);
   });
 });
+
+describe("Dieta em busca do shape (15/12/2026)", () => {
+  const shape = DIET_TEMPLATES.find((t) => t.id === "em-busca-do-shape")!;
+  const b = buildDietFromTemplate(shape, entries, [], newId, T0);
+  const named = (name: string) => b.meals.find((m) => m.name === name)!;
+  const swaps = (item: PlanItem) => item.alternatives.map((a) => a.name ?? a.items.map(food).join(" + "));
+
+  test("seis refeições nos horários do texto (academia às 14h, sem lanche da manhã), todas válidas, com nome próprio", () => {
+    assert.equal(b.diet.name, "Dieta em busca do shape");
+    assert.ok(isDietRecord(b.diet));
+    assert.deepEqual(
+      b.meals.map((m) => [m.name, m.time]),
+      [
+        ["Café da manhã", "07:30"],
+        ["Almoço", "12:00"],
+        ["Pré-treino", "13:00"],
+        ["Pós-treino", "16:00"],
+        ["Jantar", "20:00"],
+        ["Ceia (opcional)", "21:30"],
+      ],
+    );
+    for (const m of b.meals) assert.ok(isPlanMealRecord(m), m.name);
+    // Convive com a de férias, que tem o mesmo propósito: nomes diferentes, cartões independentes.
+    const ferias = DIET_TEMPLATES.find((t) => t.id === "hipertrofia-ferias")!;
+    assert.equal(isDietTemplateInstalled([buildDietFromTemplate(ferias, entries, [], newId, T0).diet], shape), false);
+    assert.equal(isDietTemplateInstalled([b.diet], shape), true);
+  });
+
+  test("Café da manhã: 50 g de pão, 2 ovos, 238 ml de café com leite e banana, com as substituições do texto", () => {
+    const items = named("Café da manhã").items;
+    assert.deepEqual(
+      items.map((i) => [food(i), i.amount, i.review]),
+      [
+        ["Pão, trigo, francês", 50, false],
+        ["Ovo, de galinha, inteiro, cozido/10minutos", 100, false],
+        ["Leite, vaca, integral, fluído, UHT", 119, true],
+        ["Café, infusão 10%", 119, true],
+        ["Banana, nanica, crua", 50, true],
+      ],
+    );
+    assert.equal(items[2]!.amount + items[3]!.amount, 238);
+    const [pao, ovos, leite, , banana] = items as [PlanItem, PlanItem, PlanItem, PlanItem, PlanItem];
+    assert.deepEqual(swaps(pao), ["Pão, trigo, forma, integral", "Tapioca, sem manteiga, sem recheio", "Cuscuz, de milho, cozido com sal"]);
+    assert.deepEqual(pao.alternatives[0]!.items.map((a) => [a.amount, a.portion?.count]), [[50, 2]], "2 fatias de pão de forma");
+    assert.deepEqual(swaps(ovos), ["Frango, peito, sem pele, cozido", "Queijo, minas, frescal", "Leite, vaca, integral, fluído, UHT"]);
+    assert.deepEqual(swaps(leite), ["Leite puro", "Vitamina de banana"]);
+    assert.deepEqual(leite.alternatives[0]!.items.map((a) => a.amount), [238]);
+    assert.deepEqual(swaps(banana), ["Morango, cru"]);
+  });
+
+  test("Almoço e Jantar: carboidrato, feijão e proteína com as trocas do texto, na mesma energia", () => {
+    const [arroz, feijao, frango] = named("Almoço").items as [PlanItem, PlanItem, PlanItem];
+    assert.deepEqual(swaps(arroz), ["Macarrão, trigo refinado, cozido, sem óleo, sem sal", "Batata, inglesa, cozida", "Mandioca, cozida", "Purê de batata"]);
+    assert.deepEqual(swaps(feijao), ["Lentilha, cozida", "Ervilha, enlatada, drenada"]);
+    assert.deepEqual(swaps(frango), ["Carne, bovina, patinho, sem gordura, grelhado", "Porco, lombo, assado", "Ovo, de galinha, inteiro, cozido/10minutos"]);
+    const [jArroz, jFeijao, jFrango] = named("Jantar").items as [PlanItem, PlanItem, PlanItem];
+    assert.deepEqual(swaps(jArroz), ["Macarrão, trigo refinado, cozido, sem óleo, sem sal", "Batata, inglesa, cozida", "Mandioca, cozida"]);
+    assert.deepEqual(swaps(jFeijao), swaps(feijao));
+    assert.deepEqual(swaps(jFrango), ["Carne, bovina, patinho, sem gordura, grelhado", "Carne, bovina, acém, moído, cozido", "Ovo, de galinha, inteiro, cozido/10minutos", "Porco, lombo, assado"]);
+    // Sem quantidade no texto: medida caseira, a conferir.
+    for (const i of [...named("Almoço").items, ...named("Jantar").items]) assert.equal(i.review, true, food(i));
+  });
+
+  test("'Escolher uma opção': a primeira é a refeição, as outras são opções da refeição inteira", () => {
+    const describe = (m: PlanMeal) => [m.items.map(food), ...m.options.map((o) => o.name)];
+    assert.deepEqual(describe(named("Pré-treino")), [
+      ["Pão, trigo, francês", "Frango, peito, sem pele, cozido"],
+      "Pão com ovos",
+      "Banana com aveia",
+      "Vitamina de banana com leite",
+      "Tapioca com ovos",
+      "Pão com queijo",
+    ]);
+    assert.deepEqual(describe(named("Pós-treino")), [
+      ["Leite, vaca, integral, fluído, UHT", "Banana, nanica, crua", "Aveia, flocos, crua"],
+      "Vitamina de morango com leite e aveia",
+      "Pão com frango desfiado",
+      "Pão com ovos",
+      "Sanduíche de carne",
+      "Leite com banana e um sanduíche",
+    ]);
+    assert.deepEqual(describe(named("Ceia (opcional)")), [["Leite, vaca, integral, fluído, UHT"], "Vitamina de banana", "Iogurte com morango", "Pão com queijo", "Ovos mexidos com pão"]);
+    // Nenhuma quantidade dessas opções veio no texto.
+    for (const m of [named("Pré-treino"), named("Pós-treino"), named("Ceia (opcional)")]) {
+      assert.ok([...m.items, ...m.options.flatMap((o) => o.items)].every((i) => i.review), m.name);
+    }
+  });
+});

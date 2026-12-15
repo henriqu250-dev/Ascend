@@ -135,7 +135,21 @@ describe("Dieta pronta e trocas no app", () => {
     assert.equal(await page.getByRole("button", { name: "Usar como dieta ativa" }).count(), 1);
     await go("#/alimentacao/dietas");
     assert.deepEqual(await page.locator(".glist__title").allInnerTexts(), ["Hipertrofia e alimentação equilibrada", "Dieta de férias — Hipertrofia"]);
-    assert.equal(await page.locator(".diet-template").count(), 0, "as duas já estão nas dietas");
+    assert.deepEqual(await page.locator(".diet-template").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))), ["Dieta pronta: Dieta em busca do shape"], "só falta a de 15/12");
+  });
+
+  test("'Dieta em busca do shape' (15/12/2026): cartão próprio com os horários do texto; vira a terceira dieta", async () => {
+    const card = page.getByRole("region", { name: "Dieta pronta: Dieta em busca do shape" });
+    await card.waitFor();
+    assert.match(await text(card), /Café da manhã 07:30, Almoço 12:00, Pré-treino 13:00, Pós-treino 16:00, Jantar 20:00, Ceia \(opcional\) 21:30/);
+    assert.match(await text(card), /opções da refeição inteira \(Pré-treino, Pós-treino, Ceia \(opcional\)\)/);
+    await card.getByRole("button", { name: "Adicionar às minhas dietas" }).click();
+    await page.getByText('"Dieta em busca do shape" está nas suas dietas.').waitFor();
+    await page.locator(".diet-head__name", { hasText: "Dieta em busca do shape" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Usar como dieta ativa" }).count(), 1, "a ativa continua a escolar");
+    await go("#/alimentacao/dietas");
+    assert.deepEqual(await page.locator(".glist__title").allInnerTexts(), ["Hipertrofia e alimentação equilibrada", "Dieta de férias — Hipertrofia", "Dieta em busca do shape"]);
+    assert.equal(await page.locator(".diet-template").count(), 0, "as três já estão nas dietas");
   });
 
   test("no Dia, tocar no pão francês mostra as trocas; pão integral entra no lugar e 'Feito' marca o Café da manhã", async () => {
@@ -269,12 +283,12 @@ describe("Dieta pronta e trocas no app", () => {
     assert.ok(read.ok, read.ok ? "" : (read.problem.detail ?? read.problem.message));
     if (!read.ok) return;
     assert.equal(read.backup.schemaVersion, 9);
-    // As duas dietas prontas estão no backup; as conferências abaixo são da escolar.
+    // As três dietas prontas estão no backup; as conferências abaixo são da escolar.
     const diets = read.backup.data.diets as Array<{ id: string; name: string }>;
-    assert.deepEqual(diets.map((d) => d.name).sort(), ["Dieta de férias — Hipertrofia", "Hipertrofia e alimentação equilibrada"]);
+    assert.deepEqual(diets.map((d) => d.name).sort(), ["Dieta de férias — Hipertrofia", "Dieta em busca do shape", "Hipertrofia e alimentação equilibrada"]);
     const school = diets.find((d) => d.name === "Hipertrofia e alimentação equilibrada")!.id;
     const all = read.backup.data.mealPlan as PlanMeal[];
-    assert.equal(all.length, 12);
+    assert.equal(all.length, 18, "6 refeições em cada uma das três dietas prontas");
     const plan = all.filter((m) => m.dietId === school);
     assert.equal(plan.length, 6);
     const ceia = plan.find((m) => m.name === "Ceia")!;
