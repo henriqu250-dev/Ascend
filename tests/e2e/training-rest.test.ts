@@ -110,7 +110,7 @@ describe("Descanso mínimo: banco", () => {
           await put("trainingSessions", session("agora", "em-andamento", 60));
         });
         v8.close();
-        const v9 = await x.openDatabase({ name: "t-v8-v9" });
+        const v9 = await x.openDatabase({ name: "t-v8-v9", migrations: x.MIGRATIONS.slice(0, 9) });
         const snap = await x.createTrainingRepository(v9).loadAll(new Date("2026-12-14T15:30:00-03:00"));
         const sessions = await v9.transaction(["trainingSessions"], "readonly", (tx) =>
           x.requestToPromise(tx.objectStore("trainingSessions").getAll() as IDBRequest<Array<{ id: string; exercises: Array<{ restSec: number }> }>>),

@@ -4,6 +4,17 @@
 
 ## Estado atual
 
+**Jogo, etapa J1: regras (15/12/2026), versão 0.6.0-dev.1, banco v10.** Escopo aprovado no artefato "ASCEND — Escopo do Jogo"; as regras que o código segue estão em `docs/jogo.md`. Ainda não tem tela (é a J2).
+- `src/domain/game/`:
+  - `rules.ts`: valores, escada de materiais e tamanho dos recordes;
+  - `engine.ts`: simulação dia a dia (XP, nível, vida, armadura, queda);
+  - `ledger.ts`: lê Rotina, Treino e Alimentação sem mudar nada;
+  - `record.ts`: o registro do jogo.
+- Store `game` (v10): só o dia em que o jogo começou e o que a tela já mostrou. Os pontos são recalculados do histórico. O registro entra no backup; um backup antigo entra sem ele.
+- Testes:
+  - 21 unitários, que cobrem regras, simulação, cada aba e backup; foram conferidos quebrando cada regra de propósito;
+  - 1 no Chrome: banco v9 → v10 e registro no backup.
+
 **Dieta pronta "Dieta em busca do shape" (15/12/2026), versão 0.5.0-dev.3.** Fica em Alimentação → Dietas, como cartão, igual às outras duas.
 - **Refeições:** Café da manhã 07:30, Almoço 12:00, Pré-treino 13:00, Pós-treino 16:00, Jantar 20:00 e Ceia (opcional) 21:30. Não tem lanche da manhã.
 - **Quantidades do texto:** 50 g de pão (1 unidade) e 2 ovos. Os 238 ml de café com leite viram 119 g de leite e 119 g de café, porque a tabela não tem a mistura. Essa divisão fica "a conferir".

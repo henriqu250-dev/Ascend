@@ -28,6 +28,8 @@ export const STORES = {
   /** Rotina (v6): itens (hábitos, deveres e lembretes) e marcações por período. */
   routineItems: "routineItems",
   routineChecks: "routineChecks",
+  /** Jogo (v10): o registro do jogo (dia em que começou e o que a tela já mostrou). Os pontos saem do histórico. */
+  game: "game",
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -53,6 +55,7 @@ export const BACKUP_STORES = [
   STORES.trainingSessions,
   STORES.routineItems,
   STORES.routineChecks,
+  STORES.game,
 ] as const;
 export type BackupStoreName = (typeof BACKUP_STORES)[number];
 

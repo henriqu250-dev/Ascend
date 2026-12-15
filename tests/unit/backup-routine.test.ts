@@ -31,7 +31,7 @@ test("backup da v5 (antes da Rotina) continua importável, com a Rotina vazia", 
   const r = await read({}, 5);
   assert.ok(r.ok);
   if (!r.ok) return;
-  assert.equal(r.backup.schemaVersion, 9);
+  assert.equal(r.backup.schemaVersion, 10);
   assert.equal(r.backup.sourceSchemaVersion, 5);
   assert.deepEqual(r.backup.data.routineItems, []);
   assert.deepEqual(r.backup.data.routineChecks, []);
@@ -45,9 +45,9 @@ test("marcação de um item que não está no backup é recusada", async () => {
 });
 
 test("ids repetidos e registros inválidos são recusados", async () => {
-  const dup = await read({ routineItems: [item, item], routineChecks: [] });
+  const dup = await read({ routineItems: [item, item], routineChecks: [], game: [] });
   assert.ok(!dup.ok);
-  const bad = await read({ routineItems: [{ ...item, times: 0 }], routineChecks: [] });
+  const bad = await read({ routineItems: [{ ...item, times: 0 }], routineChecks: [], game: [] });
   assert.ok(!bad.ok);
   const badCheck = await read({ routineItems: [item], routineChecks: [{ ...check, periodKey: "ontem" }] });
   assert.ok(!badCheck.ok);

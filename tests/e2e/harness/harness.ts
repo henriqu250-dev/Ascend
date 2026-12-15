@@ -15,6 +15,8 @@ import { exportBackup } from "../../../src/data/backup/exportBackup.ts";
 import { restoreBackup } from "../../../src/data/backup/restoreBackup.ts";
 import { mountCrash } from "./crash.tsx";
 import { createRoutineRepository } from "../../../src/data/repositories/routineRepository.ts";
+import { createGameRepository } from "../../../src/data/repositories/gameRepository.ts";
+import { newGameRecord } from "../../../src/domain/game/record.ts";
 import * as routineDomain from "../../../src/domain/routine/routine.ts";
 import { EXERCISE_DEMOS } from "../../../src/domain/training/demos/catalog.ts";
 import { drawFrame, trajectory } from "../../../src/features/training/library/demoRender.ts";
@@ -63,6 +65,8 @@ const harness = {
   createTrainingRepository,
   createRoutineRepository,
   routineDomain,
+  createGameRepository,
+  newGameRecord,
   ExerciseInUseError,
   ActiveSessionError,
   SessionConflictError,

@@ -342,6 +342,15 @@ export const MIGRATIONS: readonly Migration[] = [
       };
     },
   },
+  {
+    version: 10,
+    description: "Jogo: cria a store do registro do jogo (dia em que começou e o que a tela já mostrou). Nenhum registro existente é lido ou alterado.",
+    upgrade(db) {
+      db.createObjectStore("game", { keyPath: "id" });
+    },
+    // Backups das versões 1–9 não têm o jogo: a store ausente é tratada como vazia e o jogo começa do zero.
+    upgradeBackupData: (data) => data,
+  },
 ];
 
 export const LATEST_VERSION: number = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;
