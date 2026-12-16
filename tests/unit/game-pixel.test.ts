@@ -99,6 +99,12 @@ describe("combate", () => {
     assert.equal(derrotado.boss, null);
   });
 
+  test("classificação por força (16/12/2026): dieta = fracos, rotina = médios, treino = fortes", () => {
+    assert.deepEqual(AREA_MONSTERS.alimentacao, ["slime", "cogumelo", "flor", "morcego-pequeno", "chama-azul"]);
+    assert.deepEqual(AREA_MONSTERS.rotina, ["esqueleto", "fantasma", "aranha", "morcego"]);
+    assert.deepEqual(AREA_MONSTERS.treino, ["lobo", "javali", "goblin", "diabrete"]);
+  });
+
   test("cada tarefa vira sempre o mesmo monstro, do grupo da área dela", () => {
     for (const area of ["treino", "rotina", "alimentacao"] as const) {
       for (let i = 0; i < 40; i++) {
@@ -142,7 +148,7 @@ describe("combate", () => {
     const food = wave.filter((t) => t.area === "alimentacao").map((t) => m.get(t.key));
     assert.equal(new Set(food).size, 4, "4 tarefas, 4 monstros diferentes");
     const routine = wave.filter((t) => t.area === "rotina").map((t) => m.get(t.key));
-    assert.equal(new Set(routine).size, 5, "6 tarefas, 5 monstros no grupo: um repete");
+    assert.equal(new Set(routine).size, AREA_MONSTERS.rotina.length, "6 tarefas, 4 monstros no grupo (sem o zumbi por enquanto): repetem só os que faltam");
     assert.deepEqual(monstersForWave(wave), m, "igual a cada vez");
   });
 
