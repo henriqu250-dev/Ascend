@@ -19,12 +19,14 @@ import { loadGame, type LoadedGame } from "./load.ts";
 import type { Pix } from "./pixel/pix.ts";
 import { over } from "./pixel/stage.ts";
 import { BattleScene } from "./anim/director.ts";
+import { encounterDirector } from "./anim/encontro.ts";
+import type { VisitInput } from "../../domain/game/encontro.ts";
 import { preloadScene, SceneHost } from "./anim/scene-host.ts";
 import { sceneMode } from "./anim/scenery.ts";
-import { battleLayout, battleSprites, type BattleEvents, type BattleModel, type Defeat } from "./scene/battle.ts";
+import { battleLayout, battleSprites, slotCount, type BattleModel } from "./scene/battle.ts";
 import { armoryLayout, armoryUi, houseLayout, houseUi, paintRoom, shopAction, shopLayout, shopUi, type ShopModel } from "./scene/rooms.ts";
 import { FOGUEIRA_CHAMA_FILE, loadFile, loadImages, type Images } from "./sprites/assets.ts";
-import { HERO_SHEETS, MONSTER_NAMES, monstersForWave, petSprite, scaleFor } from "./sprites/cast.ts";
+import { bossSprite, HERO_SHEETS, MONSTER_NAMES, monstersForWave, monsterSprite, petSprite, scaleFor } from "./sprites/cast.ts";
 import type { SpriteKey } from "./sprites/manifest.ts";
 import "./Game.css";
 
@@ -94,7 +96,7 @@ export function GameScreen() {
       ) : section === "loja" ? (
         <ShopView state={loaded.game.state} record={loaded.game.record} today={today} save={saveRecord} />
       ) : (
-        <BattleView state={loaded.game.state} record={loaded.game.record} today={today} />
+        <BattleView game={loaded.game} today={today} />
       )}
     </div>
   );
@@ -157,13 +159,9 @@ const STATUS_COLOR: Record<TaskStatus, "leaf" | "red" | "gold" | "purp"> = { fei
 const AREA_HREF: Record<GameArea, string> = { rotina: "#/rotina", treino: "#/treino", alimentacao: "#/alimentacao" };
 const AREA_LABEL: Record<GameArea, string> = { rotina: "Rotina", treino: "Treino", alimentacao: "Alimentação" };
 
-// Memória da sessão (não é guardada): o que já foi mostrado, para as animações acontecerem uma vez só.
-const spawned = new Set<string>();
-const hurtShown = new Set<string>();
-const lastStatus = new Map<string, TaskStatus>();
-const lastSpots = new Map<string, Defeat>();
-
-function BattleView({ state, record, today }: { state: GameState; record: GameRecord; today: string }) {
+function BattleView({ game, today }: { game: LoadedGame; today: string }) {
+  const services = useServices();
+  const { state, record } = game;
   const tasks = useMemo(() => state.today?.wave ?? [], [state]);
   const [selected, setSelected] = useState<string | null>(null);
   const done = tasks.filter((t) => t.status === "feito").length;
@@ -203,35 +201,48 @@ function BattleView({ state, record, today }: { state: GameState; record: GameRe
     [state, record, tasks, done, missed, clean, task, boss?.kind, boss?.state, monsters],
   );
 
-  // Eventos desta visita (calculados uma vez por mudança dos dados; a memória da sessão é atualizada depois).
-  const events = useMemo<BattleEvents>(() => {
-    const spawn = tasks.some((t) => t.status === "pendente") && !spawned.has(today);
-    const defeats = tasks.filter((t) => t.status === "feito" && lastStatus.get(t.key) === "pendente" && lastSpots.has(t.key)).map((t) => lastSpots.get(t.key)!);
-    const prev = state.days.length >= 2 ? state.days.at(-2)! : null;
-    const hurt = prev && prev.xpLost + prev.hpLost > 0 && !hurtShown.has(prev.dayKey) && spawn ? { amount: prev.xpLost } : null;
-    return { spawn, defeats, hurt };
-  }, [tasks, today, state.days]);
-
+  // O diretor do encontro do dia (o mesmo enquanto o dia não vira, mesmo com a tela recriada): ele decide o que
+  // apresentar e lembra o que já foi mostrado neste aparelho (docs/monstros-animacao.md, seção 7.1).
+  const director = useMemo(() => encounterDirector(today, game.seen, (seen) => services.encounter.save(seen)), [today, game.seen, services]);
+  const [presenting, setPresenting] = useState(director.presenting);
   useEffect(() => {
-    spawned.add(today);
-    const prev = state.days.length >= 2 ? state.days.at(-2)! : null;
-    if (prev) hurtShown.add(prev.dayKey);
-    for (const t of tasks) lastStatus.set(t.key, t.status);
-  }, [tasks, today, state.days]);
+    setPresenting(director.presenting);
+    director.onPresentingChange = setPresenting;
+    return () => {
+      if (director.onPresentingChange === setPresenting) director.onPresentingChange = null;
+    };
+  }, [director]);
 
-  const keys = useMemo(() => battleSprites(battleLayout({ W: 216, H: 441, S: 12, factor: 5, spr: 2, css: 1, dpr: 1 }, model), events.defeats), [model, events.defeats]);
+  const yesterday = game.yesterday;
+  const prev = state.days.length >= 2 ? state.days.at(-2)! : null;
+  useEffect(() => {
+    const pending = tasks.filter((t) => t.status === "pendente");
+    const input: VisitInput = {
+      dayKey: today,
+      tasks: tasks.map((t) => ({ key: t.key, status: t.status })),
+      visible: pending.slice(0, slotCount(boss)).map((t) => t.key),
+      boss: boss ? boss.state : null,
+      yesterday:
+        prev && yesterday && prev.xpLost + prev.hpLost > 0 ? { missed: yesterday.wave.filter((t) => t.status === "perdido").map((t) => t.key), loss: prev.xpLost } : null,
+    };
+    director.sync(input, { spriteOf: (key) => monsterSprite(monsters.get(key) ?? "slime"), boss: boss ? bossSprite(boss.kind) : null }, director.peekTime(performance.now()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [director, tasks, boss?.kind, boss?.state, monsters, prev, yesterday, today]);
+
+  const keys = useMemo(
+    () => [...battleSprites(battleLayout({ W: 216, H: 441, S: 12, factor: 5, spr: 2, css: 1, dpr: 1 }, model)), ...[...monsters.values()].map(monsterSprite), ...(boss ? [bossSprite(boss.kind)] : [])],
+    [model, monsters, boss?.kind],
+  );
   const images = useImages(keys);
   const flame = useFile(FOGUEIRA_CHAMA_FILE);
 
+  const sceneRef = useRef<BattleScene | null>(null);
   const painter = useMemo<Painter | null>(() => {
     if (!images || images === "erro" || flame === undefined) return null;
-    const xpOf = new Map(tasks.map((t) => [t.key, t.xp]));
-    const scene = new BattleScene(model, events, images, flame, performance.now(), (L) => {
-      // guarda onde cada monstro estava (para a próxima visita mostrar o golpe no lugar certo)
-      for (const sl of L.slots) lastSpots.set(sl.key, { key: sl.key, sprite: sl.sprite, x: sl.x, y: sl.y, scale: sl.scale, xp: xpOf.get(sl.key) ?? 0 });
-    });
+    const scene = new BattleScene(model, director, images, flame);
+    sceneRef.current = scene;
     return { paint: (ctx, s, now, motion) => scene.paint(ctx, s, now, motion) };
-  }, [images, flame, model, events, tasks]);
+  }, [images, flame, model, director]);
 
   if (images === "erro") return <ImagesError />;
 
@@ -284,6 +295,7 @@ function BattleView({ state, record, today }: { state: GameState; record: GameRe
                 {L.go ? <a className="game-hit" href={AREA_HREF[task.area]} aria-label={`Abrir ${task.name} na aba ${AREA_LABEL[task.area]}`} style={over(L.go, s)} /> : null}
               </>
             ) : null}
+            {presenting ? <button type="button" className="game-skip" aria-label="Pular apresentação" onClick={() => sceneRef.current?.skip(performance.now())} /> : null}
           </>
         );
       }}

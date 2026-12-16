@@ -94,6 +94,9 @@ function hitFor(key: SpriteKey, scale: number, x: number, y: number, s: Stage): 
   return { x: x - w / 2, y: y - h, w, h };
 }
 
+/** Quantos monstros cabem na praça: 6, ou 3 quando o chefe está na onda (os outros ficam no "+N"). */
+export const slotCount = (boss: BattleModel["boss"]): number => (boss && boss.state === "lutando" ? 3 : 6);
+
 export function battleLayout(s: Stage, m: Pick<BattleModel, "tasks" | "boss" | "pet" | "selected">): BattleLayout {
   const { S, H, spr } = s;
   const FY = feetLine(H);
@@ -179,8 +182,9 @@ export function battleUi(s: Stage, L: BattleLayout, m: BattleModel): Pix {
   return p;
 }
 
-// ---------- eventos da visita ----------
+// ---------- monstro derrubado ----------
 
+/** Um monstro derrubado, no lugar onde estava (as imagens a carregar incluem a dele). */
 export interface Defeat {
   key: string;
   sprite: SpriteKey;
@@ -189,13 +193,4 @@ export interface Defeat {
   scale: number;
   /** XP que a tarefa deu (aparece no golpe). */
   xp: number;
-}
-
-export interface BattleEvents {
-  /** Primeira vez que a onda de hoje aparece nesta sessão: os monstros surgem. */
-  spawn: boolean;
-  /** Monstros derrubados desde a última vez que a tela foi vista (o herói vai até eles). */
-  defeats: Defeat[];
-  /** Dano de ontem que ainda não foi mostrado. */
-  hurt: { amount: number } | null;
 }

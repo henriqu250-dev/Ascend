@@ -8,7 +8,10 @@ import { clipDuration, eventsBetween, frameAt, type Clip } from "../../src/featu
 import { GameClock } from "../../src/features/game/anim/clock.ts";
 import { Animator } from "../../src/features/game/anim/machine.ts";
 import { Ambient } from "../../src/features/game/anim/ambient.ts";
-import { heroAt, HIT_STOP_MS, STRIKE, SUMMON, timeline } from "../../src/features/game/anim/director.ts";
+import { heroAt, HIT_STOP_MS, STRIKE } from "../../src/features/game/anim/director.ts";
+import * as directorModule from "../../src/features/game/anim/director.ts";
+import { ACT_MS, EncounterDirector, type ActRunner } from "../../src/features/game/anim/encontro.ts";
+import { emptySeen } from "../../src/domain/game/encontro.ts";
 import { blockSize, DustFx, FragmentFx, FxSystem, opaqueBlocks, slashFrames, slashImpactDelay, SparkFx, SLASH_IMPACT_FRAME, type View } from "../../src/features/game/anim/fx.ts";
 import { CLOUDS, cloudX, FLAME_SEQUENCE, flameFrame, quantize, swayOffset, WIND } from "../../src/features/game/anim/scenery.ts";
 import { HERO_STATES } from "../../src/features/game/anim/clips/hero.ts";
@@ -306,31 +309,64 @@ describe("cenário vivo", () => {
 });
 
 describe("roteiro do combate", () => {
-  const slot = (key: string, x: number) => ({ key, monster: "slime" as const, sprite: "monstros/slime" as const, x, y: 330, scale: 2, hit: { x: 0, y: 0, w: 24, h: 24 }, phase: 0 });
-  const defeat = (key: string, x: number) => ({ key, sprite: "monstros/slime" as const, x, y: 330, scale: 2, xp: 10 });
-  const L = { slots: [slot("a", 100), slot("b", 138)], boss: null, hero: { x: 50, y: 330, scale: 2 } };
+  const DAY = "2026-12-16";
+  const cast = { spriteOf: () => "monstros/slime" as const, boss: null };
+  const runner = (x: Record<string, number>): ActRunner & { log: string[] } => ({
+    log: [] as string[],
+    strikeTarget(key: string) {
+      return { tx: Math.round(x[key]! - 22), ty: 331 };
+    },
+    cue(c, t) {
+      this.log.push(`${c.kind}@${t}`);
+    },
+  });
+  /** O diretor com os monstros já vistos de pé e agora derrubados (o golpe vem na visita). */
+  function fallen(keys: string[]) {
+    const seen = { ...emptySeen(DAY), entered: keys, statuses: Object.fromEntries(keys.map((k) => [k, "pendente" as const])), order: keys };
+    const d = new EncounterDirector(DAY, seen, async () => undefined);
+    const tasks = keys.map((key) => ({ key, status: "feito" as const }));
+    d.sync({ dayKey: DAY, tasks, visible: [], boss: null, yesterday: null }, cast, 0);
+    return d;
+  }
+  const run = (d: EncounterDirector, r: ActRunner, to: number) => {
+    for (let t = 0; t <= to; t += 10) d.update(t, t, r, true);
+  };
+
+  test("o roteiro velho (timeline) saiu: quem decide é o diretor do encontro", () => {
+    assert.equal("timeline" in directorModule, false);
+  });
 
   test("surgir: um depois do outro; o golpe vem depois; cada derrota tem andar, impacto, volta", () => {
-    const tl = timeline(L, { spawn: true, defeats: [defeat("x", 120), defeat("y", 160)], hurt: null });
-    assert.deepEqual(tl.summons.map((s) => s.at), [SUMMON.start, SUMMON.start + SUMMON.step]);
-    const [p, q] = tl.strikes;
-    assert.ok(p!.go > tl.summons.at(-1)!.at, "derrotas depois de surgir");
+    const seen = { ...emptySeen(DAY), entered: ["x", "y"], statuses: { x: "pendente" as const, y: "pendente" as const }, order: ["x", "y"] };
+    const d = new EncounterDirector(DAY, seen, async () => undefined);
+    const tasks = [{ key: "x", status: "feito" as const }, { key: "y", status: "feito" as const }, { key: "a", status: "pendente" as const }, { key: "b", status: "pendente" as const }];
+    d.sync({ dayKey: DAY, tasks, visible: ["a", "b"], boss: null, yesterday: null }, cast, 0);
+    const r = runner({ x: 120, y: 160 });
+    run(d, r, 8000);
+    assert.deepEqual(d.started, ["golpe:x", "golpe:y", "entrada:a", "entrada:b"]);
+    const [p, q] = d.strikes;
     assert.ok(p!.go < p!.arrive && p!.arrive < p!.impact && p!.impact < p!.back && p!.back < p!.home);
     assert.equal(q!.go - p!.go, STRIKE.gap);
-    assert.equal(tl.rest, null);
-    assert.ok(tl.end >= q!.home);
+    assert.equal(p!.tx, 98);
     assert.equal(HIT_STOP_MS, 90);
+    const entranceAt = r.log.filter((l) => l.startsWith("entrance@")).map((l) => Number(l.split("@")[1]));
+    assert.equal(entranceAt[1]! - entranceAt[0]!, ACT_MS.entrance, "uma entrada de cada vez");
   });
 
   test("mais de 3 derrotas: as que sobram se desfazem juntas depois da 3ª", () => {
-    const tl = timeline(L, { spawn: false, defeats: ["a", "b", "c", "d", "e"].map((k, i) => defeat(k, 100 + i * 10)), hurt: null });
-    assert.equal(tl.strikes.length, 3);
-    assert.deepEqual(tl.rest?.keys, ["d", "e"]);
-    assert.ok(tl.rest!.at >= tl.strikes[2]!.go);
+    const d = fallen(["a", "b", "c", "d", "e"]);
+    const r = runner({ a: 100, b: 110, c: 120, d: 130, e: 140 });
+    run(d, r, 8000);
+    assert.equal(d.strikes.length, 3);
+    assert.deepEqual(r.log.filter((l) => !l.startsWith("slash")).map((l) => l.split("@")[0]), ["impact", "impact", "impact", "rest"]);
+    const restAt = Number(r.log.find((l) => l.startsWith("rest"))!.split("@")[1]);
+    assert.ok(restAt >= d.strikes[2]!.go);
   });
 
   test("o herói anda até o monstro, para, volta espelhado e termina parado no lugar", () => {
-    const tl = timeline(L, { spawn: false, defeats: [defeat("x", 150)], hurt: null });
+    const d = fallen(["x"]);
+    run(d, runner({ x: 150 }), 4000);
+    const tl = { strikes: d.strikes };
     const p = tl.strikes[0]!;
     assert.deepEqual(heroAt(tl.strikes, 50, 0, 340), { dx: 0, dy: 0, state: "parado", flip: false });
     const mid = heroAt(tl.strikes, 50, (p.go + p.arrive) / 2, 340);

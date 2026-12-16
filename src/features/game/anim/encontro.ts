@@ -114,6 +114,11 @@ export class EncounterDirector {
     return (this.clock ??= new GameClock(now)).at(now);
   }
 
+  /** Tempo do jogo agora, sem ligar o relógio (antes do primeiro quadro com cenário, é 0). */
+  peekTime(now: number): number {
+    return this.clock ? this.clock.at(now) : 0;
+  }
+
   /** Congela o jogo (impacto). */
   freeze(now: number, ms: number): void {
     this.clock?.freeze(now, ms);
