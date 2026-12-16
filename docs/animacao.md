@@ -190,3 +190,18 @@ Sem quadros próprios, os personagens ficam parados até as folhas da Etapa 2. A
   - em telas mais altas que 20:9, sobra uma faixa de céu liso em cima;
   - o retrato e a paisagem somam uns 2,7 MB a mais no cache offline.
 - **Computador:** a tela deitada usa o original sem a montagem; o combate fica numa coluna no meio.
+
+## 8. Monstros vivos, fase 1 (16/12/2026)
+
+A cena do combate (`anim/director.ts`) passou a só pintar. Quem decide o que acontece é o **diretor do encontro**
+(`anim/encontro.ts`), que vive o dia inteiro — a cena é recriada a cada mudança da tela e nada recomeça — e lembra no
+aparelho o que já foi mostrado (`domain/game/encontro.ts`, store `meta`). Detalhes em `docs/monstros-animacao.md`.
+
+- Um ato por vez: cobrança de ontem → chefe → golpes → derrota do chefe → entradas. Cada um conta quando começa.
+- Cada monstro é um ator com 7 estados (`anim/monstros/actor.ts`): hidden, spawn, entrance, idle, attack, hit, defeat.
+  Sem quadros novos ainda: todos usam o rig "parado" (a pose oficial), com a entrada e a derrota feitas pelos efeitos
+  desta etapa (montar e desfazer em blocos).
+- Tocar no palco durante a apresentação pula o que falta ("Pular apresentação"). Com "reduzir movimento", nada é
+  apresentado e tudo conta como mostrado.
+- O golpe do herói (tempos e `heroAt`) mudou para `anim/golpe.ts`, sem mudar nada no movimento.
+

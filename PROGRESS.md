@@ -4,6 +4,13 @@
 
 ## Estado atual
 
+**Jogo: monstros vivos — fase 1, base técnica (16/12/2026), no ramo `jogo/monstros-vivos`, aguardando a avaliação de Henrique.** Nada publicado (versão continua 0.6.0-dev.5). Documento: `docs/monstros-animacao.md`; plano: `docs/superpowers/plans/2026-12-16-monstros-fase1.md`.
+- **Lembrança guardada no aparelho** (store `meta`, fora do backup, banco sem versão nova): uma entrada por encontro e por dia, também depois de fechar o app; o dia vira às 04:00; golpe lembrado mesmo com a tarefa feita em outra aba ou com o app fechado.
+- **Diretor do encontro** que vive o dia inteiro, fora da cena recriada: um ato por vez, botão "Pular apresentação", "reduzir movimento" respeitado.
+- **Atores com 7 estados** (hidden, spawn, entrance, idle, attack, hit, defeat), ainda com a pose oficial (os quadros novos são da fase 2).
+- **Nova classificação:** dieta = slime, cogumelo, flor, morceguinho, chama azul; rotina = esqueleto, fantasma, aranha, morcego (+ zumbi com a arte); treino = lobo, javali, goblin, diabrete.
+- **Ferramenta de rig e verificação de identidade** (`tools/animacao/`, `npm run test:arte`), testada com defeitos de propósito.
+
 **Jogo, animação: Etapa 1 — infraestrutura e cenário (16/12/2026), versão 0.6.0-dev.5.** Pedido "ASCEND — Etapa 1". Tudo em `docs/animacao.md`.
 - **Infraestrutura** (`src/features/game/anim/`):
   - relógio do jogo com congelamento no impacto;
