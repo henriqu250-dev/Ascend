@@ -16,15 +16,18 @@ export interface MonsterRig {
   drawn: readonly MonsterState[];
 }
 
-/** Duração (ms) dos estados de uma vez só no rig parado: a entrada é a montagem em blocos da Etapa 1. */
-export const STILL_MS = { spawn: 1, entrance: 520, attack: 400, hit: 120, defeat: 600 } as const;
+/**
+ * Duração (ms) dos estados de uma vez só no rig parado: a entrada é a montagem em blocos da Etapa 1, e o dano é o
+ * próprio impacto (faíscas, congelamento e os blocos se desfazendo), sem pose própria — por isso dura 1 ms.
+ */
+export const STILL_MS = { spawn: 1, entrance: 520, attack: 400, hit: 1, defeat: 600 } as const;
 
 export function stillRig(): MonsterRig {
   const once = (name: string, ms: number) => ({ name, frames: [0], durations: [ms], mode: "once" as const });
   const loop = (name: string) => ({ name, frames: [0], fps: 1, mode: "loop" as const });
   return {
     frames: 1,
-    drawn: ["idle", "attack", "hit"],
+    drawn: ["idle", "attack"],
     states: {
       hidden: { clip: loop("hidden"), priority: 0, next: "hidden" },
       spawn: { clip: once("spawn", STILL_MS.spawn), priority: 2, next: "entrance" },

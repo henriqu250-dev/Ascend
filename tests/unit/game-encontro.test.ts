@@ -128,6 +128,16 @@ describe("encontro: o que a visita apresenta", () => {
     assert.deepEqual(after.order, ["b"]);
   });
 
+  test("observe mantém na ordem quem ainda espera o golpe (app fechado antes do golpe começar)", () => {
+    const seen = play(emptySeen(D1), input([["a", "pendente"], ["b", "pendente"], ["c", "pendente"]]));
+    const doneClosed = input([["a", "pendente"], ["b", "feito"], ["c", "pendente"]]);
+    const kept = observe(seen, doneClosed);
+    assert.deepEqual(kept.order, ["a", "b", "c"], "b continua no lugar dele até o golpe");
+    assert.deepEqual(ids(planVisit(kept, doneClosed)), ["golpe:b"]);
+    const struck = observe(markStarted(kept, planVisit(kept, doneClosed)[0]!, doneClosed), doneClosed);
+    assert.deepEqual(struck.order, ["a", "c"], "depois do golpe sai da ordem");
+  });
+
   test("as funções não mexem no registro que recebem", () => {
     const seen = emptySeen(D1);
     const copy = structuredClone(seen);

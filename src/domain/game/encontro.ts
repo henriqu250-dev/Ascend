@@ -72,7 +72,7 @@ export function planVisit(seen: EncounterSeen, input: VisitInput): Act[] {
   const y = input.yesterday;
   if (!seen.chargeShown && y && y.loss > 0) acts.push({ id: "cobranca", kind: "charge", keys: y.missed.slice(0, CHARGE_MAX), amount: y.loss });
   if (input.boss === "lutando" && !seen.bossIntro) acts.push({ id: "chefe:intro", kind: "bossIntro" });
-  const fallen = input.tasks.filter((t) => t.status === "feito" && seen.statuses[t.key] === "pendente").map((t) => t.key);
+  const fallen = input.tasks.filter((t) => awaitingStrike(seen, t)).map((t) => t.key);
   const rank = (k: string) => {
     const i = seen.order.indexOf(k);
     return i < 0 ? seen.order.length + fallen.indexOf(k) : i;
@@ -103,9 +103,13 @@ export function markStarted(seen: EncounterSeen, act: Act, _input: VisitInput): 
   }
 }
 
+/** Esperando o golpe: foi vista de pé e já está feita, mas o golpe ainda não começou. */
+export const awaitingStrike = (seen: EncounterSeen, t: { key: string; status: TaskStatus }): boolean => t.status === "feito" && seen.statuses[t.key] === "pendente";
+
 /**
  * Atualiza o registro com o que a tela mostra agora: tarefa já apresentada que voltou a ficar pendente (foi
- * desmarcada) volta a "pendente" (pode ser derrubada de novo), tarefas apagadas saem e a ordem da tela é guardada.
+ * desmarcada) volta a "pendente" (pode ser derrubada de novo), tarefas apagadas saem e a ordem da tela é guardada,
+ * com quem ainda espera o golpe no lugar onde estava (mesmo que o app feche antes do golpe começar).
  */
 export function observe(seen: EncounterSeen, input: VisitInput): EncounterSeen {
   const now = new Map(input.tasks.map((t) => [t.key, t.status]));
@@ -115,7 +119,8 @@ export function observe(seen: EncounterSeen, input: VisitInput): EncounterSeen {
     if (current === undefined) continue;
     statuses[key] = current === "pendente" && seen.entered.includes(key) ? "pendente" : status;
   }
-  return { ...seen, statuses, order: [...input.visible] };
+  const order = input.tasks.filter((t) => input.visible.includes(t.key) || awaitingStrike(seen, t)).map((t) => t.key);
+  return { ...seen, statuses, order };
 }
 
 /** Pular ou "reduzir movimento": tudo o que a visita apresentaria passa a contar como mostrado. */
