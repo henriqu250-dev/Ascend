@@ -11,6 +11,7 @@
     "build": "bun tools/build.ts",
     "build:html": "bun tools/build.ts && node tools/single-html.ts",
     "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/**/*.test.ts\"",
+    "test:arte": "python3 -I -m unittest discover -s tools/animacao/testes && python3 -I tools/animacao/verificar.py",
     "test": "npm run typecheck && npm run test:unit && npm run build && npm run test:e2e",
     "serve": "node tools/serve.ts dist 4173",
     "icons": "node tools/icons.ts",
