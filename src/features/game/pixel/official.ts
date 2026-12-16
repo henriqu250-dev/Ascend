@@ -1,5 +1,5 @@
 // Paleta oficial do Jogo (direção de arte aprovada em 15/12/2026, com os 4 tons de pôr do sol de 16/12/2026).
-// A arena (tools/arte/arena.py) e a interface usam só estas cores; os personagens são as imagens da prancha.
+// A interface e os efeitos do Jogo usam só estas cores; os personagens e o cenário são as imagens aprovadas.
 import { hex, type RGB } from "./pix.ts";
 
 const RAMPS = {

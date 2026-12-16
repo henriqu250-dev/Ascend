@@ -1,14 +1,11 @@
-// Carrega as imagens do Jogo (personagens e arena) uma vez por sessão. Tudo vem do próprio app (public/game),
+// Carrega as imagens do Jogo (personagens e cenário) uma vez por sessão. Tudo vem do próprio app (public/game),
 // fica no cache offline e é desenhado sem suavizar.
+import { sceneFiles, type SceneImages, type SceneMode } from "../anim/scenery.ts";
 import { SPRITES, type SpriteKey } from "./manifest.ts";
-
-export const ARENA_FILE = "game/cenario/arena.png";
-/** Arena: 1024 × 560, área segura começando em x = 416, presa pela base. */
-export const ARENA = { w: 1024, h: 560, safeX: 416 } as const;
 
 const cache = new Map<string, Promise<HTMLImageElement>>();
 
-function loadFile(file: string): Promise<HTMLImageElement> {
+export function loadFile(file: string): Promise<HTMLImageElement> {
   let p = cache.get(file);
   if (!p) {
     p = new Promise<HTMLImageElement>((resolve, reject) => {
@@ -24,13 +21,23 @@ function loadFile(file: string): Promise<HTMLImageElement> {
   return p;
 }
 
-export type Images = { arena: HTMLImageElement } & Partial<Record<SpriteKey, HTMLImageElement>>;
+export type Images = Partial<Record<SpriteKey, HTMLImageElement>>;
 
-/** Carrega a arena e as imagens pedidas. */
+/** Carrega as imagens pedidas dos personagens e objetos. */
 export async function loadImages(keys: readonly SpriteKey[]): Promise<Images> {
   const unique = [...new Set(keys)];
-  const [arena, ...imgs] = await Promise.all([loadFile(ARENA_FILE), ...unique.map((k) => loadFile(SPRITES[k].file))]);
-  const out: Images = { arena: arena! };
+  const imgs = await Promise.all(unique.map((k) => loadFile(SPRITES[k].file)));
+  const out: Images = {};
   unique.forEach((k, i) => (out[k] = imgs[i]));
   return out;
 }
+
+/** Carrega o cenário de uma composição (retrato ou paisagem). */
+export async function loadScene(mode: SceneMode): Promise<SceneImages> {
+  const files = sceneFiles(mode);
+  const names = Object.keys(files) as (keyof SceneImages)[];
+  const imgs = await Promise.all(names.map((n) => loadFile(files[n])));
+  return Object.fromEntries(names.map((n, i) => [n, imgs[i]])) as unknown as SceneImages;
+}
+
+export const FOGUEIRA_CHAMA_FILE = "game/cenario/fogueira-chama.png";

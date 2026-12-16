@@ -4,6 +4,27 @@
 
 ## Estado atual
 
+**Jogo, animação: Etapa 1 — infraestrutura e cenário (16/12/2026), versão 0.6.0-dev.5.** Pedido "ASCEND — Etapa 1". Tudo em `docs/animacao.md`.
+- **Infraestrutura** (`src/features/game/anim/`):
+  - relógio do jogo com congelamento no impacto;
+  - clipes com ritmo próprio (quadros por segundo ou duração por quadro), em loop, uma vez ou vai e volta, com eventos de quadro;
+  - máquina de estados com prioridade, quadro mínimo, fila e transição automática;
+  - câmera com tremor inteiro;
+  - efeitos com limite de partículas;
+  - ambiente e cenário vivo;
+  - o roteiro do combate;
+  - a tela repinta no ritmo que pede: 60 no combate, 24 com o ambiente, 0 parado.
+- **Cenário:**
+  - a arte aprovada montada em pé (árvore e estandarte à esquerda, lampião e arco à direita, praça embaixo) só com pedaços dela mesma, por `tools/arte/cenario.py`;
+  - deitada no computador;
+  - 2 pixels do aparelho por pixel do cenário no celular de 1080 (eram 5 na arena antiga).
+- **Ambiente:** copa, estandarte e trepadeira no vento; nuvens andando; chama e luz do lampião; fogueira com brasas; vaga-lumes; folhas caindo.
+- **Combate:** corte azul, congelamento de 90 ms no impacto, tremor discreto, faíscas, poeira, "+N XP" e o monstro se desfazendo nos próprios pixels; surgir com os pixels se montando; dano com faíscas vermelhas.
+- **Saiu:** o sobe e desce e os tremores de imagens paradas (animação falsa); a arena antiga; os extras além da fogueira.
+- **Testes** (`npm test` completo):
+  - `game-anim.test.ts` e `game-scene.test.ts`, novos (cada pixel do cenário conferido contra o original);
+  - desempenho e "reduzir movimento" no navegador.
+
 **Jogo, personagens das pranchas (16/12/2026), versão 0.6.0-dev.4.** Pedido de 15/12 (biblioteca de personagens) com as decisões de 16/12. Detalhes em `docs/jogo.md`, seção "Personagens e arte".
 - **Arte:**
   - herói, NPCs, 13 monstros, 3 chefes, 6 bichinhos, itens e extras recortados das pranchas do Henrique, pixel a pixel;

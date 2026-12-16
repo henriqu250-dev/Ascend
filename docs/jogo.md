@@ -13,7 +13,7 @@ Escopo aprovado em 15/12/2026. O documento completo, com esboços, está no arte
 
 Rotas: `#/jogo` (combate), `#/jogo/equipamento` (botão da espada), `#/jogo/casa` (botão da casinha) e `#/jogo/loja` (botão da lojinha). As quatro cobrem tudo acima da barra de navegação (no computador, à direita do trilho), e a barra continua para ir às outras abas. Equipamento, Casa e Lojinha têm botão de voltar.
 
-- **Combate:** arena ao entardecer com torre, árvore, lampião, baú, fogueira, barril, flores e placa na praça.
+- **Combate:** o cenário vivo (docs/animacao.md): pôr do sol com a árvore e o estandarte à esquerda, o lampião e o arco à direita, a praça embaixo e a fogueira na beira da praça.
   - O herói fica à esquerda; o bichinho que acompanha fica atrás dele.
   - Os monstros do dia (só os de pé) ficam em duas fileiras alternadas na praça, até 6; o resto vira "+N".
   - Em cima: nível, vida, XP e moedas; a placa da onda (feitos × perdidos); os botões da espada, da casinha e da lojinha.
@@ -23,11 +23,12 @@ Rotas: `#/jogo` (combate), `#/jogo/equipamento` (botão da espada), `#/jogo/casa
 - **Casa:** o herói, o nome (dos Ajustes, ou "Herói"), nível, vida, XP com o que falta, Força, Foco, ondas limpas, quedas, chefes derrotados, próximo chefe e as últimas 7 ondas.
 - **Lojinha:** grade 3×3 dos bichinhos com preço; tocar mostra o detalhe e o botão (comprar, levar junto, deixar em casa, "Faltam N" ou "Em breve").
 
-Animações (só com movimento permitido; com "reduzir movimento" a tela é um quadro parado):
-- primeira visita do dia: os monstros saem do chão, um depois do outro;
-- monstro derrubado desde a última visita: o herói anda até ele (quadros de lado), o monstro treme e afunda, o herói volta; até 3 um a um, o resto afunda junto;
-- dano de ontem ainda não mostrado: o herói treme e sobe "-N XP";
-- parado: personagens sobem e descem 1 pixel.
+Animações (detalhes em docs/animacao.md; com "reduzir movimento" a tela é um quadro parado):
+- ambiente sempre vivo: folhas, estandarte e trepadeira no vento, nuvens andando, chama e luz do lampião, fogueira com brasas, vaga-lumes e folhas caindo;
+- primeira visita do dia: os monstros se montam dos próprios pixels, subindo do chão, um depois do outro;
+- monstro derrubado desde a última visita: o herói anda até ele, o corte azul passa e o jogo congela no impacto, a câmera treme de leve, saem faíscas, poeira e o "+N XP", e o monstro se desfaz em blocos dos próprios pixels; o herói volta. Até 3 um a um, o resto se desfaz junto;
+- dano de ontem ainda não mostrado: faíscas vermelhas no herói e o "-N XP";
+- os personagens ficam parados (sem sobe e desce): os quadros de respirar, atacar e comemorar chegam na Etapa 2.
 
 Acessibilidade: o canvas tem uma descrição com tudo o que está desenhado. Botões, monstros, bichinhos e ações são áreas de toque transparentes por cima do desenho, com nome para leitor de tela e foco visível. Cada área tem pelo menos 44 px CSS: num aparelho com poucos pixels por pixel da arte, a área cresce em volta do desenho.
 
@@ -57,7 +58,7 @@ Pedido de 15/12/2026: os personagens vêm das pranchas do Henrique (geradas por 
   - pixels translúcidos só existem no brilho e, sobre a cor do painel, refazem a prancha (±1,5);
   - mais de 500 mil pixels conferidos.
 - **Na tela:** escala inteira, vizinho mais próximo, sem filtro de cor. Extras, equipamentos e bichinhos (metade) usam metade da escala dos personagens.
-- **Cenário** (o Henrique liberou criar): `tools/arte/arena.py` (Python + Pillow), 1024×560, só com as 64 cores da paleta oficial. Grava `public/game/cenario/arena.png`. No celular aparece o corte do centro, preso embaixo.
+- **Cenário** (16/12): a arte aprovada `art/referencias/cenario-batalha.png`, montada em pé para o celular com as próprias partes por `tools/arte/cenario.py` (docs/animacao.md). A arena desenhada antes (`arena.py`) saiu.
 - **Interface:** desenhada em código, roxa e dourada, com a fonte própria (`pixel/font.ts`, com acentos).
 
 Monstros por área (sorteio fixo pela tarefa; na mesma onda um monstro só repete se a área tiver mais tarefas que monstros):

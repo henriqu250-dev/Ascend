@@ -1,8 +1,9 @@
-// Pintura no canvas do Jogo (pixels do aparelho). A arena e a interface são arte de 192 px ampliada por `factor`;
-// os personagens são as imagens da prancha ampliadas por um inteiro. Sempre sem suavizar.
+// Pintura no canvas do Jogo (pixels do aparelho). A interface é arte de 192 px ampliada por `factor`; os
+// personagens são as imagens da prancha ampliadas por um inteiro; o cenário tem o próprio pintor (anim/scenery.ts).
+// Sempre sem suavizar e em posição inteira.
 import type { Pix } from "../pixel/pix.ts";
 import type { Stage } from "../pixel/stage.ts";
-import { ARENA, type Images } from "../sprites/assets.ts";
+import type { Images } from "../sprites/assets.ts";
 import { SPRITES, type SpriteKey } from "../sprites/manifest.ts";
 import { C } from "../pixel/official.ts";
 
@@ -15,18 +16,6 @@ export function clear(ctx: CanvasRenderingContext2D, s: Stage): void {
   ctx.fillRect(0, 0, s.W * s.factor, s.H * s.factor);
 }
 
-/** Arena recortada pelo centro (largura) e pela base (altura). */
-export function drawArena(ctx: CanvasRenderingContext2D, s: Stage, img: HTMLImageElement): void {
-  const f = s.factor;
-  const sx = ARENA.safeX - s.S;
-  const sh = Math.min(s.H, ARENA.h);
-  const sy = ARENA.h - sh;
-  const x0 = Math.max(0, sx);
-  const x1 = Math.min(ARENA.w, sx + s.W);
-  if (x1 <= x0) return;
-  ctx.drawImage(img, x0, sy, x1 - x0, sh, (x0 - sx) * f, (s.H - sh) * f, (x1 - x0) * f, sh * f);
-}
-
 export interface SpriteDraw {
   key: SpriteKey;
   /** Pés na arte (pixels de 192). */
@@ -36,33 +25,43 @@ export interface SpriteDraw {
   scale: number;
   /** Quadro (folhas de animação). */
   frame?: number;
-  /** Deslocamento extra em pixels da imagem (animação: tremor, pulo, avanço). */
+  /** Deslocamento extra em pixels da imagem (o caminho do herói até o monstro). */
   dx?: number;
   dy?: number;
-  /** 0–1: quanto do desenho já saiu do chão (surgir) ou ainda não afundou (derrota). */
-  emerged?: number;
+  /** Espelhado (andando para a esquerda). */
+  flip?: boolean;
   alpha?: number;
 }
 
-/** Desenha um personagem pelos pés; com `emerged` < 1, só a parte de cima aparece, saindo da linha do chão. */
-export function drawSprite(ctx: CanvasRenderingContext2D, s: Stage, images: Images, d: SpriteDraw): void {
-  const img = images[d.key];
-  if (!img) return;
+/** Onde a imagem cai na tela: canto, escala e recorte do quadro (pixels do aparelho e da imagem). */
+export function spritePlace(s: Pick<Stage, "factor">, d: SpriteDraw): { left: number; top: number; k: number; sx: number; sy: number; sw: number; sh: number; ground: number } {
   const e = SPRITES[d.key] as { w: number; h: number; feet: { x: number; y: number }; cell?: { w: number; h: number } };
   const cw = e.cell?.w ?? e.w;
   const ch = e.cell?.h ?? e.h;
-  const sx = (d.frame ?? 0) * cw;
   const k = d.scale;
   const fx = Math.round(d.x * s.factor);
   const fy = Math.round(d.y * s.factor);
-  const left = fx - e.feet.x * k + Math.round((d.dx ?? 0) * k);
+  const feetX = d.flip ? cw - 1 - e.feet.x : e.feet.x;
+  const left = fx - feetX * k + Math.round((d.dx ?? 0) * k);
   const top = fy - (e.feet.y + 1) * k + Math.round((d.dy ?? 0) * k);
-  const emerged = Math.max(0, Math.min(1, d.emerged ?? 1));
-  const rows = Math.ceil(ch * emerged);
-  if (rows <= 0) return;
-  const sink = ch - rows;
+  return { left, top, k, sx: (d.frame ?? 0) * cw, sy: 0, sw: cw, sh: ch, ground: fy };
+}
+
+/** Desenha um personagem pelos pés, na escala inteira dele (espelhado se `flip`). */
+export function drawSprite(ctx: CanvasRenderingContext2D, s: Stage, images: Images, d: SpriteDraw): void {
+  const img = images[d.key];
+  if (!img) return;
+  const p = spritePlace(s, d);
   ctx.globalAlpha = d.alpha ?? 1;
-  ctx.drawImage(img, sx, 0, cw, rows, left, top + sink * k, cw * k, rows * k);
+  if (d.flip) {
+    ctx.save();
+    ctx.translate(p.left + p.sw * p.k, p.top);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, p.sx, p.sy, p.sw, p.sh, 0, 0, p.sw * p.k, p.sh * p.k);
+    ctx.restore();
+  } else {
+    ctx.drawImage(img, p.sx, p.sy, p.sw, p.sh, p.left, p.top, p.sw * p.k, p.sh * p.k);
+  }
   ctx.globalAlpha = 1;
 }
 

@@ -423,7 +423,7 @@ export interface ManifestEntry {
 }
 
 function main() {
-  // limpa só o que este script gera (a arena, em public/game/cenario, vem de tools/arte/arena.py)
+  // limpa só o que este script gera (o cenário, em public/game/cenario, vem de tools/arte/cenario.py)
   for (const dir of ["protagonista", "npcs", "monstros", "bosses", "pets", "equipamentos", "extras"]) rmSync(path.join(root, "public/game", dir), { recursive: true, force: true });
   const sheets = Object.fromEntries(Object.entries(SOURCES).map(([k, f]) => [k, decodePng(new Uint8Array(readFileSync(path.join(root, f))))])) as Record<SourceId, Image>;
   const manifest: Record<string, ManifestEntry> = {};

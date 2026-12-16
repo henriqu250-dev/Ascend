@@ -1,4 +1,4 @@
-// Casa, Equipamento e Lojinha (16/12/2026): painéis da interface sobre a mesma arena do combate, com o herói,
+// Casa, Equipamento e Lojinha (16/12/2026): painéis da interface sobre o mesmo cenário do combate, com o herói,
 // os itens e os bichinhos da prancha. Layout puro (testável) e pintura separada.
 import type { DayOutcome, GameState } from "../../../domain/game/engine.ts";
 import { PETS, type PetId } from "../../../domain/game/pets.ts";
@@ -11,7 +11,8 @@ import { bar, chip, COIN, frame, goldButton, iconButton, ICON_BACK, medallion, p
 import type { Images } from "../sprites/assets.ts";
 import { HERO_SHEETS, petSprite, scaleFor } from "../sprites/cast.ts";
 import type { SpriteKey } from "../sprites/manifest.ts";
-import { clear, drawArena, drawPix, drawSprite, spriteBox, type SpriteDraw } from "./paint.ts";
+import type { SceneryPainter } from "../anim/scenery.ts";
+import { clear, drawPix, drawSprite, spriteBox, type SpriteDraw } from "./paint.ts";
 
 export interface RoomLayout {
   back: Rect;
@@ -265,12 +266,12 @@ export function shopAction(m: ShopModel, id: PetId): ShopAction {
 
 // ---------- pintura ----------
 
-export function paintRoom(ctx: CanvasRenderingContext2D, s: Stage, images: Images, ui: Pix, sprites: SpriteDraw[], now: number, motion: boolean): void {
+/** O cenário vivo atrás do painel (quando já carregou), o painel e os personagens, parados (desenho original). */
+export function paintRoom(ctx: CanvasRenderingContext2D, s: Stage, images: Images, ui: Pix, sprites: SpriteDraw[], scenery: SceneryPainter | null, t: number, motion: boolean): void {
   clear(ctx, s);
-  drawArena(ctx, s, images.arena);
+  scenery?.draw(ctx, s.W * s.factor, s.H * s.factor, t, { x: 0, y: 0 }, motion);
   drawPix(ctx, s, ui);
-  const bob = (phase: number) => (motion ? -((Math.floor((now + phase) / 500) % 2) as number) : 0);
-  sprites.forEach((d, i) => drawSprite(ctx, s, images, { ...d, dy: (d.dy ?? 0) + bob(i * 170) }));
+  for (const d of sprites) drawSprite(ctx, s, images, d);
 }
 
 export { HERO_SHEETS, spriteBox };

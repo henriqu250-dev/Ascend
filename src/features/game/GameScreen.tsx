@@ -1,6 +1,6 @@
-// Aba Jogo (docs/jogo.md): tela cheia, com os personagens da prancha (16/12/2026). O combate (onda de hoje)
-// ocupa todo o espaço acima da barra; espada, casinha e barraquinha abrem Equipamento, Casa e Lojinha, que são
-// painéis sobre a mesma arena, com botão de voltar. Só lê os dados das outras abas; tocar num monstro mostra a
+// Aba Jogo (docs/jogo.md, docs/animacao.md): tela cheia, com os personagens da prancha e o cenário vivo. O combate
+// (onda de hoje) ocupa todo o espaço acima da barra; espada, casinha e barraquinha abrem Equipamento, Casa e Lojinha,
+// que são painéis sobre o mesmo cenário, com botão de voltar. Só lê os dados das outras abas; tocar num monstro mostra a
 // tarefa e leva à aba dela. A Lojinha grava no registro do jogo (bichinhos comprados e quem acompanha o herói).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppLocation, useNow } from "../../app/hooks.ts";
@@ -18,9 +18,12 @@ import { GameCanvas, type Painter, type Stage } from "./GameCanvas.tsx";
 import { loadGame, type LoadedGame } from "./load.ts";
 import type { Pix } from "./pixel/pix.ts";
 import { over } from "./pixel/stage.ts";
-import { battleLayout, battleSprites, battleUi, eventsEnd, floatingNumber, paintBattle, type BattleEvents, type BattleLayout, type BattleModel, type Defeat } from "./scene/battle.ts";
+import { BattleScene } from "./anim/director.ts";
+import { preloadScene, SceneHost } from "./anim/scene-host.ts";
+import { sceneMode } from "./anim/scenery.ts";
+import { battleLayout, battleSprites, type BattleEvents, type BattleModel, type Defeat } from "./scene/battle.ts";
 import { armoryLayout, armoryUi, houseLayout, houseUi, paintRoom, shopAction, shopLayout, shopUi, type ShopModel } from "./scene/rooms.ts";
-import { loadImages, type Images } from "./sprites/assets.ts";
+import { FOGUEIRA_CHAMA_FILE, loadFile, loadImages, type Images } from "./sprites/assets.ts";
 import { HERO_SHEETS, MONSTER_NAMES, monstersForWave, petSprite, scaleFor } from "./sprites/cast.ts";
 import type { SpriteKey } from "./sprites/manifest.ts";
 import "./Game.css";
@@ -38,6 +41,10 @@ export function GameScreen() {
   const weekStartsOn = settings?.weekStartsOn ?? 1;
   const section = (useAppLocation().section ?? "onda") as GameSection;
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
+  useEffect(() => {
+    // começa a baixar o cenário certo enquanto os dados carregam
+    void preloadScene(sceneMode({ W: window.innerWidth, H: window.innerHeight })).catch(() => undefined);
+  }, []);
   const [version, setVersion] = useState(0);
 
   // Recalcula ao abrir, ao virar o dia, ao voltar para o app e depois de uma compra na lojinha.
@@ -94,6 +101,28 @@ export function GameScreen() {
 }
 
 /** Carrega as imagens pedidas (uma vez por sessão; depois vem do cache). */
+/** Uma imagem avulsa (a chama da fogueira); `undefined` enquanto carrega, `null` se não carregou. */
+function useFile(file: string): HTMLImageElement | null | undefined {
+  const [img, setImg] = useState<HTMLImageElement | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    loadFile(file).then(
+      (i) => alive && setImg(i),
+      () => alive && setImg(null),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [file]);
+  return img;
+}
+
+/** Ritmo das salas: o cenário atrás se mexe devagar (12 quadros/s bastam); parado, só até o cenário carregar. */
+function roomFps(host: SceneHost, s: Stage, motion: boolean): number {
+  if (!host.painterFor(s)) return 10;
+  return motion ? 12 : 0;
+}
+
 function useImages(keys: readonly SpriteKey[]): Images | null | "erro" {
   const sig = [...keys].sort().join("|");
   const [images, setImages] = useState<{ sig: string; images: Images } | "erro" | null>(null);
@@ -179,7 +208,7 @@ function BattleView({ state, record, today }: { state: GameState; record: GameRe
     const spawn = tasks.some((t) => t.status === "pendente") && !spawned.has(today);
     const defeats = tasks.filter((t) => t.status === "feito" && lastStatus.get(t.key) === "pendente" && lastSpots.has(t.key)).map((t) => lastSpots.get(t.key)!);
     const prev = state.days.length >= 2 ? state.days.at(-2)! : null;
-    const hurt = prev && prev.xpLost + prev.hpLost > 0 && !hurtShown.has(prev.dayKey) && spawn ? { amount: prev.xpLost, floating: floatingNumber(`-${prev.xpLost} XP`) } : null;
+    const hurt = prev && prev.xpLost + prev.hpLost > 0 && !hurtShown.has(prev.dayKey) && spawn ? { amount: prev.xpLost } : null;
     return { spawn, defeats, hurt };
   }, [tasks, today, state.days]);
 
@@ -192,28 +221,17 @@ function BattleView({ state, record, today }: { state: GameState; record: GameRe
 
   const keys = useMemo(() => battleSprites(battleLayout({ W: 216, H: 441, S: 12, factor: 5, spr: 2, css: 1, dpr: 1 }, model), events.defeats), [model, events.defeats]);
   const images = useImages(keys);
-  const view = useRef<{ L: BattleLayout; ui: Pix; stage: Stage } | null>(null);
+  const flame = useFile(FOGUEIRA_CHAMA_FILE);
 
   const painter = useMemo<Painter | null>(() => {
-    if (!images || images === "erro") return null;
-    const t0 = performance.now();
-    const end = eventsEnd(events, battleLayout({ W: 216, H: 441, S: 12, factor: 5, spr: 2, css: 1, dpr: 1 }, model));
-    return {
-      paint(ctx, s, now, motion) {
-        if (!view.current || view.current.stage !== s) {
-          const L = battleLayout(s, model);
-          view.current = { L, ui: battleUi(s, L, model), stage: s };
-          for (const sl of L.slots) lastSpots.set(sl.key, { key: sl.key, sprite: sl.sprite, x: sl.x, y: sl.y, scale: sl.scale });
-        }
-        const t = now - t0;
-        paintBattle(ctx, s, images, view.current.L, view.current.ui, events, t, now, motion);
-        return motion && t < end;
-      },
-    };
-  }, [images, model, events]);
-  useEffect(() => {
-    view.current = null;
-  }, [model]);
+    if (!images || images === "erro" || flame === undefined) return null;
+    const xpOf = new Map(tasks.map((t) => [t.key, t.xp]));
+    const scene = new BattleScene(model, events, images, flame, performance.now(), (L) => {
+      // guarda onde cada monstro estava (para a próxima visita mostrar o golpe no lugar certo)
+      for (const sl of L.slots) lastSpots.set(sl.key, { key: sl.key, sprite: sl.sprite, x: sl.x, y: sl.y, scale: sl.scale, xp: xpOf.get(sl.key) ?? 0 });
+    });
+    return { paint: (ctx, s, now, motion) => scene.paint(ctx, s, now, motion) };
+  }, [images, flame, model, events, tasks]);
 
   if (images === "erro") return <ImagesError />;
 
@@ -282,14 +300,15 @@ function HouseView({ state, record, name }: { state: GameState; record: GameReco
   const painter = useMemo<Painter | null>(() => {
     if (!images || images === "erro") return null;
     let cache: { s: Stage; ui: Pix } | null = null;
+    const host = new SceneHost();
     return {
       paint(ctx, s, now, motion) {
         if (!cache || cache.s !== s) cache = { s, ui: houseUi(s, { name, state, pet: record.companion }) };
         const L = houseLayout(s);
         const sprites = [{ key: HERO_SHEETS.frente as SpriteKey, x: L.hero.x, y: L.hero.y, scale: L.hero.scale, frame: 0 }];
         if (petKey) sprites.push({ key: petKey, x: L.hero.x + 30, y: L.hero.y, scale: scaleFor(petKey, s.spr), frame: 0 });
-        paintRoom(ctx, s, images, cache.ui, sprites, now, motion);
-        return false;
+        paintRoom(ctx, s, images, cache.ui, sprites, host.painterFor(s), now, motion);
+        return roomFps(host, s, motion);
       },
     };
   }, [images, name, state, record.companion, petKey]);
@@ -324,6 +343,7 @@ function ArmoryView({ state }: { state: GameState }) {
   const painter = useMemo<Painter | null>(() => {
     if (!images || images === "erro") return null;
     let cache: { s: Stage; ui: Pix } | null = null;
+    const host = new SceneHost();
     return {
       paint(ctx, s, now, motion) {
         if (!cache || cache.s !== s) cache = { s, ui: armoryUi(s, { sword, armor, cleanToNext, lossCap: state.lossCap }) };
@@ -338,10 +358,11 @@ function ArmoryView({ state }: { state: GameState }) {
             { key: "equipamentos/espada", x: L.swordIcon.x, y: L.swordIcon.y, scale: sc },
             { key: "equipamentos/armadura", x: L.armorIcon.x, y: L.armorIcon.y, scale: sc },
           ],
+          host.painterFor(s),
           now,
           motion,
         );
-        return false;
+        return roomFps(host, s, motion);
       },
     };
   }, [images, sword, armor, cleanToNext, state.lossCap]);
@@ -373,13 +394,14 @@ function ShopView({ state, record, today, save }: { state: GameState; record: Ga
   const painter = useMemo<Painter | null>(() => {
     if (!images || images === "erro") return null;
     let cache: { s: Stage; ui: Pix } | null = null;
+    const host = new SceneHost();
     return {
       paint(ctx, s, now, motion) {
         if (!cache || cache.s !== s) cache = { s, ui: shopUi(s, model) };
         const L = shopLayout(s);
         const sprites = L.cells.filter((c) => c.sprite).map((c) => ({ key: c.sprite!, x: c.feet.x, y: c.feet.y, scale: c.scale }));
-        paintRoom(ctx, s, images, cache.ui, sprites, now, motion);
-        return false;
+        paintRoom(ctx, s, images, cache.ui, sprites, host.painterFor(s), now, motion);
+        return roomFps(host, s, motion);
       },
     };
   }, [images, model]);

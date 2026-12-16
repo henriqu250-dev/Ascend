@@ -1,5 +1,5 @@
 // Jogo, tela (docs/jogo.md): medidas do palco, posições do combate, elenco por área, interface na paleta oficial,
-// arena só com cores da paleta, fonte e lojinha.
+// cenário cobrindo a tela com a praça embaixo dos pés, fonte e lojinha.
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +10,8 @@ import type { Pix } from "../../src/features/game/pixel/pix.ts";
 import { BASE_W, MIN_H, over, stageFor, touchRect, type Stage } from "../../src/features/game/pixel/stage.ts";
 import { battleLayout, battleSprites, battleUi, feetLine, type BattleModel, type BattleTask } from "../../src/features/game/scene/battle.ts";
 import { armoryUi, houseUi, shopAction, shopLayout, shopUi } from "../../src/features/game/scene/rooms.ts";
-import { ARENA } from "../../src/features/game/sprites/assets.ts";
+import { sceneView } from "../../src/features/game/anim/scenery.ts";
+import { SCENE_GEOMETRY } from "../../src/features/game/scene/cenario.manifest.ts";
 import { AREA_MONSTERS, monsterFor, monstersForWave, petSprite } from "../../src/features/game/sprites/cast.ts";
 import { SPRITES } from "../../src/features/game/sprites/manifest.ts";
 import { simulate } from "../../src/domain/game/engine.ts";
@@ -40,15 +41,30 @@ describe("palco", () => {
     assert.equal(stageFor(0, 500, 2), null);
   });
 
-  test("a arena cobre qualquer uma dessas telas e só usa cores da paleta", () => {
-    for (const s of [phone, short, desktop]) assert.ok(ARENA.safeX - s.S >= 0 && ARENA.safeX - s.S + s.W <= ARENA.w, `largura ${s.W}`);
-    const img = decodePng(new Uint8Array(readFileSync("public/game/cenario/arena.png")));
-    assert.deepEqual([img.width, img.height], [ARENA.w, ARENA.h]);
-    const pal = new Set(PALETTE);
-    for (let i = 0; i < img.data.length; i += 4) {
-      const c = (img.data[i]! << 16) | (img.data[i + 1]! << 8) | img.data[i + 2]!;
-      assert.ok(pal.has(c), `cor fora da paleta: #${c.toString(16)}`);
+  test("o cenário cobre a tela toda (retrato no celular, deitado no computador) e os pés ficam na praça", () => {
+    const screens = [phone, short, desktop, stageFor(412, 851, 2.625)!, stageFor(390, 760, 3)!, stageFor(360, 640, 2)!, stageFor(360, 740, 2)!, stageFor(1920, 1080, 1)!, stageFor(800, 1280, 2)!, stageFor(1280, 800, 2)!];
+    for (const s of screens) {
+      const v = sceneView(s);
+      const devW = s.W * s.factor;
+      const devH = s.H * s.factor;
+      const w = Math.round(v.comp.w * v.scale);
+      const h = Math.round(v.comp.h * v.scale);
+      assert.ok(v.left <= 0 && v.left + w >= devW, `largura ${s.W}×${s.H} (${v.mode})`);
+      assert.ok(v.top + h === devH || Math.abs(v.top + h - devH) <= 1, "preso pela base");
+      if (v.mode === "paisagem") {
+        assert.ok(Number.isInteger(v.scale), "deitado: escala inteira");
+        assert.ok(v.top <= 0, "deitado: cobre a altura");
+      } else {
+        assert.ok(v.top <= 0 || s.H > 512, "em pé: só sobra céu em cima em telas muito altas");
+      }
+      // linha dos pés no original: entre a borda de longe da praça e a de perto
+      const row = (feetLine(s.H) * s.factor - v.top) / v.scale;
+      const orig = v.mode === "retrato" ? row - SCENE_GEOMETRY.portrait.ext : row + SCENE_GEOMETRY.landscape.y;
+      assert.ok(orig >= 615 && orig <= 800, `pés na linha ${orig.toFixed(0)} do original (${s.W}×${s.H})`);
     }
+    assert.equal(sceneView(phone).mode, "retrato");
+    assert.equal(sceneView(phone).scale, 2, "celular de 1080: 2 pixels do aparelho por pixel do cenário");
+    assert.equal(sceneView(desktop).mode, "paisagem");
   });
 });
 
@@ -112,10 +128,10 @@ describe("combate", () => {
     assert.deepEqual(big, { x: 10, y: 10, w: 80, h: 60 }, "o que já é grande fica igual");
   });
 
-  test("as imagens da batalha incluem os monstros que estão afundando (já derrotados, fora da onda de pé)", () => {
+  test("as imagens da batalha incluem os monstros que vão se desfazer (já derrotados, fora da onda de pé)", () => {
     const s = phone;
     const L = battleLayout(s, model([]));
-    const gone = { key: "x", sprite: "monstros/slime" as const, x: 100, y: 300, scale: 2 };
+    const gone = { key: "x", sprite: "monstros/slime" as const, x: 100, y: 300, scale: 2, xp: 10 };
     assert.ok(!battleSprites(L).includes("monstros/slime"));
     assert.ok(battleSprites(L, [gone]).includes("monstros/slime"));
   });

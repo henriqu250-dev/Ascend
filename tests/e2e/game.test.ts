@@ -188,6 +188,49 @@ describe("Jogo", () => {
     await page.waitForFunction(() => location.hash === "#/jogo");
   });
 
+  test("cenário vivo e leve: repinta no ritmo do ambiente, rápido mesmo com a CPU 4× mais lenta, e muda com o tempo", async () => {
+    await go("#/jogo");
+    const canvas = await stage();
+    await page.waitForTimeout(1200); // cenário carregado e eventos da visita terminados
+    const stats = () => page.evaluate(() => { const s = (globalThis as unknown as { __ascendPaint: { frames: number; totalMs: number; maxMs: number } }).__ascendPaint; return { frames: s.frames, avg: s.totalMs / Math.max(1, s.frames) }; });
+    const reset = () => page.evaluate(() => (globalThis as unknown as { __ascendPaint: { reset(): void } }).__ascendPaint.reset());
+    const shot1 = await canvas.screenshot();
+    await reset();
+    await page.waitForTimeout(2000);
+    const calm = await stats();
+    assert.ok(calm.frames >= 25 && calm.frames <= 60, `ambiente: 2 s com ${calm.frames} quadros (pede 24 por segundo, não 60)`);
+    const shot2 = await canvas.screenshot();
+    assert.ok(!shot1.equals(shot2), "o cenário mudou sozinho (vento, chama, vaga-lumes)");
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    await reset();
+    await page.waitForTimeout(3000);
+    const slow = await stats();
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    await cdp.detach();
+    assert.ok(slow.frames >= 30, `CPU 4× mais lenta ainda anima (${slow.frames} quadros em 3 s)`);
+    assert.ok(slow.avg < 25, `CPU 4× mais lenta: ${slow.avg.toFixed(1)} ms por quadro em média`);
+  });
+
+  test("com \"reduzir movimento\", o combate é um quadro parado (nada repinta à toa)", async () => {
+    const still = await browser.newContext({ ...MOBILE, reducedMotion: "reduce" });
+    const p = await still.newPage();
+    const errs = trackErrors(p);
+    try {
+      await p.goto(`${server.url}/#/jogo`);
+      await p.locator(".game-stage canvas[role=img]").waitFor();
+      await p.waitForTimeout(1500);
+      const count = () => p.evaluate(() => (globalThis as unknown as { __ascendPaint: { frames: number } }).__ascendPaint.frames);
+      const a = await count();
+      assert.ok(a >= 1, "pintou o quadro parado");
+      await p.waitForTimeout(1500);
+      assert.equal(await count(), a, "parado: nenhum quadro novo");
+      assert.deepEqual(errs, []);
+    } finally {
+      await still.close();
+    }
+  });
+
   test("funciona offline depois da primeira visita", async () => {
     await go("#/jogo");
     await waitForServiceWorkerControl(page);
