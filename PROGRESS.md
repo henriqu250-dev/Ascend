@@ -4,6 +4,12 @@
 
 ## Estado atual
 
+**Jogo, animação: Etapa 2 — fase 1, TESTE DE ESTILO (16/12/2026), aguardando sua avaliação.** Só esta fase foi autorizada; nada entrou no aplicativo (versão continua 0.6.0-dev.5). Tudo em `docs/etapa2-estilo.md`.
+- **Protótipo separado** (`prototipos/etapa2-estilo/`, artifact "ASCEND · Teste de estilo da Etapa 2"): praça e interior da casa redesenhados em pixel art na paleta oficial (40 cores em vez de 182.830), 1 pixel de arte = 4 × 4 pixels do aparelho no celular de 1080, escala sempre inteira e par.
+- **Herói:** respira, pisca de vez em quando e dá um golpe completo (antecipação, avanço com rastro azul, corte descendo, clarão de ~50 ms, congelamento, tremor, acompanhamento, volta); de frente na casa, respira e pisca. Quadros montados só com partes das artes oficiais (`tools/estilo/heroi.py`).
+- **Infraestrutura da Etapa 1 usada sem mudança** (relógio, clipes, máquina de estados, câmera, efeitos, ambiente).
+- **Verificação** (`tools/estilo/verificar.py`, testada com mutações): cenário só com a paleta; herói só com cores oficiais; cabeça idêntica pixel a pixel em todos os quadros (fora o olho no piscar e onde a espada ou o braço passam na frente); `public/game` intacto. `npm test` completo: 559 unitários e 202 no navegador passaram.
+
 **Jogo, animação: Etapa 1 — infraestrutura e cenário (16/12/2026), versão 0.6.0-dev.5.** Pedido "ASCEND — Etapa 1". Tudo em `docs/animacao.md`.
 - **Infraestrutura** (`src/features/game/anim/`):
   - relógio do jogo com congelamento no impacto;

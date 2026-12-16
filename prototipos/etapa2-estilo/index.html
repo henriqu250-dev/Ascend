@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ASCEND · Teste de estilo da Etapa 2</title>
+<meta name="claude:search" content="Protótipo de pixel art de um jogo de RPG: uma praça ao pôr do sol com uma casa, árvore, lampião e fogueira, e o interior da casa com lareira. Um herói de capa vermelha respira, pisca e ataca um lobo com a espada, com rastro azul, clarão e o monstro se desfazendo em pixels. Botões trocam entre praça e casa, repetem o golpe e ligam a câmera lenta.">
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1220; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  nav { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+        display: flex; gap: 6px; padding: 6px; background: rgba(42, 29, 46, .82); border: 2px solid #2a1d2e;
+        border-radius: 10px; font: 600 14px/1 system-ui, sans-serif; }
+  button { font: inherit; color: #f8eccc; background: #643a2c; border: 2px solid #2a1d2e; border-radius: 6px;
+           padding: 9px 12px; min-height: 40px; }
+  button[aria-pressed="true"] { background: #b0702a; color: #2a1d2e; }
+  button:focus-visible { outline: 3px solid #f8dc6e; outline-offset: 1px; }
+  body.captura nav { display: none; }
+</style>
+</head>
+<body>
+<canvas id="tela" aria-label="Teste de estilo: praça e casa do herói"></canvas>
+<nav aria-label="Teste de estilo">
+  <button type="button" data-cena="praca" aria-pressed="true">Praça</button>
+  <button type="button" data-cena="casa" aria-pressed="false">Casa</button>
+  <button type="button" id="golpe">Golpe</button>
+  <button type="button" id="lento" aria-pressed="false">Câmera lenta</button>
+</nav>
+<script>if (location.search.includes("captura")) document.body.classList.add("captura");</script>
+<!--SCRIPT-->
+</body>
+</html>
