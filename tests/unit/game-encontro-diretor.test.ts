@@ -204,3 +204,20 @@ describe("diretor do encontro", () => {
     assert.deepEqual(d.standing(), ["b"]);
   });
 });
+
+describe("cena do combate e diretor", () => {
+  test("num dia de chefe, o golpe e a entrada miram os monstros onde eles estão desenhados (fileira da frente)", async () => {
+    const { BattleScene } = await import("../../src/features/game/anim/director.ts");
+    const { battleLayout } = await import("../../src/features/game/scene/battle.ts");
+    const { stageFor } = await import("../../src/features/game/pixel/stage.ts");
+    const phone = stageFor(360, 735, 3)!;
+    const tasks = ["a", "b"].map((key) => ({ key, area: "rotina" as const, name: key, status: "pendente" as const, xp: 10 }));
+    const model = { tasks, level: 10, xp: 0, xpMax: 150, hp: 100, hpMax: 100, coins: 0, wave: 3, done: 0, missed: 0, clean: false, boss: { kind: "golem" as const, state: "lutando" as const }, pet: null, selected: null, info: null };
+    const d = new EncounterDirector(D1, { ...emptySeen(D1), bossIntro: true, entered: ["a", "b"], statuses: { a: "pendente", b: "pendente" }, order: ["a", "b"] }, async () => undefined);
+    d.sync({ dayKey: D1, tasks: tasks.map((t) => ({ key: t.key, status: t.status })), visible: ["a", "b"], boss: "lutando", yesterday: null }, { spriteOf: () => "monstros/esqueleto", boss: "bosses/golem" }, 0);
+    const scene = new BattleScene(model, d, {}, null);
+    const drawn = battleLayout(phone, model).slots.map((x) => [x.key, x.x, x.y]);
+    const aimed = scene.layoutFor(phone, ["a", "b"]).slots.map((x) => [x.key, x.x, x.y]);
+    assert.deepEqual(aimed, drawn);
+  });
+});

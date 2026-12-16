@@ -96,7 +96,7 @@ export function GameScreen() {
       ) : section === "loja" ? (
         <ShopView state={loaded.game.state} record={loaded.game.record} today={today} save={saveRecord} />
       ) : (
-        <BattleView game={loaded.game} today={today} />
+        <BattleView game={loaded.game} />
       )}
     </div>
   );
@@ -159,7 +159,7 @@ const STATUS_COLOR: Record<TaskStatus, "leaf" | "red" | "gold" | "purp"> = { fei
 const AREA_HREF: Record<GameArea, string> = { rotina: "#/rotina", treino: "#/treino", alimentacao: "#/alimentacao" };
 const AREA_LABEL: Record<GameArea, string> = { rotina: "Rotina", treino: "Treino", alimentacao: "Alimentação" };
 
-function BattleView({ game, today }: { game: LoadedGame; today: string }) {
+function BattleView({ game }: { game: LoadedGame }) {
   const services = useServices();
   const { state, record } = game;
   const tasks = useMemo(() => state.today?.wave ?? [], [state]);
@@ -202,7 +202,9 @@ function BattleView({ game, today }: { game: LoadedGame; today: string }) {
   );
 
   // O diretor do encontro do dia (o mesmo enquanto o dia não vira, mesmo com a tela recriada): ele decide o que
-  // apresentar e lembra o que já foi mostrado neste aparelho (docs/monstros-animacao.md, seção 7.1).
+  // apresentar e lembra o que já foi mostrado neste aparelho (docs/monstros-animacao.md, seção 7.1). O dia é o dos
+  // dados carregados, não o do relógio: às 04:00 o relógio vira um instante antes de os dados serem relidos.
+  const today = game.seen.dayKey;
   const director = useMemo(() => encounterDirector(today, game.seen, (seen) => services.encounter.save(seen)), [today, game.seen, services]);
   const [presenting, setPresenting] = useState(director.presenting);
   useEffect(() => {

@@ -452,6 +452,31 @@ describe("Jogo", () => {
     }
   });
 
+  test("monstros vivos: o dia vira às 04:00 com o Jogo aberto, sem quebrar, e o encontro passa a ser o do dia novo", async () => {
+    const ctx = await browser.newContext({ ...MOBILE });
+    const p = await ctx.newPage();
+    const errs = trackErrors(p);
+    try {
+      await newHabit(p, "Ler antes de dormir");
+      // 03:58:30 do dia seguinte em São Paulo: ainda é o mesmo dia lógico (vira às 04:00)
+      const real = new Date();
+      const next = new Date(Date.UTC(real.getUTCFullYear(), real.getUTCMonth(), real.getUTCDate() + (real.getUTCHours() >= 7 ? 1 : 0), 6, 58, 30));
+      await p.clock.install({ time: next });
+      await goOn(p, "#/jogo");
+      await p.locator(".game-stage canvas[role=img]").waitFor();
+      await p.clock.runFor(3000);
+      const before = await p.evaluate(() => (globalThis as unknown as { __ascendEncounter: { dayKey: string } }).__ascendEncounter.dayKey);
+      await p.clock.runFor(150_000); // passa das 04:00: o relógio da tela muda antes dos dados serem relidos
+      await p.clock.runFor(3000);
+      const after = await p.evaluate(() => (globalThis as unknown as { __ascendEncounter: { dayKey: string } }).__ascendEncounter.dayKey);
+      assert.notEqual(after, before, `o encontro passou para o dia novo (${before} → ${after})`);
+      assert.equal(await p.locator(".game-stage canvas[role=img]").count(), 1, "a tela do jogo continua lá");
+      assert.deepEqual(errs, []);
+    } finally {
+      await ctx.close();
+    }
+  });
+
   test("nenhum erro no console", () => {
     assert.deepEqual(errors, []);
     assert.deepEqual(extraErrors.flat(), []);

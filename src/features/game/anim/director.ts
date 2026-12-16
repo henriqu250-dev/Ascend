@@ -121,10 +121,9 @@ export class BattleScene implements ActRunner {
 
   /** A disposição dos monstros de pé (guardada enquanto a fila de pé e a tela não mudam). */
   private placedLayout(s: Stage, standing: readonly string[]): BattleLayout {
-    const bossShown = this.director.actor(BOSS_KEY) !== undefined;
-    const key = `${standing.join("|")}#${bossShown}`;
+    const key = `${standing.join("|")}#${this.director.actor(BOSS_KEY) !== undefined}`;
     if (this.placed?.stage === s && this.placed.key === key) return this.placed.L;
-    const L = standingLayout(s, this.model, standing, bossShown);
+    const L = this.layoutFor(s, standing);
     this.placed = { stage: s, key, L };
     return L;
   }
@@ -222,11 +221,18 @@ export class BattleScene implements ActRunner {
     return opaqueBlocks(place.sw, place.sh, blockSize(place.sw, place.sh), (x, y) => a(place.sx + x, place.sy + y));
   }
 
+  /**
+   * A disposição com os monstros de pé em `order` — a mesma que é desenhada: com o chefe na tela, os monstros ficam
+   * na fileira da frente (o golpe, a entrada e os blocos miram lá).
+   */
+  layoutFor(s: Stage, order: readonly string[]): BattleLayout {
+    return standingLayout(s, this.model, order, this.director.actor(BOSS_KEY) !== undefined);
+  }
+
   /** O monstro `key` com a tela como estava (`order`): sprite e lugar. */
   private spotOf(key: string, order: readonly string[]) {
     if (!this.stageNow) return null;
-    const P = standingLayout(this.stageNow, this.model, order, false);
-    return P.slots.find((x) => x.key === key) ?? null;
+    return this.layoutFor(this.stageNow, order).slots.find((x) => x.key === key) ?? null;
   }
 
   strikeTarget(key: string, order: readonly string[]): { tx: number; ty: number } | null {
