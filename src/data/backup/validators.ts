@@ -11,7 +11,7 @@ import { isSettingsRecord } from "../../domain/settings/settings.ts";
 import type { BackupData, BackupStoreName } from "../db/schema.ts";
 import type { StoreValidator } from "./format.ts";
 import { TRAINING_STORE_VALIDATORS, trainingCrossCheck } from "./trainingValidators.ts";
-import { isGameRecord } from "../../domain/game/record.ts";
+import { isStoredGameRecord } from "../../domain/game/record.ts";
 import { isRoutineCheckRecord, isRoutineItemRecord } from "../../domain/routine/routine.ts";
 import type { RoutineCheck, RoutineItem } from "../../domain/routine/types.ts";
 
@@ -64,7 +64,7 @@ export const STORE_VALIDATORS: Record<BackupStoreName, StoreValidator> = {
   ...TRAINING_STORE_VALIDATORS,
   routineItems: combine(every("itens da Rotina", isRoutineItemRecord), (r) => uniqueBy(r, (i: RoutineItem) => i.id, "id de item da Rotina")),
   routineChecks: combine(every("marcações da Rotina", isRoutineCheckRecord), (r) => uniqueBy(r, (c: RoutineCheck) => c.id, "marcação da Rotina")),
-  game: (records) => (records.length > 1 ? "há mais de um registro do jogo" : every("registro do jogo", isGameRecord)(records)),
+  game: (records) => (records.length > 1 ? "há mais de um registro do jogo" : every("registro do jogo", isStoredGameRecord)(records)),
 };
 
 /** Verificações entre stores, feitas depois de cada store passar na própria validação. */

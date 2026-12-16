@@ -1,7 +1,7 @@
 // Jogo: a simulação dia a dia, do início do jogo até hoje (docs/jogo.md). Recebe o livro do dia
 // (ledger.ts) e devolve o estado do herói. Pura: os mesmos dias dão sempre o mesmo resultado.
 import type { DayKey } from "../time/dates.ts";
-import { ARMOR_TIERS, armorPointsFor, equipmentFor, GAME, lossCap, SWORD_TIERS, type Equipment } from "./rules.ts";
+import { ARMOR_TIERS, armorPointsFor, BOSSES, equipmentFor, GAME, lossCap, SWORD_TIERS, type BossKind, type Equipment } from "./rules.ts";
 
 export type GameArea = "rotina" | "treino" | "alimentacao";
 
@@ -51,7 +51,13 @@ export interface DayResult {
   hpLost: number;
   levelAfter: number;
   knockedOut: boolean;
+  /** Um chefe estava na onda deste dia. */
+  boss: boolean;
+  bossDefeated: boolean;
 }
+
+/** O chefe hoje: não veio, está na onda, ou já foi derrotado hoje. */
+export type BossToday = "nenhum" | "lutando" | "derrotado";
 
 export interface GameState {
   /** Número da onda de hoje (1 no dia em que o jogo começou). */
@@ -69,6 +75,16 @@ export interface GameState {
   lossCap: number;
   cleanWaves: number;
   knockouts: number;
+  boss: BossToday;
+  /** Qual chefe: o de hoje (se veio) ou o próximo da fila. */
+  bossKind: BossKind;
+  /** Nível em que o próximo chefe chega (se nenhum estiver esperando). */
+  nextBossLevel: number;
+  /** Chefes que já foram chamados (marco alcançado) e ainda não foram derrotados. */
+  bossesWaiting: number;
+  bossesDefeated: number;
+  /** Moedas ganhas desde o começo (níveis subidos e chefes derrotados); as gastas na lojinha saem do registro. */
+  coinsEarned: number;
   /** A onda de hoje. */
   today: DayLedger | null;
   /** Um resultado por dia, do primeiro a hoje. */
@@ -91,6 +107,11 @@ export function simulate(ledger: readonly DayLedger[]): GameState {
   let sword = 0;
   let cleanWaves = 0;
   let knockouts = 0;
+  /** Chefes esperando (um por marco de 10 níveis alcançado, ainda não derrotado). */
+  let bossesWaiting = 0;
+  let milestones = 0;
+  let bossesDefeated = 0;
+  let bossToday: BossToday = "nenhum";
   const days: DayResult[] = [];
 
   const addXp = (amount: number) => {
@@ -101,7 +122,9 @@ export function simulate(ledger: readonly DayLedger[]): GameState {
     }
   };
 
-  for (const day of ledger) {
+  ledger.forEach((day, index) => {
+    // O chefe só luta num dia que tem onda; num dia sem tarefas ele espera o próximo.
+    const boss = bossesWaiting > 0 && day.wave.length > 0;
     const done = day.wave.filter((t) => t.status === "feito");
     const missed = day.wave.filter((t) => t.status === "perdido");
     const gained = sum(done.map((t) => t.xp)) + day.bonusXp;
@@ -116,6 +139,12 @@ export function simulate(ledger: readonly DayLedger[]): GameState {
       cleanWaves += 1;
       hp = Math.min(GAME.hpMax, hp + GAME.hpCleanHeal);
     }
+    const bossDefeated = boss && clean;
+    if (bossDefeated) {
+      bossesDefeated += 1;
+      bossesWaiting -= 1;
+    }
+    if (index === ledger.length - 1 && !day.closed) bossToday = bossDefeated ? "derrotado" : boss ? "lutando" : "nenhum";
 
     let xpLost = 0;
     let hpLost = 0;
@@ -137,9 +166,16 @@ export function simulate(ledger: readonly DayLedger[]): GameState {
       }
     }
 
+    // Marco de 10 níveis alcançado hoje: o chefe chega amanhã (o nível nunca cai).
+    const reached = Math.floor(level / GAME.bossEveryLevels);
+    if (reached > milestones) {
+      bossesWaiting += reached - milestones;
+      milestones = reached;
+    }
+
     const outcome: DayOutcome = day.wave.length === 0 ? "sem-onda" : clean ? "limpa" : day.closed ? "incompleta" : "em-andamento";
-    days.push({ dayKey: day.dayKey, outcome, done: done.length, missed: missed.length, xpGained: gained, xpLost, hpLost, levelAfter: level, knockedOut });
-  }
+    days.push({ dayKey: day.dayKey, outcome, done: done.length, missed: missed.length, xpGained: gained, xpLost, hpLost, levelAfter: level, knockedOut, boss, bossDefeated });
+  });
 
   const today = ledger.length > 0 && !ledger[ledger.length - 1]!.closed ? ledger[ledger.length - 1]! : null;
   const armorPoints = armorPointsFor(cleanWaves);
@@ -156,6 +192,12 @@ export function simulate(ledger: readonly DayLedger[]): GameState {
     lossCap: lossCap(armorPoints),
     cleanWaves,
     knockouts,
+    boss: bossToday,
+    bossKind: BOSSES[((bossToday as BossToday) === "derrotado" ? bossesDefeated - 1 : bossesDefeated) % BOSSES.length]!,
+    nextBossLevel: (milestones + 1) * GAME.bossEveryLevels,
+    bossesWaiting,
+    bossesDefeated,
+    coinsEarned: (level - 1) * GAME.coinsPerLevel + bossesDefeated * GAME.bossCoins,
     today,
     days,
   };

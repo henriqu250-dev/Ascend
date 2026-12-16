@@ -1,0 +1,25 @@
+ASCEND — BIBLIOTECA VISUAL DE PERSONAGENS
+
+ESTA PASTA CONTÉM REFERÊNCIAS VISUAIS FIXAS.
+
+REGRA PRINCIPAL: NÃO REDESENHAR, REGERAR, RECOLORIR, ESTILIZAR, ALTERAR PROPORÇÕES OU SUBSTITUIR A APARÊNCIA DE NENHUM PERSONAGEM.
+
+Arquivos:
+- 00_REFERENCIA_COMPLETA_original.png: prancha-mestre original, preservada sem alterações.
+- 01_protagonista_heroi.png: protagonista e poses existentes na referência.
+- 02_npcs_moradores.png: NPCs moradores.
+- 03_npcs_especiais.png: NPCs especiais.
+- 04_monstros_comuns.png: monstros comuns.
+- 05_bosses.png: bosses/criaturas especiais.
+- 06_pets.png: pets.
+
+INSTRUÇÕES DE IMPLEMENTAÇÃO:
+1. Trate a prancha original como fonte de verdade visual.
+2. Os arquivos por categoria são recortes exatos da prancha; não são novos desenhos.
+3. Você pode recortar sprites individuais dos arquivos para uso no aplicativo, preservando os pixels originais. Não desenhe por cima nem tente completar partes por IA.
+4. Não invente frames novos nem altere características para criar animações. Use apenas poses existentes quando disponíveis. Para imagens estáticas, use animações de apresentação por transformação (ex.: deslocamento vertical sutil, escala ou opacidade), sem modificar os pixels do personagem.
+5. Caso seja tecnicamente impossível separar um sprite sem alterar sua aparência, mantenha o recorte original e informe a limitação. Não improvise.
+6. Sua responsabilidade é implementar carregamento, posicionamento, lógica, estados, colisões/interações e animações permitidas. A direção artística e a aparência estão bloqueadas.
+
+OBSERVAÇÃO TÉCNICA:
+Esta biblioteca é uma prancha de referência organizada em recortes por categoria. Ela ainda não é um atlas de sprites individuais com transparência. A separação individual deve ser feita por recorte não destrutivo, sem redesenho.

@@ -1,27 +1,33 @@
-// Aba Jogo (docs/jogo.md): tela cheia em pixel art. O combate (onda de hoje) ocupa todo o espaço acima da barra;
-// os botões da espada e da casinha abrem o Equipamento e a Casa, que também são telas de jogo, com botão de voltar.
-// Só lê os dados das outras abas; tocar num monstro mostra a tarefa e leva à aba dela.
-import { useCallback, useEffect, useMemo, useState } from "react";
+// Aba Jogo (docs/jogo.md): tela cheia, com os personagens da prancha (16/12/2026). O combate (onda de hoje)
+// ocupa todo o espaço acima da barra; espada, casinha e barraquinha abrem Equipamento, Casa e Lojinha, que são
+// painéis sobre a mesma arena, com botão de voltar. Só lê os dados das outras abas; tocar num monstro mostra a
+// tarefa e leva à aba dela. A Lojinha grava no registro do jogo (bichinhos comprados e quem acompanha o herói).
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppLocation, useNow } from "../../app/hooks.ts";
 import { gameHref, type GameSection } from "../../app/router.ts";
 import { useServices } from "../../app/services.ts";
 import { settingsStore } from "../../app/state.ts";
-import type { GameArea, GameState, TaskStatus, WaveTask } from "../../domain/game/engine.ts";
-import { GAME, MATERIAL_NAMES } from "../../domain/game/rules.ts";
+import type { GameArea, GameState, TaskStatus } from "../../domain/game/engine.ts";
+import { buyPet, coinsSpent, PETS, type PetId } from "../../domain/game/pets.ts";
+import { withPets, type GameRecord } from "../../domain/game/record.ts";
+import { BOSS_NAMES, GAME, MATERIAL_NAMES } from "../../domain/game/rules.ts";
 import { plural } from "../../domain/shared/format.ts";
 import { deviceTimeZone, formatDayCompact, logicalDayKey } from "../../domain/time/dates.ts";
 import { LoadingRegion, useStore } from "../../ui/index.ts";
+import { GameCanvas, type Painter, type Stage } from "./GameCanvas.tsx";
 import { loadGame, type LoadedGame } from "./load.ts";
-import type { MonsterKind } from "./pixel/art.ts";
-import { battleLayout, drawBattle, type BattleModel } from "./pixel/battle.ts";
 import type { Pix } from "./pixel/pix.ts";
-import { over, PixelStage, type Stage } from "./pixel/PixelStage.tsx";
-import { armoryLayout, drawArmory, drawHouse, houseLayout } from "./pixel/rooms.ts";
+import { over } from "./pixel/stage.ts";
+import { battleLayout, battleSprites, battleUi, eventsEnd, floatingNumber, paintBattle, type BattleEvents, type BattleLayout, type BattleModel, type Defeat } from "./scene/battle.ts";
+import { armoryLayout, armoryUi, houseLayout, houseUi, paintRoom, shopAction, shopLayout, shopUi, type ShopModel } from "./scene/rooms.ts";
+import { loadImages, type Images } from "./sprites/assets.ts";
+import { HERO_SHEETS, MONSTER_NAMES, monstersForWave, petSprite, scaleFor } from "./sprites/cast.ts";
+import type { SpriteKey } from "./sprites/manifest.ts";
 import "./Game.css";
 
 type Loaded = { status: "loading" } | { status: "ready"; game: LoadedGame } | { status: "error" };
 
-const TITLES: Record<GameSection, string> = { onda: "Jogo", equipamento: "Equipamento", casa: "Casa" };
+const TITLES: Record<GameSection, string> = { onda: "Jogo", equipamento: "Equipamento", casa: "Casa", loja: "Lojinha" };
 
 export function GameScreen() {
   const services = useServices();
@@ -32,8 +38,9 @@ export function GameScreen() {
   const weekStartsOn = settings?.weekStartsOn ?? 1;
   const section = (useAppLocation().section ?? "onda") as GameSection;
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
+  const [version, setVersion] = useState(0);
 
-  // Recalcula ao abrir, ao virar o dia e ao voltar para o app (o que foi marcado nas outras abas entra na hora).
+  // Recalcula ao abrir, ao virar o dia, ao voltar para o app e depois de uma compra na lojinha.
   useEffect(() => {
     let alive = true;
     const run = () =>
@@ -50,7 +57,15 @@ export function GameScreen() {
       alive = false;
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [services, tz, weekStartsOn, today]);
+  }, [services, tz, weekStartsOn, today, version]);
+
+  const saveRecord = useCallback(
+    async (record: GameRecord) => {
+      await services.game.save(record);
+      setVersion((v) => v + 1);
+    },
+    [services],
+  );
 
   return (
     <div className="game-stage" data-section={section}>
@@ -68,145 +83,233 @@ export function GameScreen() {
       ) : section === "equipamento" ? (
         <ArmoryView state={loaded.game.state} />
       ) : section === "casa" ? (
-        <HouseView state={loaded.game.state} name={settings?.displayName ?? ""} />
+        <HouseView state={loaded.game.state} record={loaded.game.record} name={settings?.displayName ?? ""} />
+      ) : section === "loja" ? (
+        <ShopView state={loaded.game.state} record={loaded.game.record} today={today} save={saveRecord} />
       ) : (
-        <BattleView state={loaded.game.state} />
+        <BattleView state={loaded.game.state} record={loaded.game.record} today={today} />
       )}
     </div>
   );
 }
 
+/** Carrega as imagens pedidas (uma vez por sessão; depois vem do cache). */
+function useImages(keys: readonly SpriteKey[]): Images | null | "erro" {
+  const sig = [...keys].sort().join("|");
+  const [images, setImages] = useState<{ sig: string; images: Images } | "erro" | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadImages(sig ? (sig.split("|") as SpriteKey[]) : []).then(
+      (imgs) => alive && setImages({ sig, images: imgs }),
+      () => alive && setImages("erro"),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [sig]);
+  if (images === "erro") return "erro";
+  return images && images.sig === sig ? images.images : null;
+}
+
+function ImagesError() {
+  return (
+    <p className="game-stage__error" role="alert">
+      As imagens do jogo não carregaram. Abra o app com internet uma vez para elas ficarem guardadas.
+    </p>
+  );
+}
+
+const coinsOf = (state: GameState, record: GameRecord) => state.coinsEarned - coinsSpent(record.pets);
+
 // ---------- Combate ----------
 
-const KIND: Record<GameArea, MonsterKind> = { rotina: "goblin", treino: "orc", alimentacao: "slime" };
-const STATUS_LABEL: Record<TaskStatus, string> = { feito: "derrubado", pendente: "de pé", perdido: "perdido", coberto: "coberto" };
+const STATUS_LABEL: Record<TaskStatus, string> = { feito: "Derrubado", pendente: "De pé", perdido: "Perdido", coberto: "Coberto" };
+const STATUS_COLOR: Record<TaskStatus, "leaf" | "red" | "gold" | "purp"> = { feito: "leaf", pendente: "red", perdido: "red", coberto: "purp" };
 const AREA_HREF: Record<GameArea, string> = { rotina: "#/rotina", treino: "#/treino", alimentacao: "#/alimentacao" };
 const AREA_LABEL: Record<GameArea, string> = { rotina: "Rotina", treino: "Treino", alimentacao: "Alimentação" };
-const BATTLE_W = 170;
-const ROOM_W = 144;
-const MIN_H = 220;
 
-function BattleView({ state }: { state: GameState }) {
-  const wave = useMemo<WaveTask[]>(() => state.today?.wave ?? [], [state]);
-  const [selected, setSelected] = useState<number | null>(null);
-  const kinds = useMemo(() => wave.map((t) => KIND[t.area]), [wave]);
-  const done = wave.filter((t) => t.status === "feito").length;
-  const missed = wave.filter((t) => t.status === "perdido").length;
+// Memória da sessão (não é guardada): o que já foi mostrado, para as animações acontecerem uma vez só.
+const spawned = new Set<string>();
+const hurtShown = new Set<string>();
+const lastStatus = new Map<string, TaskStatus>();
+const lastSpots = new Map<string, Defeat>();
+
+function BattleView({ state, record, today }: { state: GameState; record: GameRecord; today: string }) {
+  const tasks = useMemo(() => state.today?.wave ?? [], [state]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const done = tasks.filter((t) => t.status === "feito").length;
+  const missed = tasks.filter((t) => t.status === "perdido").length;
   const clean = state.days.at(-1)?.outcome === "limpa";
-  const task = selected !== null ? wave[selected] : undefined;
+  const task = tasks.find((t) => t.key === selected);
+  const boss = state.boss === "nenhum" ? null : { kind: state.bossKind, state: state.boss };
+  const monsters = useMemo(() => monstersForWave(tasks), [tasks]);
 
   const model: BattleModel = useMemo(
     () => ({
-      sword: state.sword.material,
-      armor: state.armor.material,
-      enemies: wave.map((t) => ({ kind: KIND[t.area], down: t.status === "feito" })),
-      wave: state.wave,
+      tasks,
       level: state.level,
       xp: state.xp,
       xpMax: GAME.xpPerLevel,
       hp: state.hp,
       hpMax: GAME.hpMax,
+      coins: coinsOf(state, record),
+      wave: state.wave,
       done,
       missed,
       clean,
-      selected: task ? selected : null,
-      info: task ? { title: task.name, line: `${AREA_LABEL[task.area]} · ${task.xp} XP`, status: STATUS_LABEL[task.status], go: "IR ›" } : null,
+      boss,
+      pet: record.companion,
+      selected: task ? task.key : null,
+      info: task
+        ? {
+            title: task.name,
+            line: `${MONSTER_NAMES[monsters.get(task.key)!]} · ${AREA_LABEL[task.area]} · ${task.xp} XP`,
+            status: STATUS_LABEL[task.status],
+            statusColor: STATUS_COLOR[task.status],
+            go: `${AREA_LABEL[task.area]} ›`,
+          }
+        : null,
     }),
-    [state, wave, done, missed, clean, selected, task],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state, record, tasks, done, missed, clean, task, boss?.kind, boss?.state, monsters],
   );
-  const draw = useCallback((p: Pix, s: Stage) => drawBattle(p, battleLayout(s.W, s.H, kinds), model), [kinds, model]);
+
+  // Eventos desta visita (calculados uma vez por mudança dos dados; a memória da sessão é atualizada depois).
+  const events = useMemo<BattleEvents>(() => {
+    const spawn = tasks.some((t) => t.status === "pendente") && !spawned.has(today);
+    const defeats = tasks.filter((t) => t.status === "feito" && lastStatus.get(t.key) === "pendente" && lastSpots.has(t.key)).map((t) => lastSpots.get(t.key)!);
+    const prev = state.days.length >= 2 ? state.days.at(-2)! : null;
+    const hurt = prev && prev.xpLost + prev.hpLost > 0 && !hurtShown.has(prev.dayKey) && spawn ? { amount: prev.xpLost, floating: floatingNumber(`-${prev.xpLost} XP`) } : null;
+    return { spawn, defeats, hurt };
+  }, [tasks, today, state.days]);
+
+  useEffect(() => {
+    spawned.add(today);
+    const prev = state.days.length >= 2 ? state.days.at(-2)! : null;
+    if (prev) hurtShown.add(prev.dayKey);
+    for (const t of tasks) lastStatus.set(t.key, t.status);
+  }, [tasks, today, state.days]);
+
+  const keys = useMemo(() => battleSprites(battleLayout({ W: 216, H: 441, S: 12, factor: 5, spr: 2, css: 1, dpr: 1 }, model), events.defeats), [model, events.defeats]);
+  const images = useImages(keys);
+  const view = useRef<{ L: BattleLayout; ui: Pix; stage: Stage } | null>(null);
+
+  const painter = useMemo<Painter | null>(() => {
+    if (!images || images === "erro") return null;
+    const t0 = performance.now();
+    const end = eventsEnd(events, battleLayout({ W: 216, H: 441, S: 12, factor: 5, spr: 2, css: 1, dpr: 1 }, model));
+    return {
+      paint(ctx, s, now, motion) {
+        if (!view.current || view.current.stage !== s) {
+          const L = battleLayout(s, model);
+          view.current = { L, ui: battleUi(s, L, model), stage: s };
+          for (const sl of L.slots) lastSpots.set(sl.key, { key: sl.key, sprite: sl.sprite, x: sl.x, y: sl.y, scale: sl.scale });
+        }
+        const t = now - t0;
+        paintBattle(ctx, s, images, view.current.L, view.current.ui, events, t, now, motion);
+        return motion && t < end;
+      },
+    };
+  }, [images, model, events]);
+  useEffect(() => {
+    view.current = null;
+  }, [model]);
+
+  if (images === "erro") return <ImagesError />;
 
   const label = [
     `Onda ${state.wave}, nível ${state.level}.`,
-    wave.length === 0 ? "Nenhum inimigo hoje." : `${done} de ${wave.length} ${wave.length === 1 ? "inimigo derrubado" : "inimigos derrubados"}.`,
+    tasks.length === 0 ? "Nenhum inimigo hoje." : `${done} de ${tasks.length} ${tasks.length === 1 ? "inimigo derrubado" : "inimigos derrubados"}.`,
     `Placar ${done} a ${missed}.`,
-    `Vida ${state.hp} de ${GAME.hpMax}. XP ${state.xp} de ${GAME.xpPerLevel}.`,
+    `Vida ${state.hp} de ${GAME.hpMax}. XP ${state.xp} de ${GAME.xpPerLevel}. ${plural(model.coins, "moeda", "moedas")}.`,
+    boss ? (boss.state === "lutando" ? `Chefe na onda: ${BOSS_NAMES[boss.kind]}.` : `${BOSS_NAMES[boss.kind]} derrotado hoje.`) : "",
     clean ? "Onda limpa!" : "",
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <PixelStage targetW={BATTLE_W} minH={MIN_H} label={label} draw={draw}>
+    <GameCanvas label={label} painter={painter}>
       {(s) => {
-        const L = battleLayout(s.W, s.H, kinds);
-        const shown = new Set(L.slots.map((x) => x.index));
+        const L = battleLayout(s, model);
+        const shown = new Set(L.slots.map((x) => x.key));
+        const describe = (t: (typeof tasks)[number]) => `${t.name}: ${AREA_LABEL[t.area]}, ${t.xp} XP, ${STATUS_LABEL[t.status].toLowerCase()}`;
         return (
           <>
             {task ? <button type="button" className="game-hit game-hit--backdrop" aria-label="Fechar detalhes do monstro" onClick={() => setSelected(null)} /> : null}
             <a className="game-hit" href={gameHref("equipamento")} aria-label="Equipamento: espada e armadura" style={over(L.sword, s)} />
             <a className="game-hit" href={gameHref("casa")} aria-label="Casa: personagem, nível, vida e XP" style={over(L.house, s)} />
+            <a className="game-hit" href={gameHref("loja")} aria-label="Lojinha de bichinhos" style={over(L.shop, s)} />
             {L.slots.map((slot) => {
-              const t = wave[slot.index]!;
+              const t = tasks.find((x) => x.key === slot.key)!;
               return (
                 <button
                   key={t.key}
                   type="button"
                   className="game-hit"
                   data-status={t.status}
-                  aria-pressed={selected === slot.index}
-                  aria-label={`${t.name}: ${AREA_LABEL[t.area]}, ${t.xp} XP, ${STATUS_LABEL[t.status]}`}
+                  aria-pressed={selected === t.key}
+                  aria-label={describe(t)}
                   style={over(slot.hit, s)}
-                  onClick={() => setSelected((cur) => (cur === slot.index ? null : slot.index))}
+                  onClick={() => setSelected((cur) => (cur === t.key ? null : t.key))}
                 />
               );
             })}
-            {wave.map((t, i) =>
-              shown.has(i) ? null : (
-                <button key={t.key} type="button" className="visually-hidden" data-status={t.status} aria-pressed={selected === i} aria-label={`${t.name}: ${AREA_LABEL[t.area]}, ${t.xp} XP, ${STATUS_LABEL[t.status]}`} onClick={() => setSelected((cur) => (cur === i ? null : i))} />
+            {tasks.map((t) =>
+              shown.has(t.key) ? null : (
+                <button key={t.key} type="button" className="visually-hidden" data-status={t.status} aria-pressed={selected === t.key} aria-label={describe(t)} onClick={() => setSelected((cur) => (cur === t.key ? null : t.key))} />
               ),
             )}
             {task ? (
               <>
-                <p className="visually-hidden" role="status">{`${task.name}: ${AREA_LABEL[task.area]}, ${task.xp} XP, ${STATUS_LABEL[task.status]}.`}</p>
-                <a className="game-hit" href={AREA_HREF[task.area]} aria-label={`Abrir ${task.name} na aba ${AREA_LABEL[task.area]}`} style={over(L.go, s)} />
+                <p className="visually-hidden" role="status">{`${describe(task)}.`}</p>
+                {L.go ? <a className="game-hit" href={AREA_HREF[task.area]} aria-label={`Abrir ${task.name} na aba ${AREA_LABEL[task.area]}`} style={over(L.go, s)} /> : null}
               </>
             ) : null}
           </>
         );
       }}
-    </PixelStage>
+    </GameCanvas>
   );
 }
 
 // ---------- Casa ----------
 
-function HouseView({ state, name }: { state: GameState; name: string }) {
-  const model = useMemo(
-    () => ({
-      name,
-      sword: state.sword.material,
-      armor: state.armor.material,
-      level: state.level,
-      hp: state.hp,
-      hpMax: GAME.hpMax,
-      xp: state.xp,
-      xpMax: GAME.xpPerLevel,
-      xpToNext: state.xpToNext,
-      forca: state.forca,
-      foco: state.foco,
-      cleanWaves: state.cleanWaves,
-      knockouts: state.knockouts,
-      days: state.days,
-    }),
-    [state, name],
-  );
-  const draw = useCallback((p: Pix, s: Stage) => drawHouse(p, houseLayout(s.W, s.H), model), [model]);
-  const outcomes: Record<string, string> = { limpa: "onda limpa", incompleta: "inimigos de pé", "sem-onda": "sem onda", "em-andamento": "hoje" };
+function HouseView({ state, record, name }: { state: GameState; record: GameRecord; name: string }) {
+  const petKey = record.companion ? petSprite(record.companion, true) : null;
+  const keys = useMemo<SpriteKey[]>(() => [HERO_SHEETS.frente, ...(petKey ? [petKey] : [])], [petKey]);
+  const images = useImages(keys);
+  const painter = useMemo<Painter | null>(() => {
+    if (!images || images === "erro") return null;
+    let cache: { s: Stage; ui: Pix } | null = null;
+    return {
+      paint(ctx, s, now, motion) {
+        if (!cache || cache.s !== s) cache = { s, ui: houseUi(s, { name, state, pet: record.companion }) };
+        const L = houseLayout(s);
+        const sprites = [{ key: HERO_SHEETS.frente as SpriteKey, x: L.hero.x, y: L.hero.y, scale: L.hero.scale, frame: 0 }];
+        if (petKey) sprites.push({ key: petKey, x: L.hero.x + 30, y: L.hero.y, scale: scaleFor(petKey, s.spr), frame: 0 });
+        paintRoom(ctx, s, images, cache.ui, sprites, now, motion);
+        return false;
+      },
+    };
+  }, [images, name, state, record.companion, petKey]);
+  if (images === "erro") return <ImagesError />;
+  const outcomes: Record<string, string> = { limpa: "onda limpa", incompleta: "faltou", "sem-onda": "folga", "em-andamento": "hoje" };
   const label = [
     `${name || "Herói"}, nível ${state.level}, com espada de ${MATERIAL_NAMES[state.sword.material].toLowerCase()} e armadura de ${MATERIAL_NAMES[state.armor.material].toLowerCase()}.`,
     `Vida ${state.hp} de ${GAME.hpMax}.`,
     `XP ${state.xp} de ${GAME.xpPerLevel}, faltam ${state.xpToNext} para o nível ${state.level + 1}.`,
-    `Força ${state.forca}, Foco ${state.foco}, ${plural(state.cleanWaves, "onda limpa", "ondas limpas")}, ${plural(state.knockouts, "queda", "quedas")}.`,
+    `Força ${state.forca}, Foco ${state.foco}, ${plural(state.cleanWaves, "onda limpa", "ondas limpas")}, ${plural(state.knockouts, "queda", "quedas")}, ${plural(state.bossesDefeated, "chefe derrotado", "chefes derrotados")}.`,
+    state.bossesWaiting > 0 ? `${BOSS_NAMES[state.bossKind]} a caminho.` : `Próximo chefe no nível ${state.nextBossLevel}.`,
     `Últimas ondas: ${state.days
       .slice(-7)
       .map((d) => `${formatDayCompact(d.dayKey)} ${outcomes[d.outcome]}`)
       .join(", ")}.`,
   ].join(" ");
   return (
-    <PixelStage targetW={ROOM_W} minH={MIN_H} label={label} draw={draw}>
-      {(s) => <a className="game-hit" href={gameHref("onda")} aria-label="Voltar ao combate" style={over(houseLayout(s.W, s.H).back, s)} />}
-    </PixelStage>
+    <GameCanvas label={label} painter={painter}>
+      {(s) => <a className="game-hit" href={gameHref("onda")} aria-label="Voltar ao combate" style={over(houseLayout(s).back, s)} />}
+    </GameCanvas>
   );
 }
 
@@ -216,8 +319,33 @@ function ArmoryView({ state }: { state: GameState }) {
   const sword = state.sword;
   const armor = state.armor;
   const cleanToNext = armor.nextAt === null ? null : armor.nextAt * GAME.cleanWavesPerArmor - state.cleanWaves;
-  const model = useMemo(() => ({ sword, armor, cleanToNext, lossCap: state.lossCap }), [sword, armor, cleanToNext, state.lossCap]);
-  const draw = useCallback((p: Pix, s: Stage) => drawArmory(p, armoryLayout(s.W, s.H), model), [model]);
+  const keys = useMemo<SpriteKey[]>(() => ["equipamentos/espada", "equipamentos/armadura", HERO_SHEETS.frente], []);
+  const images = useImages(keys);
+  const painter = useMemo<Painter | null>(() => {
+    if (!images || images === "erro") return null;
+    let cache: { s: Stage; ui: Pix } | null = null;
+    return {
+      paint(ctx, s, now, motion) {
+        if (!cache || cache.s !== s) cache = { s, ui: armoryUi(s, { sword, armor, cleanToNext, lossCap: state.lossCap }) };
+        const L = armoryLayout(s);
+        const sc = s.spr;
+        paintRoom(
+          ctx,
+          s,
+          images,
+          cache.ui,
+          [
+            { key: "equipamentos/espada", x: L.swordIcon.x, y: L.swordIcon.y, scale: sc },
+            { key: "equipamentos/armadura", x: L.armorIcon.x, y: L.armorIcon.y, scale: sc },
+          ],
+          now,
+          motion,
+        );
+        return false;
+      },
+    };
+  }, [images, sword, armor, cleanToNext, state.lossCap]);
+  if (images === "erro") return <ImagesError />;
   const name = (m: keyof typeof MATERIAL_NAMES) => MATERIAL_NAMES[m].toLowerCase();
   const label = [
     `Espada de ${name(sword.material)}: poder ${sword.points}, +${sword.points} de Força.`,
@@ -226,8 +354,100 @@ function ArmoryView({ state }: { state: GameState }) {
     cleanToNext === null || armor.nextMaterial === null ? "Material mais alto alcançado." : `Faltam ${plural(cleanToNext, "onda limpa", "ondas limpas")} para ${MATERIAL_NAMES[armor.nextMaterial]}.`,
   ].join(" ");
   return (
-    <PixelStage targetW={ROOM_W} minH={MIN_H} label={label} draw={draw}>
-      {(s) => <a className="game-hit" href={gameHref("onda")} aria-label="Voltar ao combate" style={over(armoryLayout(s.W, s.H).back, s)} />}
-    </PixelStage>
+    <GameCanvas label={label} painter={painter}>
+      {(s) => <a className="game-hit" href={gameHref("onda")} aria-label="Voltar ao combate" style={over(armoryLayout(s).back, s)} />}
+    </GameCanvas>
+  );
+}
+
+// ---------- Lojinha ----------
+
+function ShopView({ state, record, today, save }: { state: GameState; record: GameRecord; today: string; save: (r: GameRecord) => Promise<void> }) {
+  const [selected, setSelected] = useState<PetId | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const balance = coinsOf(state, record);
+  const model: ShopModel = useMemo(() => ({ balance, owned: record.pets.map((p) => p.id), companion: record.companion, selected }), [balance, record, selected]);
+  const keys = useMemo(() => PETS.map((p) => petSprite(p.id, true)).filter((k): k is SpriteKey => k !== null), []);
+  const images = useImages(keys);
+  const painter = useMemo<Painter | null>(() => {
+    if (!images || images === "erro") return null;
+    let cache: { s: Stage; ui: Pix } | null = null;
+    return {
+      paint(ctx, s, now, motion) {
+        if (!cache || cache.s !== s) cache = { s, ui: shopUi(s, model) };
+        const L = shopLayout(s);
+        const sprites = L.cells.filter((c) => c.sprite).map((c) => ({ key: c.sprite!, x: c.feet.x, y: c.feet.y, scale: c.scale }));
+        paintRoom(ctx, s, images, cache.ui, sprites, now, motion);
+        return false;
+      },
+    };
+  }, [images, model]);
+
+  const act = async () => {
+    if (!selected || busy) return;
+    const action = shopAction(model, selected);
+    const now = new Date();
+    let next: GameRecord | null = null;
+    if (action.kind === "comprar") {
+      const r = buyPet(record.pets, selected, balance, today);
+      if (r.ok) next = withPets(record, r.pets, r.companion, now);
+    } else if (action.kind === "levar") next = withPets(record, record.pets, selected, now);
+    else if (action.kind === "deixar") next = withPets(record, record.pets, null, now);
+    if (!next) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await save(next);
+    } catch {
+      setError("Não deu para salvar agora. Tente de novo.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (images === "erro") return <ImagesError />;
+  const label = `Lojinha. ${plural(balance, "moeda", "moedas")}. ${PETS.map((p) => `${p.name}: ${record.pets.some((x) => x.id === p.id) ? (record.companion === p.id ? "com você" : "comprado") : petSprite(p.id, true) ? `${p.price} moedas` : "em breve"}`).join(", ")}.`;
+  return (
+    <GameCanvas label={label} painter={painter}>
+      {(s) => {
+        const L = shopLayout(s);
+        const action = selected ? shopAction(model, selected) : null;
+        return (
+          <>
+            <a className="game-hit" href={gameHref("onda")} aria-label="Voltar ao combate" style={over(L.back, s)} />
+            {L.cells.map((c) => {
+              const pet = PETS.find((p) => p.id === c.id)!;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="game-hit"
+                  aria-pressed={selected === c.id}
+                  aria-label={`${pet.name}, ${pet.price} ${pet.price === 1 ? "moeda" : "moedas"}`}
+                  style={over(c.rect, s)}
+                  onClick={() => setSelected((cur) => (cur === c.id ? null : c.id))}
+                />
+              );
+            })}
+            {action ? (
+              <button
+                type="button"
+                className="game-hit"
+                aria-disabled={action.kind === "sem-moedas" || action.kind === "em-breve" || busy}
+                aria-label={action.kind === "comprar" ? `Comprar ${PETS.find((p) => p.id === selected)!.name}` : action.label}
+                style={over(L.action, s)}
+                onClick={() => void act()}
+              />
+            ) : null}
+            {error ? (
+              <p className="game-stage__error" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </>
+        );
+      }}
+    </GameCanvas>
   );
 }

@@ -1,0 +1,276 @@
+// Casa, Equipamento e Lojinha (16/12/2026): painéis da interface sobre a mesma arena do combate, com o herói,
+// os itens e os bichinhos da prancha. Layout puro (testável) e pintura separada.
+import type { DayOutcome, GameState } from "../../../domain/game/engine.ts";
+import { PETS, type PetId } from "../../../domain/game/pets.ts";
+import { BOSS_NAMES, GAME, MATERIAL_NAMES, MATERIALS, type Equipment, type Material } from "../../../domain/game/rules.ts";
+import { drawText, drawTextCentered, fitText, textWidth, wrapText } from "../pixel/font.ts";
+import { C, type ColorName } from "../pixel/official.ts";
+import { Pix } from "../pixel/pix.ts";
+import type { Stage } from "../pixel/stage.ts";
+import { bar, chip, COIN, frame, goldButton, iconButton, ICON_BACK, medallion, plainButton, type Rect } from "../pixel/ui.ts";
+import type { Images } from "../sprites/assets.ts";
+import { HERO_SHEETS, petSprite, scaleFor } from "../sprites/cast.ts";
+import type { SpriteKey } from "../sprites/manifest.ts";
+import { clear, drawArena, drawPix, drawSprite, spriteBox, type SpriteDraw } from "./paint.ts";
+
+export interface RoomLayout {
+  back: Rect;
+  panel: Rect;
+}
+
+export function roomLayout(s: Stage): RoomLayout {
+  return { back: { x: s.S + 2, y: 2, w: 24, h: 24 }, panel: { x: s.S + 2, y: 30, w: 188, h: s.H - 32 } };
+}
+
+/** Moldura, botão de voltar e título; devolve a área de dentro do painel. */
+function roomFrame(p: Pix, L: RoomLayout, title: string): Rect {
+  iconButton(p, L.back, ICON_BACK);
+  const tw = textWidth(title) + 16;
+  const t = frame(p, { x: L.back.x + L.back.w + 4, y: 3, w: tw, h: 22 });
+  drawText(p, title, t.x + 4, t.y + 4, C.gold3, C.ink);
+  return frame(p, L.panel);
+}
+
+const MATERIAL_COLOR: Record<Material, ColorName> = {
+  madeira: "wood2",
+  pedra: "stone2",
+  ferro: "stone3",
+  ouro: "gold2",
+  diamante: "sky3",
+  prisma: "purp3",
+  cromatica: "dusk2",
+};
+
+/** Sete pedrinhas: os materiais alcançados acesos, cada um na cor dele. */
+function tierPips(p: Pix, x: number, y: number, tier: number): void {
+  MATERIALS.forEach((m, i) => {
+    const on = i < tier;
+    p.rect(x + i * 8, y, 6, 6, C.ink);
+    p.rect(x + i * 8 + 1, y + 1, 4, 4, on ? C[MATERIAL_COLOR[m]] : C.purp1);
+    if (on) p.set(x + i * 8 + 1, y + 1, C.white);
+  });
+}
+
+const OUTCOME: Record<DayOutcome, { label: string; color: "leaf" | "red" | "purp" | "gold" }> = {
+  limpa: { label: "limpa", color: "leaf" },
+  incompleta: { label: "faltou", color: "red" },
+  "sem-onda": { label: "folga", color: "purp" },
+  "em-andamento": { label: "hoje", color: "gold" },
+};
+
+// ---------- Casa ----------
+
+export interface HouseModel {
+  name: string;
+  state: GameState;
+  pet: PetId | null;
+}
+
+export function houseLayout(s: Stage): RoomLayout & { hero: { x: number; y: number; scale: number }; pet: { sprite: SpriteKey; x: number; y: number; scale: number } | null } {
+  const L = roomLayout(s);
+  const scale = s.spr + 1;
+  const box = spriteBox(HERO_SHEETS.frente, scale, s);
+  // o herói inteiro dentro da moldura, à esquerda dos números
+  return { ...L, hero: { x: L.panel.x + 6 + Math.ceil(box.w / 2), y: L.panel.y + 7 + Math.ceil(box.h), scale }, pet: null };
+}
+
+export function houseUi(s: Stage, m: HouseModel): Pix {
+  const p = new Pix(s.W, s.H);
+  const L = roomLayout(s);
+  const ir = roomFrame(p, L, "Casa");
+  const st = m.state;
+  const x0 = ir.x + 66;
+  drawText(p, fitText(m.name || "Herói", ir.x + ir.w - x0 - 4), x0, ir.y + 4, C.paper2, C.ink);
+  medallion(p, x0, ir.y + 16, st.level);
+  drawText(p, "Nível", x0 + 24, ir.y + 18, C.purp3);
+  drawText(p, String(st.level), x0 + 24, ir.y + 28, C.gold3, null);
+  let y = ir.y + 44;
+  drawText(p, "Vida", x0, y, C.purp3);
+  bar(p, x0, y + 10, ir.x + ir.w - x0 - 4, st.hp / GAME.hpMax, "red");
+  drawText(p, `${st.hp} de ${GAME.hpMax}`, x0, y + 19, C.paper2);
+  y += 31;
+  drawText(p, "XP", x0, y, C.purp3);
+  bar(p, x0, y + 10, ir.x + ir.w - x0 - 4, st.xp / GAME.xpPerLevel, "sky");
+  drawText(p, fitText(`${st.xp} de ${GAME.xpPerLevel} · faltam ${st.xpToNext}`, ir.x + ir.w - x0 - 4), x0, y + 19, C.paper2);
+  y = Math.max(y + 34, ir.y + 108);
+  const rows: [string, string][] = [
+    ["Força", String(st.forca)],
+    ["Foco", String(st.foco)],
+    ["Ondas limpas", String(st.cleanWaves)],
+    ["Quedas", String(st.knockouts)],
+    ["Chefes derrotados", String(st.bossesDefeated)],
+    ["Próximo chefe", st.bossesWaiting > 0 ? `${BOSS_NAMES[st.bossKind]} já vem` : `nível ${st.nextBossLevel}`],
+  ];
+  for (const [k, v] of rows) {
+    if (y + 10 > ir.y + ir.h - 28) break;
+    drawText(p, k, ir.x + 6, y, C.purp3);
+    drawText(p, v, ir.x + ir.w - 6 - textWidth(v), y, C.paper2);
+    p.rect(ir.x + 6, y + 9, ir.w - 12, 1, C.purp1);
+    y += 12;
+  }
+  // as mesmas 7 últimas ondas que a descrição da tela lê, quebrando a linha quando não cabem
+  const last = st.days.slice(-7);
+  if (last.length && y + 24 <= ir.y + ir.h) {
+    drawText(p, "Últimas ondas", ir.x + 6, y + 2, C.purp3);
+    let cx = ir.x + 6;
+    let cy = y + 12;
+    for (const d of last) {
+      const o = OUTCOME[d.outcome];
+      if (cx + textWidth(o.label) + 8 > ir.x + ir.w - 4) {
+        cx = ir.x + 6;
+        cy += 14;
+      }
+      if (cy + 12 > ir.y + ir.h) break;
+      cx += chip(p, cx, cy, o.label, o.color) + 3;
+    }
+  }
+  return p;
+}
+
+// ---------- Equipamento ----------
+
+export interface ArmoryModel {
+  sword: Equipment;
+  armor: Equipment;
+  cleanToNext: number | null;
+  lossCap: number;
+}
+
+export function armoryLayout(s: Stage): RoomLayout & { swordIcon: { x: number; y: number }; armorIcon: { x: number; y: number }; hero: { x: number; y: number; scale: number } } {
+  const L = roomLayout(s);
+  const ir = { x: L.panel.x + 4, y: L.panel.y + 4 };
+  return { ...L, hero: { x: ir.x + 150, y: ir.y + 66, scale: s.spr }, swordIcon: { x: ir.x + 22, y: ir.y + 44 }, armorIcon: { x: ir.x + 22, y: ir.y + 122 } };
+}
+
+function equipBlock(p: Pix, x: number, y: number, w: number, label: string, e: Equipment, lines: string[], progress: number | null): void {
+  drawText(p, `${label} de ${MATERIAL_NAMES[e.material]}`, x, y, C.paper2, C.ink);
+  tierPips(p, x, y + 11, e.tier);
+  let yy = y + 21;
+  for (const l of lines) for (const part of wrapText(l, w)) {
+    drawText(p, part, x, yy, C.purp3);
+    yy += 10;
+  }
+  if (progress !== null) bar(p, x, yy + 1, w, progress, "gold");
+}
+
+export function armoryUi(s: Stage, m: ArmoryModel): Pix {
+  const p = new Pix(s.W, s.H);
+  const L = roomLayout(s);
+  const ir = roomFrame(p, L, "Equipamento");
+  const x = ir.x + 48;
+  const w = ir.x + ir.w - x - 34;
+  const { sword, armor } = m;
+  const swordNext = sword.nextAt === null || sword.nextMaterial === null ? "Material mais alto." : `${sword.points} de ${sword.nextAt} pontos para ${MATERIAL_NAMES[sword.nextMaterial]}.`;
+  equipBlock(p, x, ir.y + 8, w, "Espada", sword, [`+${sword.points} de Força`, swordNext], sword.nextAt === null ? null : sword.points / sword.nextAt);
+  const armorNext = m.cleanToNext === null || armor.nextMaterial === null ? "Material mais alto." : `Faltam ${m.cleanToNext} ${m.cleanToNext === 1 ? "onda limpa" : "ondas limpas"} para ${MATERIAL_NAMES[armor.nextMaterial]}.`;
+  equipBlock(p, x, ir.y + 86, w, "Armadura", armor, [`Um dia ruim tira no máximo ${m.lossCap} XP.`, armorNext], null);
+  const note = "A espada cresce com os recordes do treino; a armadura, com as ondas limpas.";
+  let y = ir.y + 160;
+  for (const line of wrapText(note, ir.w - 12)) {
+    if (y + 10 > ir.y + ir.h) break;
+    drawText(p, line, ir.x + 6, y, C.purp2);
+    y += 10;
+  }
+  return p;
+}
+
+// ---------- Lojinha ----------
+
+export interface ShopModel {
+  balance: number;
+  owned: readonly PetId[];
+  companion: PetId | null;
+  selected: PetId | null;
+}
+
+export interface ShopCell {
+  id: PetId;
+  rect: Rect;
+  sprite: SpriteKey | null;
+  feet: { x: number; y: number };
+  scale: number;
+}
+
+export function shopLayout(s: Stage): RoomLayout & { cells: ShopCell[]; action: Rect; detail: Rect } {
+  const L = roomLayout(s);
+  const ir = { x: L.panel.x + 4, y: L.panel.y + 4, w: L.panel.w - 8, h: L.panel.h - 8 };
+  const top = ir.y + 18;
+  const detailH = 40;
+  const gridH = ir.y + ir.h - detailH - 4 - top;
+  const cw = Math.floor(ir.w / 3);
+  const chh = Math.floor(gridH / 3);
+  const cells: ShopCell[] = PETS.map((pet, i) => {
+    const rect = { x: ir.x + (i % 3) * cw, y: top + Math.floor(i / 3) * chh, w: cw, h: chh };
+    const sprite = petSprite(pet.id, true);
+    return { id: pet.id, rect, sprite, feet: { x: rect.x + rect.w / 2, y: rect.y + rect.h - 21 }, scale: sprite ? scaleFor(sprite, s.spr) : 1 };
+  });
+  const detail = { x: ir.x, y: ir.y + ir.h - detailH, w: ir.w, h: detailH };
+  return { ...L, cells, detail, action: { x: detail.x + detail.w - 78, y: detail.y + detail.h - 22, w: 74, h: 19 } };
+}
+
+export function shopUi(s: Stage, m: ShopModel): Pix {
+  const p = new Pix(s.W, s.H);
+  const L = shopLayout(s);
+  const ir = roomFrame(p, L, "Lojinha");
+  p.blit(COIN, ir.x + 4, ir.y + 4);
+  drawText(p, `${m.balance} ${m.balance === 1 ? "moeda" : "moedas"}`, ir.x + 13, ir.y + 3, C.gold3, C.ink);
+  for (const c of L.cells) {
+    const pet = PETS.find((x) => x.id === c.id)!;
+    const sel = m.selected === c.id;
+    if (sel) {
+      p.rect(c.rect.x + 1, c.rect.y + 1, c.rect.w - 2, c.rect.h - 2, C.purp1);
+      p.rect(c.rect.x + 1, c.rect.y + 1, c.rect.w - 2, 1, C.gold2);
+      p.rect(c.rect.x + 1, c.rect.y + c.rect.h - 2, c.rect.w - 2, 1, C.gold2);
+    }
+    if (!c.sprite) drawTextCentered(p, "?", c.feet.x, c.feet.y - 12, C.purp2, null);
+    const owned = m.owned.includes(c.id);
+    drawTextCentered(p, fitText(pet.name, c.rect.w - 4), c.feet.x, c.rect.y + c.rect.h - 19, owned ? C.paper2 : C.purp3);
+    if (owned) drawTextCentered(p, m.companion === c.id ? "com você" : "é seu", c.feet.x, c.rect.y + c.rect.h - 9, m.companion === c.id ? C.leaf4 : C.purp3);
+    else {
+      const label = `${pet.price}`;
+      const w = textWidth(label) + 9;
+      const x = Math.round(c.feet.x - w / 2);
+      p.blit(COIN, x, c.rect.y + c.rect.h - 10);
+      drawText(p, label, x + 9, c.rect.y + c.rect.h - 9, C.gold3);
+    }
+  }
+  const d = L.detail;
+  p.rect(d.x, d.y - 1, d.w, 1, C.purp1);
+  const sel = m.selected ? PETS.find((x) => x.id === m.selected)! : null;
+  if (!sel) {
+    drawText(p, "Toque num bichinho.", d.x + 4, d.y + 6, C.purp3);
+    drawText(p, "Moedas: 1 por nível, 3 por chefe.", d.x + 4, d.y + 18, C.purp2);
+    return p;
+  }
+  const cell = L.cells.find((c) => c.id === sel.id)!;
+  drawText(p, fitText(sel.name, d.w - 84), d.x + 4, d.y + 5, C.paper2, C.ink);
+  const owned = m.owned.includes(sel.id);
+  const action = shopAction(m, sel.id);
+  const sub = !cell.sprite ? "Desenho a caminho." : owned ? (m.companion === sel.id ? "Está com você." : "Está em casa.") : `Custa ${sel.price} ${sel.price === 1 ? "moeda" : "moedas"}.`;
+  drawText(p, fitText(sub, d.w - 84), d.x + 4, d.y + 18, C.purp3);
+  if (action.kind === "comprar" || action.kind === "levar" || action.kind === "deixar") goldButton(p, L.action, action.label);
+  else plainButton(p, L.action, action.label);
+  return p;
+}
+
+export type ShopAction = { kind: "comprar" | "levar" | "deixar" | "sem-moedas" | "em-breve"; label: string };
+
+export function shopAction(m: ShopModel, id: PetId): ShopAction {
+  const pet = PETS.find((x) => x.id === id)!;
+  if (!petSprite(id, true)) return { kind: "em-breve", label: "Em breve" };
+  if (m.owned.includes(id)) return m.companion === id ? { kind: "deixar", label: "Deixar em casa" } : { kind: "levar", label: "Levar junto" };
+  if (m.balance < pet.price) return { kind: "sem-moedas", label: `Faltam ${pet.price - m.balance}` };
+  return { kind: "comprar", label: `Comprar` };
+}
+
+// ---------- pintura ----------
+
+export function paintRoom(ctx: CanvasRenderingContext2D, s: Stage, images: Images, ui: Pix, sprites: SpriteDraw[], now: number, motion: boolean): void {
+  clear(ctx, s);
+  drawArena(ctx, s, images.arena);
+  drawPix(ctx, s, ui);
+  const bob = (phase: number) => (motion ? -((Math.floor((now + phase) / 500) % 2) as number) : 0);
+  sprites.forEach((d, i) => drawSprite(ctx, s, images, { ...d, dy: (d.dy ?? 0) + bob(i * 170) }));
+}
+
+export { HERO_SHEETS, spriteBox };

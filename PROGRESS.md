@@ -1,8 +1,32 @@
 # ASCEND — PROGRESS
 
-Última atualização: 15/12/2026
+Última atualização: 16/12/2026
 
 ## Estado atual
+
+**Jogo, personagens das pranchas (16/12/2026), versão 0.6.0-dev.4.** Pedido de 15/12 (biblioteca de personagens) com as decisões de 16/12. Detalhes em `docs/jogo.md`, seção "Personagens e arte".
+- **Arte:**
+  - herói, NPCs, 13 monstros, 3 chefes, 6 bichinhos, itens e extras recortados das pranchas do Henrique, pixel a pixel;
+  - originais intocados em `art/referencias/`; recorte em `tools/sprites/cortar.ts`;
+  - brilho translúcido no lobo espiritual, na chama azul e no lich;
+  - bichinhos na metade do tamanho.
+- **Cenário:** arena nova ao entardecer (`tools/arte/arena.py`, só cores da paleta).
+- **Combate:**
+  - monstros por área, sem repetir na mesma onda quando dá; duas fileiras alternadas;
+  - surgem do chão na primeira visita do dia;
+  - quando um é derrubado, o herói anda até ele e ele afunda.
+- **Regras:**
+  - chefe a cada 10 níveis alcançados (golem, dragão, lich, em rodízio), derrotado com um dia limpo;
+  - moedas por nível e por chefe.
+- **Lojinha** (botão abaixo da casinha):
+  - 9 bichinhos com os preços combinados; o comprado pode acompanhar o herói;
+  - capivara, panda e biscoito ficam "Em breve" (sem desenho nas pranchas).
+- **Interface:** roxa e dourada, fonte própria com acentos; Casa com chefes derrotados e próximo chefe; áreas de toque de pelo menos 44 px CSS em qualquer aparelho.
+- **Testes** (`npm test` completo, 727 aprovados):
+  - `tests/unit/game-sprites.test.ts` (novo): originais intactos e todo pixel igual à prancha;
+  - `tests/unit/game-pixel.test.ts` refeito;
+  - `tests/e2e/game.test.ts` com a lojinha e a quarta tela;
+  - as descrições das telas ganharam moedas e chefes.
 
 **Jogo, J2 refeita (15/12/2026), versão 0.6.0-dev.3.** Atende ao pedido depois da primeira prévia (detalhes em `docs/jogo.md`).
 - O combate ocupa a tela inteira. A espada e a casinha são botões no desenho e abrem o Equipamento e a Casa, que também são telas de jogo, com botão de voltar.

@@ -44,15 +44,17 @@ test("cada aba com a sua área (o Jogo é neutro); endereços antigos da Jornada
   );
 });
 
-test("sub-rotas do Jogo: onda de hoje, Equipamento e Casa", () => {
+test("sub-rotas do Jogo: onda de hoje, Equipamento, Casa e Lojinha", () => {
   assert.deepEqual(parseLocation("#/jogo"), { route: "jogo", section: "onda", params: {} });
   assert.equal(parseLocation("#/jogo/equipamento").section, "equipamento");
   assert.equal(parseLocation("#/jogo/casa").section, "casa");
-  assert.equal(parseLocation("#/jogo/loja").route, "nao-encontrado");
+  assert.equal(parseLocation("#/jogo/loja").section, "loja");
+  assert.equal(parseLocation("#/jogo/mapa").route, "nao-encontrado");
   assert.equal(parseLocation("#/jogo/casa/extra").route, "nao-encontrado");
   assert.equal(gameHref("onda"), "#/jogo");
   assert.equal(gameHref("equipamento"), "#/jogo/equipamento");
   assert.equal(gameHref("casa"), "#/jogo/casa");
+  assert.equal(gameHref("loja"), "#/jogo/loja");
   assert.equal(documentTitle("jogo"), "Jogo — ASCEND");
 });
 

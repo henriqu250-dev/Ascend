@@ -7,28 +7,70 @@ Escopo aprovado em 15/12/2026. O documento completo, com esboços, está no arte
 1. **J1, regras.** Cálculo puro (`src/domain/game/`), registro do jogo (store `game`, banco v10) e backup. Sem tela.
 2. **J2, tela.** Aba Jogo, cena em pixel art, Equipamento (atalho da espada) e Casa (atalho da casinha).
 3. **J3, animações.** Ataque, onda limpa, subir de nível, espada e armadura novas.
+4. **Personagens (16/12/2026).** Biblioteca de personagens das pranchas do Henrique, arena nova, chefes por nível e lojinha de bichinhos.
 
-## Tela (J2)
+## Tela
 
-Pedido de 15/12/2026, depois da primeira prévia: o combate ocupa a tela inteira, a espada e a casinha são botões no desenho que abrem outras telas de jogo, e a arte segue a imagem de referência (dia claro, montanhas, pinheiros, estrada de terra, chão de pedras).
+Rotas: `#/jogo` (combate), `#/jogo/equipamento` (botão da espada), `#/jogo/casa` (botão da casinha) e `#/jogo/loja` (botão da lojinha). As quatro cobrem tudo acima da barra de navegação (no computador, à direita do trilho), e a barra continua para ir às outras abas. Equipamento, Casa e Lojinha têm botão de voltar.
 
-Rotas: `#/jogo` (combate), `#/jogo/equipamento` (botão da espada) e `#/jogo/casa` (botão da casinha). As três cobrem tudo acima da barra de navegação (no computador, à direita do trilho). A barra continua, para ir às outras abas. A aba fica na cor neutra.
-- **Combate:** cenário, herói à esquerda, monstros do dia na estrada (orc = treino, goblin = Rotina, gosma = refeição; derrubado fica deitado e apagado; até 3 fileiras, o resto vira "+N"). Em cima: nível, vida e XP; a placa da onda com o placar (feitos × perdidos); "ONDA LIMPA!" quando não sobra ninguém; "DIA DE DESCANSO" sem tarefas. Botões no canto: espada em cima, casinha embaixo. Tocar num monstro mostra o nome, a área, o XP e a situação, com o botão IR para a aba da tarefa; tocar fora fecha.
-- **Equipamento:** arsenal de pedra com estandarte e tochas; a espada no quadro e a armadura no suporte; painéis da espada e da armadura com o material, o que falta para o próximo e a escada dos 7 materiais (os não alcançados ficam escuros).
-- **Casa:** cabana de troncos com janela, prateleira e lareira; o herói no tapete; placa com o nome (dos Ajustes, ou "Herói") e o nível; painel com vida, XP, quanto falta para o próximo nível, Força, Foco, ondas limpas, quedas e as últimas 7 ondas (bandeirinhas: verde limpa, vermelha com inimigos de pé, cinza sem onda, dourada hoje).
+- **Combate:** arena ao entardecer com torre, árvore, lampião, baú, fogueira, barril, flores e placa na praça.
+  - O herói fica à esquerda; o bichinho que acompanha fica atrás dele.
+  - Os monstros do dia (só os de pé) ficam em duas fileiras alternadas na praça, até 6; o resto vira "+N".
+  - Em cima: nível, vida, XP e moedas; a placa da onda (feitos × perdidos); os botões da espada, da casinha e da lojinha.
+  - Faixas: "Chefe: X!", "X derrotado!", "Onda limpa!" e "Dia de descanso".
+  - Tocar num monstro abre o painel de baixo (tarefa, monstro, área, XP, situação e o botão para a aba da tarefa); tocar fora fecha.
+- **Equipamento:** a espada e a armadura com o material, os degraus da escada (pips nas cores dos materiais) e o que falta para o próximo.
+- **Casa:** o herói, o nome (dos Ajustes, ou "Herói"), nível, vida, XP com o que falta, Força, Foco, ondas limpas, quedas, chefes derrotados, próximo chefe e as últimas 7 ondas.
+- **Lojinha:** grade 3×3 dos bichinhos com preço; tocar mostra o detalhe e o botão (comprar, levar junto, deixar em casa, "Faltam N" ou "Em breve").
 
-Como é desenhado (`src/features/game/pixel/`), tudo em código, sem imagens nem bibliotecas:
-- `pix.ts`: quadro de pixels RGBA (o desenho é feito aqui e só no fim vira imagem no canvas);
-- `palette.ts`: rampas de 5 tons e as cores de cada material (prisma em faixas de arco-íris, cromática com o arco-íris correndo);
-- `sprite.ts` e `art.ts`: sprites em grade de letras (herói, orc, goblin, gosma, armadura, ícones); o sombreado (luz de cima à esquerda) e o contorno são automáticos, então armadura e espada trocam de material sem redesenho;
-- `landscape.ts`: o cenário, gerado a partir de uma semente (sempre igual);
-- `battle.ts` e `rooms.ts`: posições e desenho do combate, da Casa e do Equipamento, para qualquer tamanho de tela (retrato ou paisagem);
-- `font.ts`: fonte 5×7 com acentos e Ç;
-- `PixelStage.tsx` e `stage.ts`: o palco. A arte tem cerca de 170 pixels de largura no combate e 144 nas salas. Cada pixel da arte vira um quadrado inteiro de pixels do aparelho (nítido, sem borrar).
+Animações (só com movimento permitido; com "reduzir movimento" a tela é um quadro parado):
+- primeira visita do dia: os monstros saem do chão, um depois do outro;
+- monstro derrubado desde a última visita: o herói anda até ele (quadros de lado), o monstro treme e afunda, o herói volta; até 3 um a um, o resto afunda junto;
+- dano de ontem ainda não mostrado: o herói treme e sobe "-N XP";
+- parado: personagens sobem e descem 1 pixel.
 
-Acessibilidade: o canvas tem uma descrição com tudo o que está desenhado; botões, monstros e o IR são áreas de toque transparentes por cima do desenho (com nome para leitor de tela e foco de teclado visível).
+Acessibilidade: o canvas tem uma descrição com tudo o que está desenhado. Botões, monstros, bichinhos e ações são áreas de toque transparentes por cima do desenho, com nome para leitor de tela e foco visível. Cada área tem pelo menos 44 px CSS: num aparelho com poucos pixels por pixel da arte, a área cresce em volta do desenho.
 
 O jogo começa no primeiro acesso à aba (o registro é criado aí). A tela recalcula ao abrir, quando o dia vira e quando o app volta a ficar visível.
+
+## Personagens e arte
+
+Pedido de 15/12/2026: os personagens vêm das pranchas do Henrique (geradas por ele), sem redesenho. O trabalho é só técnico: recorte, transparência, folhas de animação e integração.
+
+- **Referências originais**, intocadas, em `art/referencias/`:
+  - `ASCEND_personagens/` (prancha geral e as 6 por categoria);
+  - `prancha-anterior.png` (itens e extras).
+  - O teste confere o sha256 de cada uma.
+- **Recorte:** `bun tools/sprites/cortar.ts`, sem dependências. Grava `public/game/<categoria>/*.png` e `src/features/game/sprites/manifest.ts`.
+  - Recorta da prancha geral, porque as pranchas por categoria estão incompletas.
+  - O fundo sai por preenchimento a partir da borda de cada painel (tolerância 16).
+  - As peças são componentes ligados; partículas só entram se estiverem dentro da caixa do personagem.
+  - Onde duas peças se encostam, uma linha reparte os pixels sem apagar nenhum.
+  - Sobra de fundo (até 34 de distância da cor do painel, ligada à transparência) vira transparente.
+  - O brilho do lobo espiritual, da chama azul e das chamas do lich vira translúcido, só no halo de fora; o miolo fica protegido.
+  - Bichinhos têm versão "-metade" (1 pixel a cada 2×2, vizinho mais próximo).
+  - O herói tem 3 folhas de 8 quadros (frente, lado, costas), alinhadas pelos pés.
+  - `DEBUG_CORTE=1` lista o que foi descartado (bordas, títulos e marcas do fundo).
+- **Pastas:** `protagonista/`, `npcs/`, `monstros/`, `bosses/`, `pets/`, `equipamentos/`, `extras/`; o cenário em `cenario/`.
+- **Fidelidade** (`tests/unit/game-sprites.test.ts`):
+  - todo pixel opaco é igual ao da prancha (na metade, ao pixel (2x, 2y));
+  - pixels translúcidos só existem no brilho e, sobre a cor do painel, refazem a prancha (±1,5);
+  - mais de 500 mil pixels conferidos.
+- **Na tela:** escala inteira, vizinho mais próximo, sem filtro de cor. Extras, equipamentos e bichinhos (metade) usam metade da escala dos personagens.
+- **Cenário** (o Henrique liberou criar): `tools/arte/arena.py` (Python + Pillow), 1024×560, só com as 64 cores da paleta oficial. Grava `public/game/cenario/arena.png`. No celular aparece o corte do centro, preso embaixo.
+- **Interface:** desenhada em código, roxa e dourada, com a fonte própria (`pixel/font.ts`, com acentos).
+
+Monstros por área (sorteio fixo pela tarefa; na mesma onda um monstro só repete se a área tiver mais tarefas que monstros):
+- Treino: esqueleto, goblin, lobo, javali;
+- Rotina: fantasma, morcego, morcego pequeno, aranha, diabrete;
+- Alimentação: slime, cogumelo, flor, chama azul.
+
+Limitações das pranchas (não há desenho para isto, então nada foi inventado):
+- **Ataque:** não há quadros de ataque, dano nem vitória; o ataque é andar até o monstro e voltar.
+- **Caminhada:** os quadros de andar tremem um pouco entre si.
+- **Equipamento:** o herói não segura espada; o equipamento aparece como item.
+- **Bichinhos:** capivara, panda e biscoito não têm desenho e ficam "Em breve" na lojinha (com o preço, sem compra).
+- **Personagens sem uso ainda:** os NPCs já estão recortados para as missões secundárias.
 
 ## Regras (J1)
 
@@ -98,10 +140,20 @@ O app só guarda o estado de agora de algumas coisas, então o histórico usa es
 - a dieta ativa de hoje vale para os dias passados sem dieta escolhida;
 - o "pausado" de hoje de um item da Rotina vale para os dias passados.
 
+### Chefes e moedas
+
+- **Chefe a cada 10 níveis alcançados:** ao chegar no nível 10, 20, 30…, o chefe aparece a partir do dia seguinte, junto com a onda. Um dia limpo o derrota.
+  - Rodízio: golem, dragão, lich, golem…
+  - Se dois marcos chegarem antes de uma vitória, os chefes esperam em fila.
+- **Moedas** = (nível − 1) + 3 por chefe derrotado − o que já foi gasto na lojinha.
+- **Bichinhos** (moedas): patinho 2, capivara 2, gato 3, raposa 3, cachorro caramelo 5, biscoito 7, dragãozinho 10, panda 12, lobo espiritual 15. Um bichinho comprado pode acompanhar o herói (um por vez).
+
 ### Registro do jogo (store `game`, v10)
 
 Um registro (`id: "game"`):
 - `startDay`: o dia em que o jogo começou;
-- `seen`: o nível e os materiais que a tela já mostrou, para as animações da J3 não repetirem.
+- `seen`: o nível e os materiais que a tela já mostrou, para as animações da J3 não repetirem;
+- `pets`: bichinhos comprados (id, preço pago e o dia), na ordem da compra;
+- `companion`: o bichinho que acompanha o herói, ou nenhum.
 
-Entra no backup. Um backup sem ele continua válido, e nesse caso o jogo começa do zero.
+Entra no backup. Um backup sem ele continua válido, e nesse caso o jogo começa do zero. Um registro de antes da lojinha (do aparelho ou de backup) é aceito e ganha `pets: []` e `companion: null`.

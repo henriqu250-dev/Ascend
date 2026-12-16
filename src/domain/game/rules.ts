@@ -24,7 +24,23 @@ export const GAME = {
   /** Vida com que o herói levanta depois de cair. */
   hpAfterKnockout: 50,
   cleanWavesPerArmor: 5,
+  /**
+   * Um chefe chega a cada 10 níveis alcançados (10, 20, 30…; pedido de 16/12/2026), no dia seguinte, e fica até
+   * ser derrotado (onda limpa num dia em que ele está). A ordem é a de BOSSES, em rodízio.
+   */
+  bossEveryLevels: 10,
+  /** Moedas por chefe derrotado. */
+  bossCoins: 3,
+  /** Moedas por nível subido (nível nunca cai, então moeda ganha não se perde). */
+  coinsPerLevel: 1,
 } as const;
+
+export type BossKind = "golem" | "dragao" | "lich";
+
+/** Rodízio dos chefes: o 1º derrotado é o golem, depois o dragão, depois o lich, e recomeça. */
+export const BOSSES: readonly BossKind[] = ["golem", "dragao", "lich"];
+
+export const BOSS_NAMES: Record<BossKind, string> = { golem: "Golem", dragao: "Dragão", lich: "Lich" };
 
 export type Material = "madeira" | "pedra" | "ferro" | "ouro" | "diamante" | "prisma" | "cromatica";
 
