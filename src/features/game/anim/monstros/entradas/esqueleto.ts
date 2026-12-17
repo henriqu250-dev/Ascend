@@ -10,7 +10,7 @@ const STEP = eventAt(A, "passo");
 const HIT = eventAt(A, "golpe");
 
 /** Onde ele para para golpear: com a lâmina alcançando o herói. */
-export const skeletonStrikeAt = (c: ChoreoContext): Feet => ({ x: c.hero.x + 33, y: c.hero.y - 1 });
+export const skeletonStrikeAt = (c: ChoreoContext): Feet => ({ x: c.hero.x + 44, y: c.hero.y - 1 });
 
 const purple = ["purp3", "dusk2", "purp2", "white"] as const;
 const spark = (x: number, y: number, n = 3) => ({ kind: "spark" as const, x, y, n, colors: purple });
