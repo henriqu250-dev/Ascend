@@ -17,6 +17,7 @@ import { CLOUDS, cloudX, FLAME_SEQUENCE, flameFrame, quantize, swayOffset, WIND 
 import { HERO_STATES } from "../../src/features/game/anim/clips/hero.ts";
 import { PALETTE } from "../../src/features/game/pixel/official.ts";
 import { NUVENS } from "../../src/features/game/scene/cenario.manifest.ts";
+import { stillRig } from "../../src/features/game/anim/monstros/registro.ts";
 
 const walk: Clip = { name: "andar", frames: [0, 1, 2, 3], fps: 10, mode: "loop", events: [{ frame: 1, name: "passo" }, { frame: 3, name: "passo" }] };
 const slash: Clip = { name: "golpe", frames: [4, 5, 6, 7], durations: [120, 40, 40, 200], mode: "once", events: [{ frame: 2, name: "impacto" }] };
@@ -310,7 +311,9 @@ describe("cenário vivo", () => {
 
 describe("roteiro do combate", () => {
   const DAY = "2026-12-16";
-  const cast = { spriteOf: () => "monstros/slime" as const, boss: null };
+  const cast = { spriteOf: () => "monstros/slime" as const, boss: null, rig: () => stillRig() };
+  // (fase 2: o slime ganhou quadros próprios; estes testes são do rig parado da fase 1, por isso ele é fixado aqui —
+  // os mesmos comportamentos com quadros estão em game-monstros-quadros.test.ts)
   const runner = (x: Record<string, number>): ActRunner & { log: string[] } => ({
     log: [] as string[],
     strikeTarget(key: string) {

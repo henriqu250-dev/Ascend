@@ -46,6 +46,12 @@ async function stage(): Promise<Locator> {
 }
 const sceneLabel = async () => (await stage()).getAttribute("aria-label");
 
+/** O título da tela vira `want` (ou falha mostrando o que ficou). */
+async function titleIs(want: string): Promise<void> {
+  await page.waitForFunction((w) => document.querySelector("[data-screen-title]")?.textContent?.trim() === w, want, { timeout: 5000 }).catch(() => {});
+  assert.equal(await screenTitle(page), want);
+}
+
 /** O dia lógico de hoje em São Paulo (vira às 04:00), como o app calcula. */
 function logicalToday(): string {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
@@ -217,7 +223,9 @@ describe("Jogo", () => {
     await stage();
     await page.getByRole("link", { name: "Equipamento: espada e armadura" }).click();
     await page.waitForFunction(() => location.hash === "#/jogo/equipamento");
-    assert.equal(await screenTitle(page), "Equipamento");
+    // o link troca o endereço na hora; o título troca no "hashchange", um instante depois (com a cena animando,
+    // às vezes depois da leitura): espera o título, que continua sendo conferido
+    await titleIs("Equipamento");
     assert.equal(
       await sceneLabel(),
       "Espada de madeira: poder 0, +0 de Força. 0 de 10 pontos para Pedra. Armadura de madeira: 0 pontos; um dia ruim tira no máximo 50 XP e 50 de vida. Faltam 4 ondas limpas para Pedra.",
@@ -234,7 +242,9 @@ describe("Jogo", () => {
     await stage();
     await page.getByRole("link", { name: "Casa: personagem, nível, vida e XP" }).click();
     await page.waitForFunction(() => location.hash === "#/jogo/casa");
-    assert.equal(await screenTitle(page), "Casa");
+    // o link troca o endereço na hora; o título troca no "hashchange", um instante depois (com a cena animando,
+    // às vezes depois da leitura): espera o título, que continua sendo conferido
+    await titleIs("Casa");
     assert.match(
       (await sceneLabel()) ?? "",
       /^Ana, nível 2, com espada de madeira e armadura de madeira\. Vida 100 de 100\. XP 10 de 150, faltam 140 para o nível 3\. Força 0, Foco 0, 1 onda limpa, 0 quedas, 0 chefes derrotados\. Próximo chefe no nível 10\. Últimas ondas: \d+ [a-z]{3} onda limpa\.$/,

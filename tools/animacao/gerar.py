@@ -191,9 +191,10 @@ class Character:
         return self._rot[key]
 
     def render(self, pose: dict, extra: Sequence[tuple[np.ndarray, int, int, int]] = ()) -> Render:
-        """Monta um quadro. `pose`: peça → (dx, dy, ângulo[, linhas]); `linhas` é a lista das linhas do oficial
-        empilhadas a partir do topo da peça (achatar/esticar). `extra`: imagens a mais (img, x, y, z) em pixels do
-        oficial (gotas, poeira de pixels do próprio personagem)."""
+        """Monta um quadro. `pose`: peça → (dx, dy, ângulo[, linhas]) ou um dict com dx, dy, ang, rows (as linhas do
+        oficial empilhadas a partir do topo da peça: achatar/esticar), clip ((x0, y0, x1, y1) em pixels do oficial:
+        o que fica fora não aparece — atrás da poça, debaixo do chão) e img (a peça com o rosto de olhos fechados).
+        `extra`: imagens a mais (img, x, y, z) em pixels do oficial (gotas de pixels do próprio personagem)."""
         l, t, _, _ = self.pad
         W, H = self.canvas
         out = np.zeros((H, W, 4), np.uint8)
@@ -207,24 +208,26 @@ class Character:
                 _paste(out, owner, img, x + l, y + t, idx)
                 continue
             name = what
-            dx, dy, ang, *rest = (*pose.get(name, (0, 0, 0)), )
-            dx, dy = int(round(dx)), int(round(dy))
-            rows = rest[0] if rest else None
+            e = pose.get(name, (0, 0, 0))
+            if not isinstance(e, dict):
+                e = dict(zip(("dx", "dy", "ang", "rows"), e))
+            dx, dy = int(round(e.get("dx", 0))), int(round(e.get("dy", 0)))
+            ang, rows, clip, base = e.get("ang", 0), e.get("rows"), e.get("clip"), e.get("img")
             p = self.layers[name][1]
             if ang and (p.face or name == self.face_piece):
                 raise ValueError(f"{self.key}: a peça com o rosto ({name}) não pode girar")
+            fdy = 0
             if rows is not None:
-                img, ox, oy, fdy = self.restack(name, rows)
-                _paste(out, owner, img, ox + dx + l, oy + dy + t, idx)
-                if name == self.face_piece:
-                    face_off = (dx + l, dy + fdy + t)
+                img, ox, oy, fdy = self.restack(name, rows, base)
             elif ang:
                 img, ox, oy = self.rotated(name, ang)
-                _paste(out, owner, img, ox + dx + l, oy + dy + t, idx)
             else:
-                _paste(out, owner, self.layer(name), dx + l, dy + t, idx)
-            if name == self.face_piece and face_off is None:
-                face_off = (dx + l, dy + t)
+                img, ox, oy = (self.layer(name) if base is None else base), 0, 0
+            if clip is not None:
+                img = _clipped(img, ox + dx, oy + dy, clip)
+            _paste(out, owner, img, ox + dx + l, oy + dy + t, idx)
+            if name == self.face_piece:
+                face_off = (dx + l, dy + fdy + t)
         face_idx = self.order.index(self.face_piece)
         cover = np.zeros((H, W), bool)
         fy, fx = np.where(self.face_mask)
@@ -233,13 +236,15 @@ class Character:
         cover[Y[ok], X[ok]] = owner[Y[ok], X[ok]] != face_idx
         return Render(out, face_off, cover)
 
-    def restack(self, name: str, rows: Sequence[int]) -> tuple[np.ndarray, int, int, int]:
+    def restack(self, name: str, rows: Sequence[int], base: np.ndarray | None = None) -> tuple[np.ndarray, int, int, int]:
         """A peça com as linhas `rows` (do oficial) empilhadas a partir do topo dela. Devolve a imagem, o canto e,
         se for a peça do rosto, quanto o rosto desceu (as linhas do rosto têm de vir inteiras e em ordem)."""
-        img = self.layer(name)
+        img = self.layer(name) if base is None else base
         ys = np.where(img[..., 3].any(axis=1))[0]
         top = int(ys.min())
-        out = img[list(rows)] if len(rows) else img[:0]
+        out = np.zeros((max(img.shape[0], top + len(rows)),) + img.shape[1:], np.uint8)
+        if len(rows):
+            out[top:top + len(rows)] = img[list(rows)]
         fdy = 0
         if name == self.face_piece:
             frows = np.where(self.face_mask.any(axis=1))[0]
@@ -248,7 +253,7 @@ class Character:
             if not idx or list(rows[idx[0]:idx[0] + f1 - f0 + 1]) != list(range(f0, f1 + 1)):
                 raise ValueError(f"{self.key}: as linhas do rosto ({f0}–{f1}) têm de vir inteiras e em ordem")
             fdy = top + idx[0] - f0
-        return out, 0, top, fdy
+        return out, 0, 0, fdy
 
 
 def fill_nearest(layer: np.ndarray, official: np.ndarray, hole: np.ndarray, src: np.ndarray) -> np.ndarray:
@@ -259,6 +264,19 @@ def fill_nearest(layer: np.ndarray, official: np.ndarray, hole: np.ndarray, src:
     out = layer.copy()
     out[hole] = official[iy[hole], ix[hole]]
     return out
+
+
+def _clipped(img: np.ndarray, ox: int, oy: int, clip: tuple) -> np.ndarray:
+    """A imagem posta em (ox, oy) sem o que cai fora de `clip`: (x0, y0, x1, y1) em pixels do oficial (fim exclusivo)
+    ou uma função (x, y) → manter (a poça se formando, em elipse)."""
+    h, w = img.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    if callable(clip):
+        keep = clip(xx + ox, yy + oy)
+    else:
+        x0, y0, x1, y1 = clip
+        keep = (xx + ox >= x0) & (xx + ox < x1) & (yy + oy >= y0) & (yy + oy < y1)
+    return np.where(keep[..., None], img, 0).astype(np.uint8)
 
 
 def _paste(dst: np.ndarray, owner: np.ndarray, src: np.ndarray, ox: int, oy: int, idx: int) -> None:

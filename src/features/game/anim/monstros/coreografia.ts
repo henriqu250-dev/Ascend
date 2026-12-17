@@ -66,3 +66,16 @@ export const easeInOut = (u: number) => {
   return v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2;
 };
 export const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
+
+/** Instante (ms desde o começo do clipe) em que começa o quadro do `n`-ésimo evento `name`; -1 se não houver. */
+export function eventAt(clip: { durations: readonly number[]; events?: readonly { frame: number; name: string }[] }, name: string, n = 0): number {
+  const e = clip.events?.filter((x) => x.name === name)[n];
+  if (!e) return -1;
+  return clip.durations.slice(0, e.frame).reduce((a, b) => a + b, 0);
+}
+
+/** Salto em arco de `from` até `to` (pés), `u` de 0 a 1, subindo `h` pixels no meio. */
+export function arc(from: Feet, to: Feet, u: number, h: number): Feet {
+  const v = clamp01(u);
+  return { x: lerp(from.x, to.x, v), y: lerp(from.y, to.y, v) - h * 4 * v * (1 - v) };
+}

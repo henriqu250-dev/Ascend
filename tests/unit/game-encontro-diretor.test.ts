@@ -7,6 +7,7 @@ import { emptySeen, type EncounterSeen, type VisitInput } from "../../src/domain
 import type { TaskStatus } from "../../src/domain/game/engine.ts";
 import { ACT_MS, encounterDirector, EncounterDirector, resetEncounterDirector, type ActRunner, type Cue } from "../../src/features/game/anim/encontro.ts";
 import { STRIKE } from "../../src/features/game/anim/golpe.ts";
+import { stillRig } from "../../src/features/game/anim/monstros/registro.ts";
 
 const D1 = "2026-12-16";
 const D2 = "2026-12-17";
@@ -29,7 +30,9 @@ class FakeRunner implements ActRunner {
   }
 }
 
-const cast = { spriteOf: () => "monstros/slime" as const, boss: null };
+const cast = { spriteOf: () => "monstros/slime" as const, boss: null, rig: () => stillRig() };
+// (fase 2: o slime ganhou quadros próprios; estes testes são do rig parado da fase 1, por isso ele é fixado aqui —
+// os mesmos comportamentos com quadros estão em game-monstros-quadros.test.ts)
 
 function make(seen: EncounterSeen = emptySeen(D1)) {
   const saved: EncounterSeen[] = [];

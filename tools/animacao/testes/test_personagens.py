@@ -12,7 +12,9 @@ from __future__ import annotations
 import glob
 import json
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -21,6 +23,7 @@ from PIL import Image
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import gerar  # noqa: E402
 import rig  # noqa: E402
+import verificar  # noqa: E402
 
 LIMITE = 6
 PASTAS = sorted(os.path.dirname(p) for p in glob.glob(os.path.join(rig.RAIZ, "art", "animacao", "*", "verificacao.json")))
@@ -89,6 +92,39 @@ class Personagens(unittest.TestCase):
             for n, want in mod.EVENTOS.items():
                 got = [q["event"] for q in m["clips"][n] if q["event"]]
                 self.assertEqual(got, list(want), f"{cid} {n}")
+
+    def test_defeitos_de_proposito_nos_quadros_reais(self):
+        """Uma cor nova, um pixel do rosto mudado e um pixel semitransparente num quadro gerado de verdade: a
+        verificação tem de falhar em cada um (e passar na cópia sem defeito)."""
+        for d in PASTAS:
+            m = meta_of(d)
+            i = m["clips"]["idle"][0]["frame"]
+            fx, fy = m["frames"][i]["face_offset"]
+            off = np.array(Image.open(os.path.join(rig.RAIZ, m["official"])).convert("RGBA"))
+            face = rig.poly_mask(off.shape, [tuple(p) for p in m["face"]]) & (off[..., 3] > 0)
+            ys, xs = np.where(face)
+            y, x = int(ys[len(ys) // 2]) + fy, int(xs[len(xs) // 2]) + fx
+            palette = set(map(tuple, off[off[..., 3] > 0][:, :3].tolist()))
+            other = next(tuple(c) for c in sorted(palette) if c != tuple(off[y - fy, x - fx, :3]))
+
+            def mutate(px, label):
+                with tempfile.TemporaryDirectory() as tmp:
+                    cp = os.path.join(tmp, os.path.basename(d))
+                    shutil.copytree(d, cp)
+                    f = os.path.join(cp, m["frames"][i]["file"])
+                    a = np.array(Image.open(f).convert("RGBA"))
+                    if px is not None:
+                        a[y, x] = px
+                        Image.fromarray(a).save(f)
+                    return verificar.check_character(cp)
+
+            self.assertEqual(mutate(None, "sem defeito"), [], os.path.basename(d))
+            nova = mutate((1, 2, 3, 255), "cor nova")
+            self.assertTrue(any("cor nova" in f for f in nova), nova)
+            rosto = mutate((*other, 255), "rosto")
+            self.assertTrue(any("rosto" in f for f in rosto), rosto)
+            semi = mutate((*off[y - fy, x - fx, :3], 128), "semitransparente")
+            self.assertTrue(any("semitransparentes" in f for f in semi), semi)
 
 
 if __name__ == "__main__":

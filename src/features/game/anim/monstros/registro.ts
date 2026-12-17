@@ -5,6 +5,8 @@
 import type { ClipEvent } from "../clip.ts";
 import type { StateDef } from "../machine.ts";
 import type { Choreo } from "./coreografia.ts";
+import { SLIME } from "./dados/slime.ts";
+import { SLIME_CHOREO } from "./entradas/slime.ts";
 import type { SpriteKey } from "../../sprites/manifest.ts";
 
 export type MonsterState = "hidden" | "spawn" | "entrance" | "idle" | "attack" | "hit" | "defeat";
@@ -104,7 +106,9 @@ export function framedRig(data: FramedRigData, choreo?: Choreo): MonsterRig {
 }
 
 /** Personagens com quadros próprios (fase 2 em diante): os dados gerados e a coreografia de cada um. */
-const FRAMED: Partial<Record<SpriteKey, { data: FramedRigData; choreo?: Choreo }>> = {};
+const FRAMED: Partial<Record<SpriteKey, { data: FramedRigData; choreo?: Choreo }>> = {
+  "monstros/slime": { data: SLIME, choreo: SLIME_CHOREO },
+};
 
 /** Os dados gerados de um sprite (ou nada, se ele ainda usa o rig parado). */
 export function framedDataFor(sprite: SpriteKey): FramedRigData | undefined {
