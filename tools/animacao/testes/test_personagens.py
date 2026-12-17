@@ -119,7 +119,8 @@ class Personagens(unittest.TestCase):
                     return verificar.check_character(cp)
 
             self.assertEqual(mutate(None, "sem defeito"), [], os.path.basename(d))
-            nova = mutate((1, 2, 3, 255), "cor nova")
+            nova_cor = next((r, g, 7) for r in range(256) for g in range(256) if (r, g, 7) not in palette)
+            nova = mutate((*nova_cor, 255), "cor nova")
             self.assertTrue(any("cor nova" in f for f in nova), nova)
             rosto = mutate((*other, 255), "rosto")
             self.assertTrue(any("rosto" in f for f in rosto), rosto)

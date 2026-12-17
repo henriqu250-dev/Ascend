@@ -13,10 +13,9 @@ if (!out.success) {
 const js = await out.outputs[0]!.text();
 const sheets: Record<string, string> = {};
 const add = (key: string, file: string) => (sheets[key] = `data:image/png;base64,${readFileSync(file).toString("base64")}`);
-for (const id of ["slime", "esqueleto"]) {
+for (const id of ["slime", "esqueleto", "lobo"]) {
   for (const f of ["folha.png", "entrada.png"]) add(`game/animacao/${id}/${f}`, join(root, "public", "game", "animacao", id, f));
 }
-add("lobo-galope.png", join(here, "lobo-galope.png"));
 add("game/protagonista/frente.png", join(root, "public", "game", "protagonista", "frente.png"));
 const html = readFileSync(join(here, "pagina.html"), "utf8").replace("__SHEETS__", () => JSON.stringify(sheets)).replace("__SCRIPT__", () => js.replace(/<\/script/gi, "<\\/script"));
 mkdirSync(join(here, "dist"), { recursive: true });

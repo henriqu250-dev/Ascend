@@ -6,8 +6,10 @@ import type { ClipEvent } from "../clip.ts";
 import type { StateDef } from "../machine.ts";
 import type { Choreo } from "./coreografia.ts";
 import { ESQUELETO } from "./dados/esqueleto.ts";
+import { LOBO } from "./dados/lobo.ts";
 import { SLIME } from "./dados/slime.ts";
 import { ESQUELETO_CHOREO } from "./entradas/esqueleto.ts";
+import { LOBO_CHOREO } from "./entradas/lobo.ts";
 import { SLIME_CHOREO } from "./entradas/slime.ts";
 import type { SpriteKey } from "../../sprites/manifest.ts";
 
@@ -111,6 +113,7 @@ export function framedRig(data: FramedRigData, choreo?: Choreo): MonsterRig {
 const FRAMED: Partial<Record<SpriteKey, { data: FramedRigData; choreo?: Choreo }>> = {
   "monstros/slime": { data: SLIME, choreo: SLIME_CHOREO },
   "monstros/esqueleto": { data: ESQUELETO, choreo: ESQUELETO_CHOREO },
+  "monstros/lobo": { data: LOBO, choreo: LOBO_CHOREO },
 };
 
 /** Os dados gerados de um sprite (ou nada, se ele ainda usa o rig parado). */

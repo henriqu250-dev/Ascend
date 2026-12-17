@@ -108,6 +108,8 @@ class Piece:
     face: bool = False
     #: em que camada o buraco é tapado (padrão: o corpo); as cores vêm dessa mesma camada
     fill_into: str | None = None
+    #: o tapa-buraco não usa os pixels de contorno (muito escuros): só o pelo/pele em volta
+    fill_no_outline: bool = False
 
 
 @dataclass
@@ -156,6 +158,8 @@ class Character:
                 into = p.fill_into or body.name
                 hole = masks[p.name] & rig.poly_mask(self.official.shape, p.fill)
                 src = masks[into] & (rig.poly_mask(self.official.shape, p.fill_from) if p.fill_from else True)
+                if p.fill_no_outline:
+                    src &= self.official[..., :3].astype(int).sum(axis=2) >= 120
                 imgs[into] = fill_nearest(imgs[into], self.official, hole, src)
         for p in pieces:
             self.layers[p.name] = (imgs[p.name], p)

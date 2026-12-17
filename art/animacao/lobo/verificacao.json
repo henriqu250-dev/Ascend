@@ -1,0 +1,2775 @@
+{
+ "key": "monstros/lobo",
+ "official": "public/game/monstros/lobo.png",
+ "sha256": "bbc9c678544aa82dd7dd2bac99a932803a28d7a0bc125b82ce3a3f275a1e3c8e",
+ "face": [
+  [
+   84,
+   36
+  ],
+  [
+   123,
+   36
+  ],
+  [
+   123,
+   80
+  ],
+  [
+   84,
+   80
+  ]
+ ],
+ "frames": [
+  {
+   "file": "quadros/000.png",
+   "cover": "cobre/000.png",
+   "face_offset": [
+    41,
+    34
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/001.png",
+   "cover": "cobre/001.png",
+   "face_offset": [
+    42,
+    29
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/002.png",
+   "cover": "cobre/002.png",
+   "face_offset": [
+    42,
+    27
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/003.png",
+   "cover": "cobre/003.png",
+   "face_offset": [
+    39,
+    31
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/004.png",
+   "cover": "cobre/004.png",
+   "face_offset": [
+    38,
+    36
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/005.png",
+   "cover": "cobre/005.png",
+   "face_offset": [
+    38,
+    38
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/006.png",
+   "cover": "cobre/006.png",
+   "face_offset": [
+    40,
+    33
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/007.png",
+   "cover": "cobre/007.png",
+   "face_offset": [
+    41,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/008.png",
+   "cover": "cobre/008.png",
+   "face_offset": [
+    39,
+    30
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/009.png",
+   "cover": "cobre/009.png",
+   "face_offset": [
+    40,
+    33
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/010.png",
+   "cover": "cobre/010.png",
+   "face_offset": [
+    41,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/011.png",
+   "cover": "cobre/011.png",
+   "face_offset": [
+    39,
+    30
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/012.png",
+   "cover": "cobre/012.png",
+   "face_offset": [
+    37,
+    29
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/013.png",
+   "cover": "cobre/013.png",
+   "face_offset": [
+    34,
+    28
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/014.png",
+   "cover": "cobre/014.png",
+   "face_offset": [
+    35,
+    29
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/015.png",
+   "cover": "cobre/015.png",
+   "face_offset": [
+    35,
+    29
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/016.png",
+   "cover": "cobre/016.png",
+   "face_offset": [
+    40,
+    33
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/017.png",
+   "cover": "cobre/017.png",
+   "face_offset": [
+    44,
+    38
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/018.png",
+   "cover": "cobre/018.png",
+   "face_offset": [
+    45,
+    38
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/019.png",
+   "cover": "cobre/019.png",
+   "face_offset": [
+    46,
+    37
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/020.png",
+   "cover": "cobre/020.png",
+   "face_offset": [
+    45,
+    36
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/021.png",
+   "cover": "cobre/021.png",
+   "face_offset": [
+    41,
+    33
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/022.png",
+   "cover": "cobre/022.png",
+   "face_offset": [
+    39,
+    32
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/023.png",
+   "cover": "cobre/023.png",
+   "face_offset": [
+    39,
+    32
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/024.png",
+   "cover": "cobre/024.png",
+   "face_offset": [
+    40,
+    32
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/025.png",
+   "cover": "cobre/025.png",
+   "face_offset": [
+    40,
+    32
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/026.png",
+   "cover": "cobre/026.png",
+   "face_offset": [
+    41,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/027.png",
+   "cover": "cobre/027.png",
+   "face_offset": [
+    42,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/028.png",
+   "cover": "cobre/028.png",
+   "face_offset": [
+    41,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/029.png",
+   "cover": "cobre/029.png",
+   "face_offset": [
+    42,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/030.png",
+   "cover": "cobre/030.png",
+   "face_offset": [
+    41,
+    31
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/031.png",
+   "cover": "cobre/031.png",
+   "face_offset": [
+    40,
+    30
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/032.png",
+   "cover": "cobre/032.png",
+   "face_offset": [
+    40,
+    30
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/033.png",
+   "cover": "cobre/033.png",
+   "face_offset": [
+    40,
+    29
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/034.png",
+   "cover": "cobre/034.png",
+   "face_offset": [
+    40,
+    28
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/035.png",
+   "cover": "cobre/035.png",
+   "face_offset": [
+    40,
+    29
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/036.png",
+   "cover": "cobre/036.png",
+   "face_offset": [
+    41,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/037.png",
+   "cover": "cobre/037.png",
+   "face_offset": [
+    42,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/038.png",
+   "cover": "cobre/038.png",
+   "face_offset": [
+    41,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/039.png",
+   "cover": "cobre/039.png",
+   "face_offset": [
+    41,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/040.png",
+   "cover": "cobre/040.png",
+   "face_offset": [
+    41,
+    30
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/041.png",
+   "cover": "cobre/041.png",
+   "face_offset": [
+    41,
+    31
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/042.png",
+   "cover": "cobre/042.png",
+   "face_offset": [
+    40,
+    31
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/043.png",
+   "cover": "cobre/043.png",
+   "face_offset": [
+    40,
+    30
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/044.png",
+   "cover": "cobre/044.png",
+   "face_offset": [
+    38,
+    34
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/045.png",
+   "cover": "cobre/045.png",
+   "face_offset": [
+    36,
+    37
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/046.png",
+   "cover": "cobre/046.png",
+   "face_offset": [
+    35,
+    40
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/047.png",
+   "cover": "cobre/047.png",
+   "face_offset": [
+    34,
+    42
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/048.png",
+   "cover": "cobre/048.png",
+   "face_offset": [
+    33,
+    44
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/049.png",
+   "cover": "cobre/049.png",
+   "face_offset": [
+    32,
+    45
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/050.png",
+   "cover": "cobre/050.png",
+   "face_offset": [
+    32,
+    45
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/051.png",
+   "cover": "cobre/051.png",
+   "face_offset": [
+    33,
+    45
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/052.png",
+   "cover": "cobre/052.png",
+   "face_offset": [
+    31,
+    45
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/053.png",
+   "cover": "cobre/053.png",
+   "face_offset": [
+    48,
+    21
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/054.png",
+   "cover": "cobre/054.png",
+   "face_offset": [
+    48,
+    23
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/055.png",
+   "cover": "cobre/055.png",
+   "face_offset": [
+    45,
+    35
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/056.png",
+   "cover": "cobre/056.png",
+   "face_offset": [
+    47,
+    35
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/057.png",
+   "cover": "cobre/057.png",
+   "face_offset": [
+    44,
+    35
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/058.png",
+   "cover": "cobre/058.png",
+   "face_offset": [
+    39,
+    27
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/059.png",
+   "cover": "cobre/059.png",
+   "face_offset": [
+    40,
+    28
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/060.png",
+   "cover": "cobre/060.png",
+   "face_offset": [
+    40,
+    35
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/061.png",
+   "cover": "cobre/061.png",
+   "face_offset": [
+    40,
+    32
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/062.png",
+   "cover": "cobre/062.png",
+   "face_offset": [
+    40,
+    30
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/063.png",
+   "cover": "cobre/063.png",
+   "face_offset": [
+    40,
+    29
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/064.png",
+   "cover": "cobre/064.png",
+   "face_offset": [
+    28,
+    29
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/065.png",
+   "cover": "cobre/065.png",
+   "face_offset": [
+    27,
+    30
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/066.png",
+   "cover": "cobre/066.png",
+   "face_offset": [
+    32,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/067.png",
+   "cover": "cobre/067.png",
+   "face_offset": [
+    37,
+    32
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/068.png",
+   "cover": "cobre/068.png",
+   "face_offset": [
+    39,
+    30
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/069.png",
+   "cover": "cobre/069.png",
+   "face_offset": [
+    41,
+    34
+   ],
+   "facial": []
+  },
+  {
+   "file": "quadros/070.png",
+   "cover": "cobre/070.png",
+   "face_offset": [
+    41,
+    37
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/071.png",
+   "cover": "cobre/071.png",
+   "face_offset": [
+    42,
+    40
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/072.png",
+   "cover": "cobre/072.png",
+   "face_offset": [
+    42,
+    42
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/073.png",
+   "cover": "cobre/073.png",
+   "face_offset": [
+    42,
+    44
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/074.png",
+   "cover": "cobre/074.png",
+   "face_offset": [
+    43,
+    45
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/075.png",
+   "cover": "cobre/075.png",
+   "face_offset": [
+    43,
+    45
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/076.png",
+   "cover": "cobre/076.png",
+   "face_offset": [
+    43,
+    45
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/077.png",
+   "cover": "cobre/077.png",
+   "face_offset": [
+    43,
+    46
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/078.png",
+   "cover": "cobre/078.png",
+   "face_offset": [
+    43,
+    46
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/079.png",
+   "cover": "cobre/079.png",
+   "face_offset": [
+    43,
+    48
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/080.png",
+   "cover": "cobre/080.png",
+   "face_offset": [
+    42,
+    49
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/081.png",
+   "cover": "cobre/081.png",
+   "face_offset": [
+    42,
+    52
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/082.png",
+   "cover": "cobre/082.png",
+   "face_offset": [
+    42,
+    54
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/083.png",
+   "cover": "cobre/083.png",
+   "face_offset": [
+    42,
+    55
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/084.png",
+   "cover": "cobre/084.png",
+   "face_offset": [
+    42,
+    55
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/085.png",
+   "cover": "cobre/085.png",
+   "face_offset": [
+    42,
+    55
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  },
+  {
+   "file": "quadros/086.png",
+   "cover": "cobre/086.png",
+   "face_offset": [
+    41,
+    55
+   ],
+   "facial": [
+    [
+     88,
+     56,
+     118,
+     84
+    ]
+   ]
+  }
+ ],
+ "pad": [
+  40,
+  30,
+  40,
+  60
+ ],
+ "canvas": [
+  203,
+  200
+ ],
+ "sheets": [
+  {
+   "file": "game/animacao/lobo/folha.png",
+   "w": 1024,
+   "h": 849,
+   "bytes": 533807
+  },
+  {
+   "file": "game/animacao/lobo/entrada.png",
+   "w": 1024,
+   "h": 542,
+   "bytes": 319412
+  }
+ ],
+ "sheet_frames": [
+  [
+   1,
+   370,
+   220,
+   132,
+   108,
+   -1,
+   2
+  ],
+  [
+   1,
+   247,
+   110,
+   147,
+   109,
+   -13,
+   -1
+  ],
+  [
+   1,
+   394,
+   110,
+   141,
+   109,
+   -14,
+   -1
+  ],
+  [
+   1,
+   502,
+   220,
+   125,
+   108,
+   -3,
+   2
+  ],
+  [
+   1,
+   0,
+   437,
+   125,
+   105,
+   -4,
+   5
+  ],
+  [
+   1,
+   125,
+   437,
+   124,
+   105,
+   -3,
+   5
+  ],
+  [
+   1,
+   627,
+   220,
+   124,
+   108,
+   -1,
+   2
+  ],
+  [
+   1,
+   0,
+   0,
+   128,
+   110,
+   1,
+   0
+  ],
+  [
+   1,
+   128,
+   0,
+   128,
+   110,
+   -1,
+   0
+  ],
+  [
+   1,
+   751,
+   220,
+   124,
+   108,
+   -1,
+   2
+  ],
+  [
+   1,
+   256,
+   0,
+   129,
+   110,
+   -5,
+   0
+  ],
+  [
+   1,
+   385,
+   0,
+   129,
+   110,
+   -7,
+   0
+  ],
+  [
+   1,
+   535,
+   110,
+   130,
+   109,
+   -4,
+   1
+  ],
+  [
+   1,
+   875,
+   220,
+   136,
+   108,
+   -5,
+   2
+  ],
+  [
+   1,
+   0,
+   329,
+   136,
+   108,
+   -4,
+   2
+  ],
+  [
+   1,
+   136,
+   329,
+   135,
+   108,
+   -4,
+   2
+  ],
+  [
+   1,
+   271,
+   329,
+   134,
+   108,
+   -3,
+   2
+  ],
+  [
+   1,
+   533,
+   329,
+   130,
+   107,
+   -1,
+   3
+  ],
+  [
+   1,
+   663,
+   329,
+   128,
+   107,
+   0,
+   3
+  ],
+  [
+   1,
+   791,
+   329,
+   128,
+   107,
+   1,
+   3
+  ],
+  [
+   1,
+   405,
+   329,
+   128,
+   108,
+   0,
+   2
+  ],
+  [
+   1,
+   665,
+   110,
+   124,
+   109,
+   0,
+   1
+  ],
+  [
+   1,
+   789,
+   110,
+   124,
+   109,
+   -1,
+   1
+  ],
+  [
+   1,
+   0,
+   220,
+   124,
+   109,
+   -1,
+   1
+  ],
+  [
+   1,
+   124,
+   220,
+   123,
+   109,
+   0,
+   1
+  ],
+  [
+   1,
+   247,
+   220,
+   123,
+   109,
+   0,
+   1
+  ],
+  [
+   1,
+   514,
+   0,
+   124,
+   110,
+   0,
+   0
+  ],
+  [
+   1,
+   638,
+   0,
+   125,
+   110,
+   0,
+   0
+  ],
+  [
+   1,
+   763,
+   0,
+   124,
+   110,
+   0,
+   0
+  ],
+  [
+   1,
+   887,
+   0,
+   125,
+   110,
+   0,
+   0
+  ],
+  [
+   1,
+   0,
+   110,
+   124,
+   110,
+   0,
+   0
+  ],
+  [
+   1,
+   124,
+   110,
+   123,
+   110,
+   0,
+   0
+  ],
+  [
+   0,
+   124,
+   0,
+   123,
+   110,
+   0,
+   0
+  ],
+  [
+   0,
+   247,
+   0,
+   123,
+   110,
+   0,
+   -1
+  ],
+  [
+   0,
+   370,
+   0,
+   123,
+   110,
+   0,
+   -1
+  ],
+  [
+   0,
+   493,
+   0,
+   123,
+   110,
+   0,
+   0
+  ],
+  [
+   0,
+   615,
+   111,
+   124,
+   109,
+   0,
+   1
+  ],
+  [
+   0,
+   739,
+   111,
+   125,
+   109,
+   0,
+   1
+  ],
+  [
+   0,
+   864,
+   111,
+   124,
+   109,
+   0,
+   1
+  ],
+  [
+   0,
+   0,
+   221,
+   124,
+   109,
+   0,
+   1
+  ],
+  [
+   0,
+   616,
+   0,
+   124,
+   110,
+   0,
+   0
+  ],
+  [
+   0,
+   740,
+   0,
+   124,
+   110,
+   0,
+   0
+  ],
+  [
+   0,
+   864,
+   0,
+   123,
+   110,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   111,
+   123,
+   110,
+   0,
+   0
+  ],
+  [
+   0,
+   886,
+   221,
+   123,
+   108,
+   -1,
+   2
+  ],
+  [
+   0,
+   248,
+   330,
+   124,
+   107,
+   -2,
+   3
+  ],
+  [
+   0,
+   401,
+   438,
+   125,
+   105,
+   -4,
+   5
+  ],
+  [
+   0,
+   381,
+   544,
+   125,
+   104,
+   -4,
+   6
+  ],
+  [
+   0,
+   506,
+   544,
+   126,
+   104,
+   -5,
+   6
+  ],
+  [
+   0,
+   761,
+   544,
+   125,
+   103,
+   -5,
+   7
+  ],
+  [
+   0,
+   886,
+   544,
+   125,
+   103,
+   -5,
+   7
+  ],
+  [
+   0,
+   0,
+   649,
+   125,
+   103,
+   -4,
+   7
+  ],
+  [
+   0,
+   125,
+   649,
+   125,
+   103,
+   -6,
+   7
+  ],
+  [
+   0,
+   741,
+   330,
+   151,
+   106,
+   -16,
+   -7
+  ],
+  [
+   0,
+   0,
+   438,
+   149,
+   106,
+   -14,
+   -6
+  ],
+  [
+   0,
+   124,
+   221,
+   130,
+   109,
+   -2,
+   1
+  ],
+  [
+   0,
+   254,
+   221,
+   132,
+   109,
+   -2,
+   1
+  ],
+  [
+   0,
+   386,
+   221,
+   129,
+   109,
+   -2,
+   1
+  ],
+  [
+   0,
+   0,
+   0,
+   124,
+   111,
+   -2,
+   -3
+  ],
+  [
+   0,
+   123,
+   111,
+   123,
+   110,
+   0,
+   -2
+  ],
+  [
+   0,
+   372,
+   330,
+   124,
+   107,
+   0,
+   3
+  ],
+  [
+   0,
+   515,
+   221,
+   124,
+   109,
+   0,
+   1
+  ],
+  [
+   0,
+   246,
+   111,
+   123,
+   110,
+   0,
+   -1
+  ],
+  [
+   0,
+   369,
+   111,
+   123,
+   110,
+   0,
+   -1
+  ],
+  [
+   0,
+   496,
+   330,
+   122,
+   107,
+   -7,
+   3
+  ],
+  [
+   0,
+   618,
+   330,
+   123,
+   107,
+   -8,
+   3
+  ],
+  [
+   0,
+   0,
+   330,
+   123,
+   108,
+   -6,
+   2
+  ],
+  [
+   0,
+   639,
+   221,
+   123,
+   109,
+   -2,
+   1
+  ],
+  [
+   0,
+   492,
+   111,
+   123,
+   110,
+   -1,
+   0
+  ],
+  [
+   0,
+   762,
+   221,
+   124,
+   109,
+   0,
+   1
+  ],
+  [
+   0,
+   123,
+   330,
+   125,
+   108,
+   -1,
+   2
+  ],
+  [
+   0,
+   149,
+   438,
+   126,
+   106,
+   -1,
+   4
+  ],
+  [
+   0,
+   275,
+   438,
+   126,
+   106,
+   -1,
+   4
+  ],
+  [
+   0,
+   526,
+   438,
+   126,
+   105,
+   -1,
+   5
+  ],
+  [
+   0,
+   652,
+   438,
+   127,
+   105,
+   -1,
+   5
+  ],
+  [
+   0,
+   779,
+   438,
+   127,
+   105,
+   -1,
+   5
+  ],
+  [
+   0,
+   0,
+   544,
+   127,
+   105,
+   -1,
+   5
+  ],
+  [
+   0,
+   127,
+   544,
+   127,
+   105,
+   -1,
+   5
+  ],
+  [
+   0,
+   254,
+   544,
+   127,
+   105,
+   -1,
+   5
+  ],
+  [
+   0,
+   632,
+   544,
+   129,
+   104,
+   -3,
+   6
+  ],
+  [
+   0,
+   250,
+   649,
+   132,
+   103,
+   -7,
+   7
+  ],
+  [
+   0,
+   382,
+   649,
+   136,
+   103,
+   -11,
+   7
+  ],
+  [
+   0,
+   518,
+   649,
+   141,
+   102,
+   -16,
+   8
+  ],
+  [
+   0,
+   659,
+   649,
+   145,
+   100,
+   -20,
+   10
+  ],
+  [
+   0,
+   804,
+   649,
+   153,
+   99,
+   -26,
+   11
+  ],
+  [
+   0,
+   0,
+   752,
+   158,
+   97,
+   -29,
+   13
+  ],
+  [
+   0,
+   158,
+   752,
+   159,
+   97,
+   -30,
+   13
+  ]
+ ],
+ "clips": {
+  "entrance": [
+   {
+    "frame": 0,
+    "ms": 60,
+    "event": "corre",
+    "jump": true
+   },
+   {
+    "frame": 1,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 2,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 3,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 4,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 5,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 0,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 1,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 2,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 3,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 4,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 5,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 0,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 1,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 2,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 3,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 4,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 5,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 6,
+    "ms": 70,
+    "event": "trota",
+    "jump": true
+   },
+   {
+    "frame": 7,
+    "ms": 70,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 8,
+    "ms": 70,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 9,
+    "ms": 70,
+    "event": "pisa",
+    "jump": true
+   },
+   {
+    "frame": 10,
+    "ms": 70,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 11,
+    "ms": 70,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 12,
+    "ms": 40,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 13,
+    "ms": 33,
+    "event": "derrapa",
+    "jump": false
+   },
+   {
+    "frame": 14,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 15,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 16,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 17,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 18,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 19,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 20,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 21,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 22,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 23,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 24,
+    "ms": 33,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 25,
+    "ms": 74,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 26,
+    "ms": 90,
+    "event": "rosna",
+    "jump": false
+   },
+   {
+    "frame": 27,
+    "ms": 60,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 28,
+    "ms": 60,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 29,
+    "ms": 60,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 30,
+    "ms": 80,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 31,
+    "ms": 120,
+    "event": null,
+    "jump": false
+   }
+  ],
+  "idle": [
+   {
+    "frame": 32,
+    "ms": 260,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 33,
+    "ms": 230,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 34,
+    "ms": 230,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 35,
+    "ms": 220,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 36,
+    "ms": 120,
+    "event": "rosna",
+    "jump": false
+   },
+   {
+    "frame": 37,
+    "ms": 70,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 38,
+    "ms": 70,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 37,
+    "ms": 70,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 39,
+    "ms": 90,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 32,
+    "ms": 240,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 40,
+    "ms": 110,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 41,
+    "ms": 120,
+    "event": "arranha",
+    "jump": false
+   },
+   {
+    "frame": 42,
+    "ms": 100,
+    "event": null,
+    "jump": false
+   },
+   {
+    "frame": 43,
+    "ms": 220,
+    "event": null,
+    "jump": false
+   }
+  ],
+  "attack": [
+   {
+    "frame": 44,
+    "ms": 32,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 45,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 46,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 47,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 48,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 49,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 50,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 51,
+    "ms": 30,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 52,
+    "ms": 30,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 51,
+    "ms": 30,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 53,
+    "ms": 50,
+    "event": "salto",
+    "jump": true
+   },
+   {
+    "frame": 54,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 55,
+    "ms": 50,
+    "event": "golpe",
+    "jump": true
+   },
+   {
+    "frame": 56,
+    "ms": 35,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 57,
+    "ms": 35,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 56,
+    "ms": 35,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 58,
+    "ms": 60,
+    "event": "volta",
+    "jump": true
+   },
+   {
+    "frame": 59,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 60,
+    "ms": 60,
+    "event": "pouso",
+    "jump": true
+   },
+   {
+    "frame": 61,
+    "ms": 36,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 62,
+    "ms": 37,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 63,
+    "ms": 67,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 32,
+    "ms": 90,
+    "event": null,
+    "jump": true
+   }
+  ],
+  "hit": [
+   {
+    "frame": 64,
+    "ms": 60,
+    "event": "ganido",
+    "jump": true
+   },
+   {
+    "frame": 65,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 66,
+    "ms": 70,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 67,
+    "ms": 70,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 68,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 32,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   }
+  ],
+  "defeat": [
+   {
+    "frame": 69,
+    "ms": 33,
+    "event": "cede",
+    "jump": true
+   },
+   {
+    "frame": 70,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 71,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 72,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 73,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 74,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 75,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 76,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 77,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 78,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 79,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 80,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 81,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 82,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 83,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 84,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 85,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 86,
+    "ms": 33,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 86,
+    "ms": 520,
+    "event": "tomba",
+    "jump": true
+   }
+  ],
+  "exit": [
+   {
+    "frame": 0,
+    "ms": 60,
+    "event": "foge",
+    "jump": true
+   },
+   {
+    "frame": 1,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 2,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 3,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 4,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 5,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 0,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 1,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 2,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 3,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 4,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 5,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 0,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 1,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 2,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 3,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 4,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 5,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 0,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 1,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 2,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 3,
+    "ms": 60,
+    "event": "passo",
+    "jump": true
+   },
+   {
+    "frame": 4,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   },
+   {
+    "frame": 5,
+    "ms": 60,
+    "event": null,
+    "jump": true
+   }
+  ]
+ }
+}

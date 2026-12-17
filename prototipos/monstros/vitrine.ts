@@ -4,13 +4,12 @@
 import { clipDuration, frameAt, type Clip } from "../../src/features/game/anim/clip.ts";
 import { blockSize, DustFx, FragmentFx, FxSystem, opaqueBlocks, SparkFx, type View } from "../../src/features/game/anim/fx.ts";
 import { MonsterActor } from "../../src/features/game/anim/monstros/actor.ts";
-import { fxPoint, lerp, standStill, type Choreo, type Pos } from "../../src/features/game/anim/monstros/coreografia.ts";
+import { fxPoint, standStill, type Pos } from "../../src/features/game/anim/monstros/coreografia.ts";
 import { drawFrameRect, frameCanvas, frameRect, HIT_FLASH_MS } from "../../src/features/game/anim/monstros/desenho.ts";
-import { framedRig, rigFor, type FramedRigData, type MonsterRig, type MonsterState } from "../../src/features/game/anim/monstros/registro.ts";
+import { rigFor, type MonsterRig, type MonsterState } from "../../src/features/game/anim/monstros/registro.ts";
 import { C } from "../../src/features/game/pixel/official.ts";
 import { spritePlace } from "../../src/features/game/scene/paint.ts";
 import type { SpriteKey } from "../../src/features/game/sprites/manifest.ts";
-import galope from "./lobo-galope.json";
 
 declare global {
   interface Window {
@@ -18,7 +17,8 @@ declare global {
   }
 }
 
-type Mode = MonsterState | "exit" | "galope" | "corrida";
+/** Os 7 estados, a saída da cobrança e trechos da entrada vistos sozinhos (galope e trote em ciclo, derrapagem). */
+type Mode = MonsterState | "exit" | "seg:galope" | "seg:trote" | "seg:derrapa";
 interface Who {
   id: string;
   name: string;
@@ -36,31 +36,34 @@ const STATES: { mode: Mode; label: string }[] = [
   { mode: "exit", label: "Saída" },
 ];
 
-// o galope do lobo (ponto de controle): os mesmos quadros em todos os clipes; a espera toca o ciclo
-const g = galope as unknown as { sprite: SpriteKey; size: { w: number; h: number }; frames: FramedRigData["frames"]; galope: { frames: number[]; durations: number[]; events: { frame: number; name: string }[] } };
-const GALOPE: FramedRigData = {
-  sprite: g.sprite,
-  size: g.size,
-  sheets: ["lobo-galope.png", "lobo-galope.png"],
-  frames: g.frames,
-  clips: { entrance: g.galope, idle: g.galope, attack: g.galope, hit: g.galope, defeat: g.galope, exit: g.galope },
-};
-const GALOPE_CHOREO: Choreo = { fx: { passo: [{ kind: "dust", x: 60, y: 108, n: 3 }] } };
-
 const WHO: Who[] = [
   { id: "slime", name: "Slime", sprite: "monstros/slime", rig: () => rigFor("monstros/slime"), modes: STATES },
   { id: "esqueleto", name: "Esqueleto", sprite: "monstros/esqueleto", rig: () => rigFor("monstros/esqueleto"), modes: STATES },
   {
     id: "lobo",
-    name: "Lobo · galope",
+    name: "Lobo",
     sprite: "monstros/lobo",
-    rig: () => framedRig(GALOPE, GALOPE_CHOREO),
+    rig: () => rigFor("monstros/lobo"),
     modes: [
-      { mode: "corrida", label: "Atravessando a praça" },
-      { mode: "galope", label: "No lugar" },
+      { mode: "entrance", label: "Entrada completa" },
+      { mode: "seg:galope", label: "Galope" },
+      { mode: "seg:trote", label: "Trote" },
+      { mode: "seg:derrapa", label: "Derrapagem e guarda" },
+      ...STATES.slice(1),
     ],
   },
 ];
+
+/** Um trecho da entrada como clipe próprio: do quadro do evento `from` até o do evento `to` (ou até o fim). */
+function segment(rig: MonsterRig, mode: Mode): Clip | null {
+  const e = rig.framed?.clips.entrance;
+  if (!e || !mode.startsWith("seg:")) return null;
+  const idx = (name: string) => e.events?.find((x) => x.name === name)?.frame ?? -1;
+  const [a, b, loop] =
+    mode === "seg:galope" ? [0, 6, true] : mode === "seg:trote" ? [idx("trota"), idx("trota") + 6, true] : [idx("derrapa"), e.frames.length, false];
+  const events = (e.events ?? []).filter((x) => x.frame >= a && x.frame < b).map((x) => ({ frame: x.frame - a, name: x.name }));
+  return { name: mode, frames: e.frames.slice(a, b), durations: e.durations.slice(a, b), mode: loop ? "loop" : "once", events };
+}
 
 // ---------- imagens ----------
 
@@ -109,6 +112,11 @@ function restart(): void {
     exitClip = { name: "exit", frames: c.frames, durations: c.durations, mode: "once", events: c.events };
     exitStart = 0;
   }
+  const seg = segment(rig, mode);
+  if (seg) {
+    exitClip = seg;
+    exitStart = 0;
+  }
 }
 
 // ---------- palco ----------
@@ -131,19 +139,11 @@ function stage() {
 }
 
 function posOf(st: ReturnType<typeof stage>, spot: { x: number; y: number }, hero: { x: number; y: number }): Pos {
-  if (mode === "corrida") {
-    // do fundo, pela direita, em diagonal até a frente, a 65 pixels por segundo, e de novo
-    const from = { x: st.W + 30, y: st.ground - 24 };
-    const to = { x: st.W * 0.25, y: st.ground };
-    const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    const u = ((t / 1000) * 65) / dist;
-    const v = u % 1;
-    return { x: lerp(from.x, to.x, v), y: lerp(from.y, to.y, v), flip: true };
-  }
   const choreo = actor.rig.choreo;
   const c = { spot, hero, S: 0, W: st.W };
-  // a saída aqui é tocada no lugar (na cobrança, o app a coloca onde o monstro atacou)
-  if (exitClip) return standStill(spot);
+  // a saída do lobo é a fuga (com o caminho); a do slime e a do esqueleto são no lugar (na cobrança, o app põe o
+  // esqueleto onde ele golpeou); os trechos da entrada tocam no lugar
+  if (exitClip) return mode === "exit" && who.id === "lobo" ? choreo?.at?.("exit", t - exitStart, c) ?? standStill(spot) : standStill(spot);
   return choreo?.at?.(actor.state, actor.elapsed(t), c) ?? standStill(spot);
 }
 
@@ -173,7 +173,7 @@ function draw(): void {
   const hero = { x: Math.round(st.W * 0.18), y: st.ground };
   // herói para escala (e alvo do ataque)
   const heroImg = img("game/protagonista/frente.png");
-  if (heroImg && mode !== "corrida" && mode !== "galope") {
+  if (heroImg) {
     const p = spritePlace({ factor: st.factor }, { key: "protagonista/frente", x: hero.x, y: hero.y, scale: st.scale });
     ctx.drawImage(heroImg, p.sx, p.sy, p.sw, p.sh, p.left, p.top, p.sw * p.k, p.sh * p.k);
   }
@@ -234,13 +234,18 @@ function events(prevT: number): void {
   if (exitClip) {
     const c = exitClip;
     const d = c.durations!;
-    let at = exitStart;
-    c.frames.forEach((_, i) => {
-      const ev = c.events?.find((e) => e.frame === i);
-      if (ev && at > prevT && at <= t) fire(ev.name);
-      at += d[i]!;
-    });
-    if (t - exitStart >= clipDuration(c) && endedAt === null) endedAt = t;
+    const total = clipDuration(c);
+    // eventos cujo quadro começa em [prevT, t), em cada volta (trechos em ciclo) ou uma vez só
+    const laps = c.mode === "loop" ? [Math.floor(Math.max(0, prevT - exitStart) / total), Math.floor((t - exitStart) / total)] : [0, 0];
+    for (let lap = laps[0]!; lap <= laps[1]!; lap++) {
+      let at = exitStart + lap * total;
+      c.frames.forEach((_, i) => {
+        const ev = c.events?.find((e) => e.frame === i);
+        if (ev && at >= prevT && at < t) fire(ev.name);
+        at += d[i]!;
+      });
+    }
+    if (c.mode !== "loop" && t - exitStart >= total && endedAt === null) endedAt = t;
     return;
   }
   for (const e of actor.update(t)) {
