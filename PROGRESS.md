@@ -1,8 +1,16 @@
 # ASCEND — PROGRESS
 
-Última atualização: 16/12/2026
+Última atualização: 17/12/2026
 
 ## Estado atual
+
+**Jogo: monstros vivos — fase 2, piloto (17/12/2026), no ramo `jogo/monstros-vivos`, aguardando a avaliação de Henrique.** Nada publicado (versão continua 0.6.0-dev.5); `main` e site intactos. Plano: `docs/superpowers/plans/2026-12-16-monstros-fase2.md`; medidas, limitações e achados: `docs/monstros-animacao.md`, seção 16.
+- **Esqueleto, slime e lobo com quadros próprios**, montados só com pedaços dos desenhos oficiais e conferidos quadro a quadro (`npm run test:arte`); espelhados pelo motor para olhar o herói.
+- **Lobo:** galope, trote, derrapagem e guarda na entrada; espera rosnando e arranhando; ataque com preparação, salto, mordida e pouso; ganido; derrota com as patas cedendo; fuga.
+- **Cobrança no app:** os monstros de ontem atacam o herói um por vez, o dano sai no quadro do golpe e cada um sai de cena.
+- **Eventos no primeiro quadro** passaram a disparar (a corrida do lobo, o ganido e a queda do esqueleto ficavam sem efeito).
+- **Testes no app real** (`tests/e2e/game-monstros.test.ts`) com um backup sintético restaurado pela tela de backup.
+- **Para decidir:** monstro vizinho desenhado no lugar do que está sendo derrotado; lobo encostando no esqueleto na cobrança; importar backup não atualiza a Rotina até reabrir o app (já existe na `main`).
 
 **Jogo: monstros vivos — fase 1, base técnica (16/12/2026), no ramo `jogo/monstros-vivos`, aguardando a avaliação de Henrique.** Nada publicado (versão continua 0.6.0-dev.5). Documento: `docs/monstros-animacao.md`; plano: `docs/superpowers/plans/2026-12-16-monstros-fase1.md`.
 - **Lembrança guardada no aparelho** (store `meta`, fora do backup, banco sem versão nova): uma entrada por encontro e por dia, também depois de fechar o app; o dia vira às 04:00; golpe lembrado mesmo com a tarefa feita em outra aba ou com o app fechado.

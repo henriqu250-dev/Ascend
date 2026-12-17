@@ -481,3 +481,72 @@ Os de Henrique, com como serão conferidos:
 4. **Monstro escondido no "+N"** faz a entrada quando ganha um lugar.
 5. **Subtítulos dos chefes:** Guardião de Pedra, Fúria das Cinzas e Senhor dos Mortos.
 6. **Registro do que foi mostrado fica fora do backup.**
+
+## 16. Fase 2, piloto (esqueleto, slime e lobo): o que ficou pronto, medidas e limitações (17/12/2026)
+
+Ramo `jogo/monstros-vivos`. Nada publicado; a `main` e o site não mudaram.
+
+### 16.1 Pronto
+
+- Os três com quadros próprios montados dos desenhos oficiais: entrada, espera, ataque, dano, derrota e saída.
+  - Esqueleto: monta osso a osso, pega a espada, golpe com o braço dobrado no cotovelo; derrota desmontando.
+  - Slime: cai em gotas e se junta; espera respirando; derrota em espirro.
+  - Lobo: galope, trote, derrapagem e guarda na entrada; espera rosnando e arranhando o chão; ataque com
+    preparação, salto, mordida e pouso; ganido no dano; derrota com as patas cedendo; fuga na saída.
+- Espelhamento pelo motor (aprovado em 17/12), sem mexer nos desenhos.
+- Cobrança no app (seção 7.1): ataque de cada monstro de ontem, dano no quadro do golpe, saída de cada um.
+- Vitrine para ver cada animação isolada (artifact da fase 2).
+
+### 16.2 Testes
+
+- `tests/unit/game-monstros-quadros.test.ts`, `game-monstros-lobo.test.ts` e os testes da fase 1.
+- `tests/e2e/game-monstros.test.ts`, no app real: restaura pela tela de backup um backup sintético
+  (`tests/e2e/support/cobranca.ts`, nenhum dado pessoal) e confere a cobrança, as entradas na ordem dos quadros
+  (galope, trote, derrapagem, espera do lobo), a espera em ciclos, dano e derrota dos três, "reduzir movimento" e a
+  ausência de erros no console.
+- `npm run test:arte`: identidade de todos os quadros dos três.
+
+### 16.3 Desempenho medido (Chromium sem tela, sem placa de vídeo, 2 núcleos; não é um celular de verdade)
+
+Medido no app real com os mesmos dados, antes (fim da fase 1, monstros parados) e depois (fase 2).
+
+- **CPU normal**, quatro telas (1080×2205 do Henrique, 390×844, 320×568 e paisagem 844×390): 60 quadros/s na
+  cobrança com entradas, na espera e na derrota; no máximo um quadro acima de 25 ms por medida (o maior, 50 ms,
+  na derrota em paisagem). Pintura média de 0,6 a 1,6 ms por quadro. Igual a antes.
+- **CPU 4× mais lenta** (tela 1080×2205, mediana de 3 execuções; antes → depois):
+  - espera: 49 → 40 quadros/s;
+  - derrota do lobo: 40 → 25 quadros/s, quadro mais longo 117 → 217 ms;
+  - cobrança com as três entradas (13 s, não existe antes): 30 quadros/s.
+  - Os quadros acima de 100 ms caem nos primeiros 0,7 s depois de abrir a aba Jogo, antes e depois. Durante as
+    animações, há quadros isolados de 50 a 83 ms.
+  - O perfil de CPU mostra que o código das animações gasta cerca de 1% do tempo; o resto é o navegador desenhando e
+    compondo a tela grande sem placa de vídeo, igual antes e depois. A diferença é que a fase 2 deixa menos folga.
+- **Memória:** JavaScript estável em 9 a 11 MB, sem crescer. O processo da página fica cerca de 30 MB maior ao abrir o
+  Jogo (377 contra 346 MB), o que bate com as 6 folhas abertas (16,8 MB de imagem).
+- **Carregamento:** 6 folhas, 1,95 MB em PNG (+1,9 MB no total do app comprimido: 5,35 → 7,24 MB). Decodificação de
+  1 a 11 ms por folha (5 a 43 ms com CPU 4×). O primeiro monstro aparece 0,36 a 0,75 s depois de abrir a aba.
+
+### 16.4 Limitações conhecidas
+
+- **Lobo:** emendas visíveis no pelo quando as patas giram, notadas com zoom de 3×.
+- **Derrota do lobo por desabamento** (as patas cedem e ele tomba sem girar): o rosto não pode girar sem ser
+  redesenhado.
+- **Saída do esqueleto** é a entrada ao contrário e dura cerca de 3,1 s; na cobrança ele ainda está se desmontando
+  quando o lobo ataca.
+- **Monstros sem quadros** continuam com a cobrança da fase 1 (dano sem ataque).
+- **Direções misturadas** na onda até a fase 3: os três do piloto olham para o herói, os outros olham para a direita.
+- **As folhas não saem da memória** depois de usadas (a seção 8 previa soltar a folha de entrada).
+- **Medidas sem celular de verdade:** os números acima são de um navegador sem placa de vídeo; falta conferir no
+  celular do Henrique.
+
+### 16.5 Achados para decidir (não mudei por conta própria)
+
+1. **Monstro que muda de lugar durante a derrota de outro.** Quando uma tarefa é feita, a fila se reorganiza no
+   instante do golpe (lógica da fase 1). Na fase 1 o monstro golpeado sumia em blocos nesse instante; agora ele
+   fica cerca de 1 s fazendo o dano e a derrota, e o vizinho já é desenhado no lugar dele, por cima. Correção
+   proposta: a fila só se reorganiza quando a derrota termina (o golpe do herói passa a mirar a fila guardada).
+2. **Cobrança na fileira da frente** (como está na seção 7.1): o lobo, largo, encosta no esqueleto e cobre parte
+   da espada. Alternativa: usar os lugares da onda (frente, trás, frente), como os monstros de hoje.
+3. **Importar um backup não atualiza a lista da Rotina** até reabrir o app (`applyImport` recarrega Ajustes,
+   Alimentação e Treino, mas não a Rotina). Já existe na `main`; fora do escopo desta fase.
+
