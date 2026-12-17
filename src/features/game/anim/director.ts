@@ -15,14 +15,14 @@ import { C } from "../pixel/official.ts";
 import { Pix, type RGB } from "../pixel/pix.ts";
 import { drawText, textWidth } from "../pixel/font.ts";
 import type { Stage } from "../pixel/stage.ts";
-import { battleLayout, battleUi, feetLine, type BattleLayout, type BattleModel } from "../scene/battle.ts";
+import { battleLayout, battleUi, feetLine, frontRow, type BattleLayout, type BattleModel } from "../scene/battle.ts";
 import { FOGUEIRA_CHAMA, SCENE_PAISAGEM, SCENE_RETRATO } from "../scene/cenario.manifest.ts";
 import { drawPix, drawSprite, spritePlace, type SpriteDraw } from "../scene/paint.ts";
 import type { Images } from "../sprites/assets.ts";
 import { SPRITES, type SpriteKey } from "../sprites/manifest.ts";
 import { Ambient } from "./ambient.ts";
 import { HERO_SHEET, type HeroState } from "./clips/hero.ts";
-import { BOSS_KEY, type ActRunner, type Cue, type EncounterDirector } from "./encontro.ts";
+import { BOSS_KEY, CHARGE_PREFIX, encounterStats, type ActRunner, type Cue, type EncounterDirector } from "./encontro.ts";
 import { blockSize, DustFx, FloatTextFx, FragmentFx, opaqueBlocks, SlashFx, SparkFx, type SpritePlace, type View } from "./fx.ts";
 import { heroAt, HIT_STOP_MS } from "./golpe.ts";
 import type { MonsterActor } from "./monstros/actor.ts";
@@ -217,9 +217,25 @@ export class BattleScene implements ActRunner {
     return busy ? 60 : AMBIENT_FPS;
   }
 
+  /** O herói leva o golpe da cobrança: tremor, faísca vermelha e, se `amount`, o "-N XP". */
+  private heroHit(t: number, now: number, amount: number | null, seed: number): void {
+    const s = this.stageNow!;
+    const d = this.director;
+    const L = this.stageData(s).L;
+    const hb = (((SPRITES[HERO_SHEET.parado] as { cell?: { h: number } }).cell?.h ?? 120) * L.hero.scale) / s.factor;
+    d.camera.shake(now, Math.max(2, Math.round(s.factor * 0.5)), 180);
+    d.fx.add(new SparkFx(t, L.hero.x, Math.round(L.hero.y - hb * 0.5), -1, seed, [C.white, C.red3, C.red2, C.red1], 7));
+    if (amount !== null) d.fx.add(new FloatTextFx(t, L.hero.x, Math.round(L.hero.y - hb - 6), floatText(`-${amount} XP`, C.red3), drawPixAt, 1500));
+  }
+
   /** O lugar de um ator: o da disposição atual ou, se já foi derrubado, o da tela no instante do golpe. */
   private spotFor(s: Stage, P: BattleLayout, a: MonsterActor): { x: number; y: number; scale: number } | null {
     if (a.key === BOSS_KEY) return P.boss;
+    if (a.key.startsWith(CHARGE_PREFIX)) {
+      // monstros de ontem na cobrança: os lugares da fileira da frente, na ordem da cobrança
+      const p = frontRow(s)[this.director.chargeOrder.indexOf(a.key)];
+      return p ? { ...p, scale: s.spr } : null;
+    }
     const now = P.slots.find((x) => x.key === a.key);
     if (now || !a.placedIn) return now ?? null;
     const id = `${s.W}x${s.H}@${s.factor}#${a.placedIn.join("|")}#${this.director.actor(BOSS_KEY) !== undefined}`;
@@ -235,7 +251,7 @@ export class BattleScene implements ActRunner {
   /** Onde o ator está agora (pés) e para onde olha, pela coreografia dele. */
   private posOf(a: MonsterActor, spot: { x: number; y: number }, t: number, L: BattleLayout): Pos {
     const s = this.stageNow!;
-    return a.rig.choreo?.at?.(a.state, a.elapsed(t), { spot, hero: { x: L.hero.x, y: L.hero.y }, S: s.S, W: s.W }) ?? standStill(spot);
+    return a.rig.choreo?.at?.(a.mode, a.elapsed(t), { spot, hero: { x: L.hero.x, y: L.hero.y }, S: s.S, W: s.W }) ?? standStill(spot);
   }
 
   /** Um ator com quadros próprios: o quadro atual da folha, no lugar e espelhado; o clarão no começo do dano. */
@@ -345,6 +361,9 @@ export class BattleScene implements ActRunner {
     const s = this.stageNow;
     if (!s) return;
     const d = this.director;
+    const log = encounterStats.cues;
+    log.push(`${c.kind}:${"key" in c ? c.key : ""}:${"name" in c ? c.name : "amount" in c ? String(c.amount) : ""}`);
+    if (log.length > 600) log.splice(0, log.length - 600);
     switch (c.kind) {
       case "entrance": {
         if (d.actor(c.key)?.rig.framed) return;
@@ -361,14 +380,13 @@ export class BattleScene implements ActRunner {
         if (b && place) d.fx.add(new FragmentFx(t, place, this.blocksOf(b.sprite, place), place.left, 99, true));
         return;
       }
-      case "charge": {
-        const L = this.stageData(s).L;
-        const hb = (((SPRITES[HERO_SHEET.parado] as { cell?: { h: number } }).cell?.h ?? 120) * L.hero.scale) / s.factor;
-        d.camera.shake(now, Math.max(2, Math.round(s.factor * 0.5)), 180);
-        d.fx.add(new SparkFx(t, L.hero.x, Math.round(L.hero.y - hb * 0.5), -1, 77, [C.white, C.red3, C.red2, C.red1], 7));
-        d.fx.add(new FloatTextFx(t, L.hero.x, Math.round(L.hero.y - hb - 6), floatText(`-${c.amount} XP`, C.red3), drawPixAt, 1500));
+      case "charge":
+        this.heroHit(t, now, c.amount, 77);
         return;
-      }
+      case "chargeHit":
+        // o golpe de um monstro de ontem: o mesmo dano no herói da fase 1, no quadro do golpe ("-N XP" só no 1º)
+        this.heroHit(t, now, c.amount, 77 + d.chargeOrder.indexOf(c.key) * 11);
+        return;
       case "slash": {
         const sl = this.spotOf(c.key, c.order);
         if (!sl) return;

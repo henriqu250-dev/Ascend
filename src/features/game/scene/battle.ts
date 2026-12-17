@@ -97,6 +97,12 @@ function hitFor(key: SpriteKey, scale: number, x: number, y: number, s: Stage): 
 /** Quantos monstros cabem na praça: 6, ou 3 quando o chefe está na onda (os outros ficam no "+N"). */
 export const slotCount = (boss: BattleModel["boss"]): number => (boss && boss.state === "lutando" ? 3 : 6);
 
+/** Os três lugares da fileira da frente (pés), os mesmos da disposição da batalha (a cobrança usa só estes). */
+export function frontRow(s: Pick<Stage, "S" | "H">): { x: number; y: number }[] {
+  const FY = feetLine(s.H);
+  return [s.S + 88, s.S + 126, s.S + 164].map((x) => ({ x, y: FY + 36 }));
+}
+
 export function battleLayout(s: Stage, m: Pick<BattleModel, "tasks" | "boss" | "pet" | "selected">): BattleLayout {
   const { S, H, spr } = s;
   const FY = feetLine(H);
@@ -112,7 +118,7 @@ export function battleLayout(s: Stage, m: Pick<BattleModel, "tasks" | "boss" | "
   const pending = m.tasks.filter((t) => t.status === "pendente");
   const wave = monstersForWave(m.tasks);
   // duas fileiras bem separadas na praça (a da frente quase na borda de baixo), alternando entre elas
-  const front = [S + 88, S + 126, S + 164];
+  const front = frontRow(s).map((p) => p.x);
   const back = [S + 106, S + 144, S + 180];
   const spots = boss
     ? front.map((x) => ({ x, y: FY + 36 }))

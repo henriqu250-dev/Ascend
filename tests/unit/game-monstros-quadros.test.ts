@@ -211,3 +211,188 @@ describe("ponto dos efeitos", () => {
     assert.deepEqual(fxPoint({ x: 10, y: 20 }, place, 96, true, 5), { x: Math.round((1000 + 85.5 * 2) / 5), y: Math.round((500 + 20.5 * 2) / 5) });
   });
 });
+
+describe("eventos no primeiro quadro", () => {
+  test("disparam quando o estado começa e de novo a cada volta (uma vez por volta)", async () => {
+    const { Animator } = await import("../../src/features/game/anim/machine.ts");
+    const a = new Animator(
+      {
+        parado: { clip: { name: "parado", frames: [0], fps: 1, mode: "loop" }, priority: 0 },
+        corre: { clip: { name: "corre", frames: [0, 1, 2], durations: [100, 100, 100], mode: "loop", events: [{ frame: 0, name: "passo" }, { frame: 2, name: "meio" }] }, priority: 1 },
+        pula: { clip: { name: "pula", frames: [0, 1], durations: [50, 50], mode: "once", events: [{ frame: 0, name: "salto" }] }, priority: 1, next: "corre" },
+      },
+      "parado",
+      0,
+    );
+    a.play("corre", 1000, { force: true });
+    const got: string[] = [];
+    for (let t = 1000; t <= 1700; t += 16) got.push(...a.update(t).map((e) => e.name));
+    // começa em 1000 (passo), 1200 (meio), 1300 (passo), 1500 (meio), 1600 (passo)
+    assert.deepEqual(got, ["passo", "meio", "passo", "meio", "passo"]);
+    // a troca automática no fim de um estado de uma vez só também dispara o evento do 1º quadro do próximo
+    const b: string[] = [];
+    a.play("pula", 2000, { force: true });
+    for (let t = 2000; t <= 2160; t += 16) b.push(...a.update(t).map((e) => e.name));
+    assert.deepEqual(b, ["salto", "fim", "passo"]);
+  });
+
+  test("no diretor: o evento do quadro 0 da entrada chega como efeito, uma vez", () => {
+    const data: FramedRigData = { ...TEST_DATA, clips: { ...TEST_DATA.clips, entrance: { frames: [3, 4], durations: [300, 200], events: [{ frame: 0, name: "corre" }, { frame: 1, name: "encaixe" }] } } };
+    const cast: Cast = { spriteOf: () => "monstros/slime", boss: null, rig: () => framedRig(data) };
+    const d = new EncounterDirector(D1, emptySeen(D1), async () => {});
+    const r = new FakeRunner();
+    d.sync(input([["a", "pendente"]]), cast, 0);
+    run(d, r, 0, 2000);
+    assert.deepEqual(r.of("frame").map((c) => (c.cue as { name: string }).name), ["corre", "encaixe"]);
+  });
+});
+
+describe("saída do ator (cobrança)", () => {
+  const data: FramedRigData = { ...TEST_DATA, clips: { ...TEST_DATA.clips, exit: { frames: [4, 3], durations: [150, 150], events: [{ frame: 0, name: "foge" }] } } };
+
+  test("toca o clipe de saída com os eventos (o do 1º quadro também) e some no fim", async () => {
+    const { MonsterActor } = await import("../../src/features/game/anim/monstros/actor.ts");
+    const a = new MonsterActor("ontem:a", "monstros/slime", framedRig(data), 0);
+    a.to("idle", 0);
+    assert.equal(a.leave(500), true);
+    assert.equal(a.mode, "exit");
+    assert.equal(a.frame(520), 4);
+    assert.equal(a.frame(700), 3);
+    assert.equal(a.elapsed(700), 200);
+    const ev: string[] = [];
+    for (let t = 500; t <= 900; t += 16) ev.push(...a.update(t).map((e) => `${e.state}:${e.name}`));
+    assert.deepEqual(ev, ["exit:foge", "exit:fim"]);
+    assert.equal(a.visible(), false, "some depois da saída");
+    assert.equal(a.gone, true);
+  });
+
+  test("só quem tem quadros sai assim, e uma vez", async () => {
+    const { MonsterActor } = await import("../../src/features/game/anim/monstros/actor.ts");
+    const still = new MonsterActor("ontem:b", "monstros/slime", stillRig(), 0);
+    assert.equal(still.leave(10), false);
+    const a = new MonsterActor("ontem:a", "monstros/slime", framedRig(data), 0);
+    a.to("idle", 0);
+    assert.equal(a.leave(10), true);
+    assert.equal(a.leave(20), false);
+    assert.equal(a.mode, "exit");
+  });
+});
+
+describe("cobrança com os monstros de ontem", () => {
+  const data: FramedRigData = { ...TEST_DATA, clips: { ...TEST_DATA.clips, exit: { frames: [4, 3], durations: [150, 150], events: [{ frame: 0, name: "foge" }] } } };
+  const ATTACK = 400; // 100 + 120 + 180
+  const EXIT = 300;
+  function visit(missed: string[], tasks: [string, TaskStatus][] = []): VisitInput {
+    return { ...input(tasks), yesterday: { missed, loss: 7 } };
+  }
+  const framedCharge: Cast = { spriteOf: () => "monstros/slime", boss: null, rig: (s) => (s === "monstros/esqueleto" ? stillRig() : framedRig(data)), chargeSprite: () => "monstros/slime" };
+
+  test("aparecem de pé na fileira da frente, atacam um por vez, o dano sai no golpe e cada um vai embora", () => {
+    const d = new EncounterDirector(D1, emptySeen(D1), async () => {});
+    const r = new FakeRunner();
+    d.sync(visit(["rotina:a", "rotina:b"]), framedCharge, 0);
+    const states: Record<string, string[]> = { "ontem:rotina:a": [], "ontem:rotina:b": [] };
+    let start = -1;
+    for (let t = 0; t <= 4000; t += 16) {
+      d.update(t, t, r, true);
+      if (start < 0 && d.actor("ontem:rotina:a")) start = t;
+      for (const k of Object.keys(states)) {
+        const m = d.actor(k)?.mode ?? "gone";
+        if (states[k]!.at(-1) !== m) states[k]!.push(m);
+      }
+    }
+    assert.deepEqual(d.chargeOrder, ["ontem:rotina:a", "ontem:rotina:b"]);
+    assert.deepEqual(states["ontem:rotina:a"], ["gone", "idle", "attack", "exit", "gone"]);
+    assert.deepEqual(states["ontem:rotina:b"], ["gone", "idle", "attack", "exit", "gone"]);
+    assert.equal(r.of("charge").length, 0, "sem o dano solto da fase 1");
+    const hits = r.of("chargeHit");
+    assert.deepEqual(hits.map((h) => h.cue), [
+      { kind: "chargeHit", key: "ontem:rotina:a", amount: 7 },
+      { kind: "chargeHit", key: "ontem:rotina:b", amount: null },
+    ]);
+    // o golpe sai no quadro do golpe (100 ms depois do começo do ataque) e o segundo só ataca depois que o primeiro terminou
+    const [h1, h2] = hits.map((h) => h.t);
+    assert.ok(h2! - h1! >= ATTACK, `o segundo golpe veio ${h2! - h1!} ms depois do primeiro`);
+    // os eventos da saída também chegam (o do 1º quadro incluído)
+    assert.deepEqual(r.of("frame").filter((c) => (c.cue as { name: string }).name === "foge").length, 2);
+    assert.equal(d.presenting, false, "a cobrança acabou");
+    assert.equal(d.seen.chargeShown, true);
+  });
+
+  test("a cobrança dura o que os ataques e as saídas duram", () => {
+    const d = new EncounterDirector(D1, emptySeen(D1), async () => {});
+    const r = new FakeRunner();
+    d.sync(visit(["rotina:a"]), framedCharge, 0);
+    let endAt = -1;
+    for (let t = 0; t <= 4000; t += 16) {
+      d.update(t, t, r, true);
+      if (endAt < 0 && t > 300 && !d.presenting) endAt = t;
+    }
+    // começa em 250, fica de pé 300, ataca 400 e sai 300 (+ uma folga curta)
+    assert.ok(endAt >= 250 + 300 + ATTACK + EXIT, `acabou em ${endAt}`);
+    assert.ok(endAt <= 250 + 300 + ATTACK + EXIT + 200, `acabou tarde demais (${endAt})`);
+  });
+
+  test("monstros de ontem sem quadros próprios: a cobrança da fase 1 (só o dano no herói)", () => {
+    const d = new EncounterDirector(D1, emptySeen(D1), async () => {});
+    const r = new FakeRunner();
+    d.sync(visit(["rotina:a"]), { ...framedCharge, chargeSprite: () => "monstros/esqueleto" }, 0);
+    run(d, r, 0, 2000);
+    assert.equal(r.of("charge").length, 1);
+    assert.equal(r.of("chargeHit").length, 0);
+    assert.deepEqual(d.chargeOrder, []);
+    assert.equal(d.actor("ontem:rotina:a"), undefined);
+  });
+
+  test("o hábito de ontem e o de hoje com a mesma chave são dois atores (o de hoje continua na fila de hoje)", () => {
+    const d = new EncounterDirector(D1, emptySeen(D1), async () => {});
+    const r = new FakeRunner();
+    d.sync(visit(["rotina:a"], [["rotina:a", "pendente"]]), framedCharge, 0);
+    run(d, r, 0, 700);
+    assert.ok(d.actor("ontem:rotina:a"), "o de ontem está na cobrança");
+    assert.ok(d.actor("rotina:a"), "o de hoje espera a entrada dele");
+    assert.deepEqual(d.standing(), ["rotina:a"]);
+    // um sync no meio da cobrança não apaga o de ontem
+    d.sync(visit(["rotina:a"], [["rotina:a", "pendente"]]), framedCharge, 700);
+    assert.ok(d.actor("ontem:rotina:a"));
+    run(d, r, 716, 4000);
+    assert.equal(r.of("entrance").length, 1, "depois da cobrança, a entrada do de hoje");
+  });
+
+  test("pular no meio da cobrança tira os monstros de ontem e não repete nada", () => {
+    const d = new EncounterDirector(D1, emptySeen(D1), async () => {});
+    const r = new FakeRunner();
+    d.sync(visit(["rotina:a", "rotina:b"]), framedCharge, 0);
+    run(d, r, 0, 700);
+    d.skip(700, 700, r);
+    run(d, r, 716, 4000);
+    assert.equal(d.actor("ontem:rotina:a"), undefined);
+    assert.equal(d.actor("ontem:rotina:b"), undefined);
+    assert.deepEqual(d.chargeOrder, []);
+    assert.ok(r.of("chargeHit").length <= 1);
+    assert.equal(d.seen.chargeShown, true);
+  });
+
+  test("recriar a cena no meio da cobrança não repete golpes nem saídas", () => {
+    const d = new EncounterDirector(D1, emptySeen(D1), async () => {});
+    const first = new FakeRunner();
+    d.sync(visit(["rotina:a", "rotina:b"]), framedCharge, 0);
+    run(d, first, 0, 800);
+    const second = new FakeRunner();
+    d.sync(visit(["rotina:a", "rotina:b"]), framedCharge, 800);
+    run(d, second, 816, 4000);
+    assert.equal(first.of("chargeHit").length + second.of("chargeHit").length, 2);
+    const foge = (r: FakeRunner) => r.of("frame").filter((c) => (c.cue as { name: string }).name === "foge").length;
+    assert.equal(foge(first) + foge(second), 2);
+  });
+
+  test("reduzir movimento: nada de cobrança na tela", () => {
+    const d = new EncounterDirector(D1, emptySeen(D1), async () => {});
+    const r = new FakeRunner();
+    d.sync(visit(["rotina:a"]), framedCharge, 0);
+    for (let t = 0; t <= 2000; t += 16) d.update(t, t, r, false);
+    assert.equal(d.actor("ontem:rotina:a"), undefined);
+    assert.equal(r.cues.length, 0);
+    assert.equal(d.seen.chargeShown, true);
+  });
+});

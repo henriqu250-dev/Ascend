@@ -243,6 +243,8 @@ function BattleView({ game }: { game: LoadedGame }) {
 
   const yesterday = game.yesterday;
   const prev = state.days.length >= 2 ? state.days.at(-2)! : null;
+  // os monstros que as tarefas de ontem tinham (a cobrança mostra os das perdidas)
+  const yesterdayMonsters = useMemo(() => (yesterday ? monstersForWave(yesterday.wave) : new Map<string, never>()), [yesterday]);
   useEffect(() => {
     const pending = tasks.filter((t) => t.status === "pendente");
     const input: VisitInput = {
@@ -253,13 +255,22 @@ function BattleView({ game }: { game: LoadedGame }) {
       yesterday:
         prev && yesterday && prev.xpLost + prev.hpLost > 0 ? { missed: yesterday.wave.filter((t) => t.status === "perdido").map((t) => t.key), loss: prev.xpLost } : null,
     };
-    director.sync(input, { spriteOf: (key) => monsterSprite(monsters.get(key) ?? "slime"), boss: boss ? bossSprite(boss.kind) : null }, director.peekTime(performance.now()));
+    const chargeSprite = (key: string) => {
+      const m = yesterdayMonsters.get(key);
+      return m ? monsterSprite(m) : null;
+    };
+    director.sync(input, { spriteOf: (key) => monsterSprite(monsters.get(key) ?? "slime"), boss: boss ? bossSprite(boss.kind) : null, chargeSprite }, director.peekTime(performance.now()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [director, tasks, boss?.kind, boss?.state, monsters, prev, yesterday, today]);
+  }, [director, tasks, boss?.kind, boss?.state, monsters, prev, yesterday, yesterdayMonsters, today]);
 
   const keys = useMemo(
-    () => [...battleSprites(battleLayout({ W: 216, H: 441, S: 12, factor: 5, spr: 2, css: 1, dpr: 1 }, model)), ...[...monsters.values()].map(monsterSprite), ...(boss ? [bossSprite(boss.kind)] : [])],
-    [model, monsters, boss?.kind],
+    () => [
+      ...battleSprites(battleLayout({ W: 216, H: 441, S: 12, factor: 5, spr: 2, css: 1, dpr: 1 }, model)),
+      ...[...monsters.values()].map(monsterSprite),
+      ...[...yesterdayMonsters.values()].map(monsterSprite),
+      ...(boss ? [bossSprite(boss.kind)] : []),
+    ],
+    [model, monsters, yesterdayMonsters, boss?.kind],
   );
   const images = useImages(keys);
   const flame = useFile(FOGUEIRA_CHAMA_FILE);
@@ -274,8 +285,16 @@ function BattleView({ game }: { game: LoadedGame }) {
       files.add(data.sheets[0]!);
       if (t.status === "pendente" && !entered.has(t.key)) files.add(data.sheets[1]!);
     }
+    // a cobrança de ontem, se ainda vai aparecer: o ataque (folha) e a saída (entrada)
+    if (!game.seen.chargeShown && yesterday) {
+      for (const t of yesterday.wave) {
+        const m = t.status === "perdido" ? yesterdayMonsters.get(t.key) : undefined;
+        const data = m ? framedDataFor(monsterSprite(m)) : undefined;
+        if (data) data.sheets.forEach((f) => files.add(f));
+      }
+    }
     return [...files];
-  }, [tasks, monsters, game.seen]);
+  }, [tasks, monsters, game.seen, yesterday, yesterdayMonsters]);
   const sheets = useSheets(sheetFiles);
 
   const sceneRef = useRef<BattleScene | null>(null);
