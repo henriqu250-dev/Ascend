@@ -106,6 +106,8 @@ class Piece:
     fill_from: list | None = None
     #: a peça tem o rosto (nunca gira)
     face: bool = False
+    #: em que camada o buraco é tapado (padrão: o corpo); as cores vêm dessa mesma camada
+    fill_into: str | None = None
 
 
 @dataclass
@@ -148,15 +150,16 @@ class Character:
             taken |= m
             masks[p.name] = m
         masks[body.name] = opaque & ~taken
-        body_img = np.where(masks[body.name][..., None], self.official, 0).astype(np.uint8)
+        imgs = {n: np.where(m[..., None], self.official, 0).astype(np.uint8) for n, m in masks.items()}
         for p in pieces:
             if p.fill:
+                into = p.fill_into or body.name
                 hole = masks[p.name] & rig.poly_mask(self.official.shape, p.fill)
-                src = masks[body.name] & (rig.poly_mask(self.official.shape, p.fill_from) if p.fill_from else True)
-                body_img = fill_nearest(body_img, self.official, hole, src)
+                src = masks[into] & (rig.poly_mask(self.official.shape, p.fill_from) if p.fill_from else True)
+                imgs[into] = fill_nearest(imgs[into], self.official, hole, src)
         for p in pieces:
-            self.layers[p.name] = (np.where(masks[p.name][..., None], self.official, 0).astype(np.uint8), p)
-        self.layers[body.name] = (body_img, body)
+            self.layers[p.name] = (imgs[p.name], p)
+        self.layers[body.name] = (imgs[body.name], body)
         faces = [n for n, (_, p) in self.layers.items() if p.face or (self.face_mask & masks[n]).sum() > self.face_mask.sum() // 2]
         self.face_piece = faces[0] if faces else body.name
         self.order = sorted(self.layers, key=lambda n: self.layers[n][1].z)
