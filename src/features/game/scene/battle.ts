@@ -103,18 +103,6 @@ export function frontRow(s: Pick<Stage, "S" | "H">): { x: number; y: number }[] 
   return [s.S + 88, s.S + 126, s.S + 164].map((x) => ({ x, y: FY + 36 }));
 }
 
-/**
- * Os lugares dos monstros na praça, na ordem em que são ocupados: duas fileiras bem separadas (a da frente quase
- * na borda de baixo), alternando entre elas; num dia de chefe, só a da frente.
- */
-export function monsterSpots(s: Pick<Stage, "S" | "H">, boss: boolean): { x: number; y: number }[] {
-  const FY = feetLine(s.H);
-  const front = frontRow(s);
-  if (boss) return front;
-  const back = [s.S + 106, s.S + 144, s.S + 180];
-  return [front[0]!, { x: back[0]!, y: FY - 18 }, front[1]!, { x: back[1]!, y: FY - 18 }, front[2]!, { x: back[2]!, y: FY - 18 }];
-}
-
 export function battleLayout(s: Stage, m: Pick<BattleModel, "tasks" | "boss" | "pet" | "selected">): BattleLayout {
   const { S, H, spr } = s;
   const FY = feetLine(H);
@@ -129,7 +117,12 @@ export function battleLayout(s: Stage, m: Pick<BattleModel, "tasks" | "boss" | "
   })() : null;
   const pending = m.tasks.filter((t) => t.status === "pendente");
   const wave = monstersForWave(m.tasks);
-  const spots = monsterSpots(s, !!boss);
+  // duas fileiras bem separadas na praça (a da frente quase na borda de baixo), alternando entre elas
+  const front = frontRow(s).map((p) => p.x);
+  const back = [S + 106, S + 144, S + 180];
+  const spots = boss
+    ? front.map((x) => ({ x, y: FY + 36 }))
+    : [front[0]!, back[0]!, front[1]!, back[1]!, front[2]!, back[2]!].map((x, i) => ({ x, y: i % 2 === 0 ? FY + 36 : FY - 18 }));
   const slots: Slot[] = pending.slice(0, spots.length).map((t, i) => {
     const monster = wave.get(t.key)!;
     const sprite = monsterSprite(monster);
