@@ -287,7 +287,29 @@ describe("cobrança com os monstros de ontem", () => {
   }
   const framedCharge: Cast = { spriteOf: () => "monstros/slime", boss: null, rig: (s) => (s === "monstros/esqueleto" ? stillRig() : framedRig(data)), chargeSprite: () => "monstros/slime" };
 
-  test("aparecem de pé na fileira da frente, atacam um por vez, o dano sai no golpe e cada um vai embora", () => {
+  test("ficam nos lugares da onda (frente, trás, frente; só a frente num dia de chefe), sem se amontoar", async () => {
+    const { BattleScene } = await import("../../src/features/game/anim/director.ts");
+    const { battleLayout, feetLine } = await import("../../src/features/game/scene/battle.ts");
+    const { stageFor } = await import("../../src/features/game/pixel/stage.ts");
+    const phone = stageFor(360, 735, 3)!;
+    const { S } = phone;
+    const FY = feetLine(phone.H);
+    const keys = ["ontem:rotina:a", "ontem:rotina:b", "ontem:rotina:c"];
+    const where = (boss: "lutando" | null) => {
+      const d = new EncounterDirector(D1, { ...emptySeen(D1), bossIntro: true }, async () => {});
+      d.sync({ ...visit(["rotina:a", "rotina:b", "rotina:c"]), boss }, framedCharge, 0);
+      const r = new FakeRunner();
+      for (let t = 0; t <= 2000 && !keys.every((k) => d.actor(k)); t += 16) d.update(t, t, r, true);
+      const model = { tasks: [], level: 1, xp: 0, xpMax: 150, hp: 100, hpMax: 100, coins: 0, wave: 2, done: 0, missed: 0, clean: false, boss: boss ? { kind: "golem" as const, state: boss } : null, pet: null, selected: null, info: null };
+      const scene = new BattleScene(model, d, {}, null) as unknown as { spotFor(s: typeof phone, P: ReturnType<typeof battleLayout>, a: unknown): { x: number; y: number } | null };
+      const P = battleLayout(phone, model);
+      return keys.map((k) => { const p = scene.spotFor(phone, P, d.actor(k)); return p && [p.x, p.y]; });
+    };
+    assert.deepEqual(where(null), [[S + 88, FY + 36], [S + 106, FY - 18], [S + 126, FY + 36]]);
+    assert.deepEqual(where("lutando"), [[S + 88, FY + 36], [S + 126, FY + 36], [S + 164, FY + 36]]);
+  });
+
+  test("aparecem de pé, atacam um por vez, o dano sai no golpe e cada um vai embora", () => {
     const d = new EncounterDirector(D1, emptySeen(D1), async () => {});
     const r = new FakeRunner();
     d.sync(visit(["rotina:a", "rotina:b"]), framedCharge, 0);

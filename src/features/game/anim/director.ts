@@ -15,7 +15,7 @@ import { C } from "../pixel/official.ts";
 import { Pix, type RGB } from "../pixel/pix.ts";
 import { drawText, textWidth } from "../pixel/font.ts";
 import type { Stage } from "../pixel/stage.ts";
-import { battleLayout, battleUi, feetLine, frontRow, type BattleLayout, type BattleModel } from "../scene/battle.ts";
+import { battleLayout, battleUi, feetLine, monsterSpots, type BattleLayout, type BattleModel } from "../scene/battle.ts";
 import { FOGUEIRA_CHAMA, SCENE_PAISAGEM, SCENE_RETRATO } from "../scene/cenario.manifest.ts";
 import { drawPix, drawSprite, spritePlace, type SpriteDraw } from "../scene/paint.ts";
 import type { Images } from "../sprites/assets.ts";
@@ -232,8 +232,8 @@ export class BattleScene implements ActRunner {
   private spotFor(s: Stage, P: BattleLayout, a: MonsterActor): { x: number; y: number; scale: number } | null {
     if (a.key === BOSS_KEY) return P.boss;
     if (a.key.startsWith(CHARGE_PREFIX)) {
-      // monstros de ontem na cobrança: os lugares da fileira da frente, na ordem da cobrança
-      const p = frontRow(s)[this.director.chargeOrder.indexOf(a.key)];
+      // monstros de ontem na cobrança: os mesmos lugares de uma onda, na ordem da cobrança
+      const p = monsterSpots(s, !!P.boss)[this.director.chargeOrder.indexOf(a.key)];
       return p ? { ...p, scale: s.spr } : null;
     }
     const now = P.slots.find((x) => x.key === a.key);
