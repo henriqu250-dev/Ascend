@@ -7,6 +7,9 @@
 //   em blocos dos próprios pixels; o herói volta andando (espelhado). Até 3 um a um; o resto se desfaz junto.
 // - Cobrança (dano de ontem): faíscas vermelhas no herói e o "-N XP".
 // - Chefe: monta-se como os monstros; na derrota se desfaz.
+// - Monstros com quadros próprios (fase 2): desenhados quadro a quadro da folha, espelhados para olhar o herói, no
+//   caminho da coreografia; os eventos dos quadros viram efeitos; o dano começa com um clarão branco; a derrota toca
+//   inteira e só no fim o último quadro se desfaz em blocos.
 // Tudo no relógio do jogo (o congelamento para tudo junto); o tremor e a interface seguem o tempo real.
 import { C } from "../pixel/official.ts";
 import { Pix, type RGB } from "../pixel/pix.ts";
@@ -22,6 +25,9 @@ import { HERO_SHEET, type HeroState } from "./clips/hero.ts";
 import { BOSS_KEY, type ActRunner, type Cue, type EncounterDirector } from "./encontro.ts";
 import { blockSize, DustFx, FloatTextFx, FragmentFx, opaqueBlocks, SlashFx, SparkFx, type SpritePlace, type View } from "./fx.ts";
 import { heroAt, HIT_STOP_MS } from "./golpe.ts";
+import type { MonsterActor } from "./monstros/actor.ts";
+import { fxPoint, standStill, type FxSpec, type Pos } from "./monstros/coreografia.ts";
+import { drawFrameRect, frameCanvas, frameRect, HIT_FLASH_MS } from "./monstros/desenho.ts";
 import { SceneHost } from "./scene-host.ts";
 import { flameFrame, sceneToLogical, sceneView } from "./scenery.ts";
 
@@ -42,12 +48,12 @@ export function floatText(text: string, color: RGB): Pix {
 // ---------- leitura da transparência das imagens (para os blocos dos fragmentos) ----------
 
 const alphaCache = new WeakMap<object, (x: number, y: number) => number>();
-function alphaOf(img: HTMLImageElement): (x: number, y: number) => number {
+function alphaOf(img: HTMLImageElement | HTMLCanvasElement): (x: number, y: number) => number {
   const hit = alphaCache.get(img);
   if (hit) return hit;
   const c = document.createElement("canvas");
-  c.width = img.naturalWidth;
-  c.height = img.naturalHeight;
+  c.width = img instanceof HTMLImageElement ? img.naturalWidth : img.width;
+  c.height = img instanceof HTMLImageElement ? img.naturalHeight : img.height;
   const g = c.getContext("2d", { willReadFrequently: true })!;
   g.drawImage(img, 0, 0);
   const data = g.getImageData(0, 0, c.width, c.height).data;
@@ -90,11 +96,15 @@ export class BattleScene implements ActRunner {
   readonly director: EncounterDirector;
   private readonly images: Images;
   private readonly flame: HTMLImageElement | null;
-  constructor(model: BattleModel, director: EncounterDirector, images: Images, flame: HTMLImageElement | null) {
+  /** Folhas dos monstros com quadros próprios, pelo arquivo (game/animacao/<id>/...). */
+  private readonly sheets: Readonly<Record<string, HTMLImageElement>>;
+  private readonly heldLayouts = new Map<string, BattleLayout>();
+  constructor(model: BattleModel, director: EncounterDirector, images: Images, flame: HTMLImageElement | null, sheets: Readonly<Record<string, HTMLImageElement>> = {}) {
     this.model = model;
     this.director = director;
     this.images = images;
     this.flame = flame;
+    this.sheets = sheets;
   }
 
   private stageData(s: Stage): PerStage {
@@ -165,7 +175,7 @@ export class BattleScene implements ActRunner {
     const view: View = { ctx, factor: s.factor, ox: 0, oy: 0 };
     if (motion) ambient.draw(view, t);
 
-    const draws: (SpriteDraw & { after?: () => void })[] = [];
+    const draws: (SpriteDraw & { after?: () => void; paint?: () => void })[] = [];
     for (const dc of L.decor) {
       const draw: SpriteDraw & { after?: () => void } = { key: dc.sprite, x: dc.x, y: dc.y, scale: dc.scale };
       if (dc.sprite === "extras/fogueira" && this.flame && motion) {
@@ -183,12 +193,19 @@ export class BattleScene implements ActRunner {
     const P = this.placedLayout(s, d.standing());
     for (const a of d.actorList()) {
       if (!a.visible()) continue;
-      const spot = a.key === BOSS_KEY ? P.boss : P.slots.find((x) => x.key === a.key);
-      if (spot) draws.push({ key: a.sprite, x: spot.x, y: spot.y, scale: spot.scale });
+      const spot = this.spotFor(s, P, a);
+      if (!spot) continue;
+      if (!a.rig.framed) {
+        draws.push({ key: a.sprite, x: spot.x, y: spot.y, scale: spot.scale });
+        continue;
+      }
+      const pos = motion ? this.posOf(a, spot, t, L) : standStill(spot);
+      draws.push({ key: a.sprite, x: pos.x, y: pos.y, scale: spot.scale, flip: pos.flip, paint: () => this.drawFramed(ctx, s, a, pos, spot.scale, t, motion) });
     }
     draws.sort((a, b) => a.y - b.y);
     for (const dr of draws) {
-      drawSprite(ctx, s, this.images, dr);
+      if (dr.paint) dr.paint();
+      else drawSprite(ctx, s, this.images, dr);
       dr.after?.();
     }
     if (motion) d.fx.draw(view, t);
@@ -198,6 +215,90 @@ export class BattleScene implements ActRunner {
     if (!motion) return 0;
     const busy = d.presenting || d.fx.busy(t) || d.camera.busy(now) || d.isFrozen(now);
     return busy ? 60 : AMBIENT_FPS;
+  }
+
+  /** O lugar de um ator: o da disposição atual ou, se já foi derrubado, o da tela no instante do golpe. */
+  private spotFor(s: Stage, P: BattleLayout, a: MonsterActor): { x: number; y: number; scale: number } | null {
+    if (a.key === BOSS_KEY) return P.boss;
+    const now = P.slots.find((x) => x.key === a.key);
+    if (now || !a.placedIn) return now ?? null;
+    const id = `${s.W}x${s.H}@${s.factor}#${a.placedIn.join("|")}#${this.director.actor(BOSS_KEY) !== undefined}`;
+    let held = this.heldLayouts.get(id);
+    if (!held) {
+      held = this.layoutFor(s, a.placedIn);
+      if (this.heldLayouts.size > 16) this.heldLayouts.clear();
+      this.heldLayouts.set(id, held);
+    }
+    return held.slots.find((x) => x.key === a.key) ?? null;
+  }
+
+  /** Onde o ator está agora (pés) e para onde olha, pela coreografia dele. */
+  private posOf(a: MonsterActor, spot: { x: number; y: number }, t: number, L: BattleLayout): Pos {
+    const s = this.stageNow!;
+    return a.rig.choreo?.at?.(a.state, a.elapsed(t), { spot, hero: { x: L.hero.x, y: L.hero.y }, S: s.S, W: s.W }) ?? standStill(spot);
+  }
+
+  /** Um ator com quadros próprios: o quadro atual da folha, no lugar e espelhado; o clarão no começo do dano. */
+  private drawFramed(ctx: CanvasRenderingContext2D, s: Stage, a: MonsterActor, pos: Pos, scale: number, t: number, motion: boolean): void {
+    const data = a.rig.framed!;
+    const idx = motion ? a.frame(t) : data.clips.idle.frames[0]!;
+    const place = spritePlace(s, { key: a.sprite, x: pos.x, y: pos.y, scale, flip: pos.flip });
+    const r = frameRect(data, idx, place, pos.flip);
+    const img = this.sheets[data.sheets[r.sheet]!];
+    if (!img) {
+      // folha ainda não chegou: a pose oficial (o quadro 0 da espera é ela)
+      drawSprite(ctx, s, this.images, { key: a.sprite, x: pos.x, y: pos.y, scale, flip: pos.flip });
+      return;
+    }
+    drawFrameRect(ctx, img, r, pos.flip);
+    if (motion && a.state === "hit" && a.elapsed(t) < HIT_FLASH_MS) ctx.drawImage(frameCanvas(img, data, idx, pos.flip, true), r.x, r.y, r.w, r.h);
+  }
+
+  /** Os efeitos de um evento de quadro, no ponto do desenho onde o ator está agora. */
+  private frameFx(key: string, name: string, t: number, now: number): void {
+    const s = this.stageNow!;
+    const d = this.director;
+    const a = d.actor(key);
+    const specs: readonly FxSpec[] | undefined = a?.rig.choreo?.fx?.[name];
+    if (!a || !specs?.length) return;
+    const L = this.stageData(s).L;
+    const spot = this.spotFor(s, this.placedLayout(s, d.standing()), a);
+    if (!spot) return;
+    const pos = this.posOf(a, spot, t, L);
+    const place = spritePlace(s, { key: a.sprite, x: pos.x, y: pos.y, scale: spot.scale, flip: pos.flip });
+    const w = a.rig.framed?.size.w ?? 0;
+    specs.forEach((f, i) => {
+      const seed = Math.floor(t) * 7 + i;
+      if (f.kind === "shake") {
+        d.camera.shake(now, Math.max(1, Math.round(f.px * s.factor)), f.ms);
+        return;
+      }
+      const p = fxPoint(f, place, w, pos.flip, s.factor);
+      const colors = f.colors?.map((c) => C[c]);
+      if (f.kind === "spark") d.fx.add(new SparkFx(t, p.x, p.y, pos.flip ? -1 : 1, seed, colors, f.n ?? 4));
+      else d.fx.add(new DustFx(t, p.x, p.y, seed, f.n ?? 4, colors));
+    });
+  }
+
+  /** Fim da derrota com quadros: o último quadro se desfaz em blocos, onde ele estava. */
+  private defeatEnd(c: Extract<Cue, { kind: "defeatEnd" }>, t: number): void {
+    const s = this.stageNow!;
+    const d = this.director;
+    const sl = this.layoutFor(s, c.order).slots.find((x) => x.key === c.key);
+    const data = (d.actor(c.key) ?? null)?.rig.framed;
+    if (!sl || !data) return;
+    const flip = true;
+    const place = spritePlace(s, { key: sl.sprite, x: sl.x, y: sl.y, scale: sl.scale, flip });
+    const r = frameRect(data, c.frame, place, flip);
+    const img = this.sheets[data.sheets[r.sheet]!];
+    if (img) {
+      const canvas = frameCanvas(img, data, c.frame, flip);
+      const fp: SpritePlace = { img: canvas, sx: 0, sy: 0, sw: r.sw, sh: r.sh, left: r.x, top: r.y, k: place.k, ground: place.ground };
+      const a = alphaOf(canvas);
+      const blocks = opaqueBlocks(r.sw, r.sh, blockSize(r.sw, r.sh), a);
+      d.fx.add(new FragmentFx(t, fp, blocks, r.x + r.w * 0.8, 3000 + c.order.indexOf(c.key) * 17));
+    }
+    d.fx.add(new DustFx(t, sl.x, sl.y, 3001 + c.order.indexOf(c.key) * 17));
   }
 
   /** Pular a apresentação (o botão que cobre o palco). */
@@ -246,6 +347,7 @@ export class BattleScene implements ActRunner {
     const d = this.director;
     switch (c.kind) {
       case "entrance": {
+        if (d.actor(c.key)?.rig.framed) return;
         const sl = this.spotOf(c.key, d.standing());
         if (!sl) return;
         const place = this.placeOf(sl.sprite, sl.x, sl.y, sl.scale);
@@ -295,6 +397,12 @@ export class BattleScene implements ActRunner {
         d.fx.add(new DustFx(t, b.x, b.y, 503));
         return;
       }
+      case "frame":
+        this.frameFx(c.key, c.name, t, now);
+        return;
+      case "defeatEnd":
+        this.defeatEnd(c, t);
+        return;
     }
   }
 
@@ -313,6 +421,8 @@ export class BattleScene implements ActRunner {
       const xp = this.model.tasks.find((x) => x.key === key)?.xp ?? 0;
       d.fx.add(new FloatTextFx(t, sl.x, Math.round(sl.y - box.h - 4), floatText(`+${xp} XP`, C.gold4), drawPixAt));
     }
+    // com quadros próprios, o monstro toca o dano e a derrota inteiros e só no fim se desfaz (defeatEnd)
+    if (d.actor(key)?.rig.framed) return;
     if (place) d.fx.add(new FragmentFx(t, place, this.blocksOf(sl.sprite, place), place.left + place.sw * place.k * 0.2, seed + 1));
     d.fx.add(new DustFx(t, sl.x, sl.y, seed + 2));
   }

@@ -20,6 +20,7 @@ import type { Pix } from "./pixel/pix.ts";
 import { over } from "./pixel/stage.ts";
 import { BattleScene } from "./anim/director.ts";
 import { encounterDirector } from "./anim/encontro.ts";
+import { framedDataFor } from "./anim/monstros/registro.ts";
 import type { VisitInput } from "../../domain/game/encontro.ts";
 import { preloadScene, SceneHost } from "./anim/scene-host.ts";
 import { sceneMode } from "./anim/scenery.ts";
@@ -142,6 +143,31 @@ function useImages(keys: readonly SpriteKey[]): Images | null | "erro" {
   return images && images.sig === sig ? images.images : null;
 }
 
+/**
+ * Folhas dos monstros com quadros próprios (game/animacao/<id>/...). Se uma não carregar, o monstro aparece na pose
+ * oficial (o quadro 0 da espera) em vez de travar a tela.
+ */
+function useSheets(files: readonly string[]): Record<string, HTMLImageElement> | null {
+  const sig = [...files].sort().join("|");
+  const [sheets, setSheets] = useState<{ sig: string; sheets: Record<string, HTMLImageElement> } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const list = sig ? sig.split("|") : [];
+    void Promise.all(list.map((f) => loadFile(f).catch(() => null))).then((imgs) => {
+      if (!alive) return;
+      const out: Record<string, HTMLImageElement> = {};
+      list.forEach((f, i) => {
+        if (imgs[i]) out[f] = imgs[i]!;
+      });
+      setSheets({ sig, sheets: out });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [sig]);
+  return sheets && sheets.sig === sig ? sheets.sheets : null;
+}
+
 function ImagesError() {
   return (
     <p className="game-stage__error" role="alert">
@@ -237,14 +263,28 @@ function BattleView({ game }: { game: LoadedGame }) {
   );
   const images = useImages(keys);
   const flame = useFile(FOGUEIRA_CHAMA_FILE);
+  // folhas dos monstros com quadros próprios: a da espera/ataque/dano/derrota sempre; a da entrada só se ainda falta
+  // a entrada de algum deles hoje
+  const sheetFiles = useMemo(() => {
+    const files = new Set<string>();
+    const entered = new Set(game.seen.entered);
+    for (const t of tasks) {
+      const data = framedDataFor(monsterSprite(monsters.get(t.key) ?? "slime"));
+      if (!data) continue;
+      files.add(data.sheets[0]!);
+      if (t.status === "pendente" && !entered.has(t.key)) files.add(data.sheets[1]!);
+    }
+    return [...files];
+  }, [tasks, monsters, game.seen]);
+  const sheets = useSheets(sheetFiles);
 
   const sceneRef = useRef<BattleScene | null>(null);
   const painter = useMemo<Painter | null>(() => {
-    if (!images || images === "erro" || flame === undefined) return null;
-    const scene = new BattleScene(model, director, images, flame);
+    if (!images || images === "erro" || flame === undefined || !sheets) return null;
+    const scene = new BattleScene(model, director, images, flame, sheets);
     sceneRef.current = scene;
     return { paint: (ctx, s, now, motion) => scene.paint(ctx, s, now, motion) };
-  }, [images, flame, model, director]);
+  }, [images, flame, model, director, sheets]);
 
   if (images === "erro") return <ImagesError />;
 

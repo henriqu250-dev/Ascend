@@ -21,6 +21,8 @@ export class MonsterActor {
   readonly key: string;
   readonly sprite: SpriteKey;
   readonly rig: MonsterRig;
+  /** A fila de monstros de pé quando ele foi derrubado: continua desenhado naquele lugar durante o dano e a derrota. */
+  placedIn: readonly string[] | null = null;
   private readonly anim: Animator;
 
   constructor(key: string, sprite: SpriteKey, rig: MonsterRig, t: number) {
@@ -45,6 +47,11 @@ export class MonsterActor {
   /** Avança até `t`; devolve os eventos dos quadros (e "fim" de cada estado de uma vez só). */
   update(t: number): AnimEvent[] {
     return this.anim.update(t);
+  }
+
+  /** Há quanto tempo o estado atual começou (ms do jogo). */
+  elapsed(t: number): number {
+    return this.anim.elapsed(t);
   }
 
   frame(t: number): number {

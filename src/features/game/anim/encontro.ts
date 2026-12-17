@@ -11,11 +11,12 @@ import { HERO_STATES } from "./clips/hero.ts";
 import { GameClock } from "./clock.ts";
 import { FxSystem, slashImpactDelay } from "./fx.ts";
 import { STRIKE, type DefeatPlan } from "./golpe.ts";
+import { clipDuration } from "./clip.ts";
 import { Animator } from "./machine.ts";
 import { MonsterActor } from "./monstros/actor.ts";
-import { rigFor } from "./monstros/registro.ts";
+import { rigFor, type MonsterRig, type MonsterState } from "./monstros/registro.ts";
 
-/** Duração de cada ato (ms do jogo). Entrada, chefe e cobrança são os da Etapa 1 enquanto não há quadros próprios. */
+/** Duração de cada ato (ms do jogo). A entrada de quem tem quadros próprios dura o que o rig diz (MonsterRig.entranceMs). */
 export const ACT_MS = { first: 250, entrance: 520, bossIntro: 520, charge: 1100, bossDefeat: 700, rest: 200 } as const;
 /** Golpes um a um, no máximo; os que sobram se desfazem juntos. */
 export const STRIKES_ONE_BY_ONE = 3;
@@ -30,7 +31,11 @@ export type Cue =
   | { kind: "slash"; key: string; order: string[] }
   | { kind: "impact"; key: string; order: string[] }
   | { kind: "rest"; keys: string[]; order: string[] }
-  | { kind: "bossDefeat" };
+  | { kind: "bossDefeat" }
+  /** Evento de um quadro do ator (encaixe, passo, golpe, pouso...), no instante do quadro. */
+  | { kind: "frame"; key: string; state: MonsterState; name: string }
+  /** Fim da derrota com quadros próprios: o último quadro (`frame`) se desfaz em blocos no lugar de `order`. */
+  | { kind: "defeatEnd"; key: string; frame: number; order: string[] };
 
 export interface ActRunner {
   /** Onde o herói para para golpear o monstro `key` (pixels lógicos), com a tela como está (`order`). */
@@ -43,6 +48,8 @@ export interface Cast {
   spriteOf(key: string): SpriteKey;
   /** O chefe de hoje (se veio). */
   boss: SpriteKey | null;
+  /** O rig de cada sprite (padrão: o registro; os testes passam um rig próprio). */
+  rig?: (sprite: SpriteKey) => MonsterRig;
 }
 
 /** Medidas para os testes no navegador (não guardam nada). */
@@ -160,7 +167,7 @@ export class EncounterDirector {
     for (const key of [...input.visible, ...this.awaiting]) {
       if (this.actors.has(key)) continue;
       const sprite = cast.spriteOf(key);
-      const a = new MonsterActor(key, sprite, rigFor(sprite), t);
+      const a = new MonsterActor(key, sprite, (cast.rig ?? rigFor)(sprite), t);
       if (!entering.has(key)) a.to("idle", t);
       this.actors.set(key, a);
     }
@@ -188,7 +195,7 @@ export class EncounterDirector {
       return;
     }
     if (boss) return;
-    const a = new MonsterActor(BOSS_KEY, cast.boss!, rigFor(cast.boss!), t);
+    const a = new MonsterActor(BOSS_KEY, cast.boss!, (cast.rig ?? rigFor)(cast.boss!), t);
     const introPending = this.queue.some((x) => x.kind === "bossIntro") || this.current?.act.kind === "bossIntro";
     if (!introPending) a.to("idle", t);
     this.actors.set(BOSS_KEY, a);
@@ -202,7 +209,13 @@ export class EncounterDirector {
     }
     this.runScheduled(t, now);
     for (const [key, a] of this.actors) {
-      a.update(t);
+      for (const e of a.update(t)) {
+        if (e.name !== "fim") runner.cue({ kind: "frame", key, state: e.state as MonsterState, name: e.name }, t, now);
+        else if (e.state === "defeat" && a.rig.framed) {
+          const frame = a.rig.states.defeat.clip.frames.at(-1)!;
+          runner.cue({ kind: "defeatEnd", key, frame, order: [...(a.placedIn ?? this.standing())] }, t, now);
+        }
+      }
       if (a.state === "hidden" && this.wasDefeated(key)) this.actors.delete(key);
     }
     for (let guard = 0; guard < 16; guard++) {
@@ -228,8 +241,9 @@ export class EncounterDirector {
     this.scheduled = [];
     this.strikes = [];
     if (strikeKeys.length > 0) {
-      runner.cue({ kind: "rest", keys: strikeKeys, order: this.standing() }, t, now);
-      for (const k of strikeKeys) this.knockOut(k, t);
+      const order = this.standing();
+      runner.cue({ kind: "rest", keys: strikeKeys, order }, t, now);
+      for (const k of strikeKeys) this.knockOut(k, t, order);
     }
     this.finishAllNow(t);
   }
@@ -281,9 +295,10 @@ export class EncounterDirector {
     if (act.kind !== "strike") this.strikesInRun = 0;
     switch (act.kind) {
       case "entrance": {
-        this.actors.get(act.key)!.to("spawn", at);
+        const a = this.actors.get(act.key)!;
+        a.to("spawn", at);
         runner.cue({ kind: "entrance", key: act.key }, at, now);
-        this.finishAt(act, at + ACT_MS.entrance);
+        this.finishAt(act, at + a.rig.entranceMs);
         return;
       }
       case "bossIntro": {
@@ -299,7 +314,7 @@ export class EncounterDirector {
       }
       case "bossDefeat": {
         runner.cue({ kind: "bossDefeat" }, at, now);
-        this.knockOut(BOSS_KEY, at);
+        this.knockOut(BOSS_KEY, at, this.standing());
         this.finishAt(act, at + ACT_MS.bossDefeat);
         return;
       }
@@ -321,7 +336,7 @@ export class EncounterDirector {
         rest.push(a.key);
       }
       runner.cue({ kind: "rest", keys: rest, order }, at, now);
-      for (const k of rest) this.knockOut(k, at);
+      for (const k of rest) this.knockOut(k, at, order);
       this.finishAt(act, at + ACT_MS.rest);
       return;
     }
@@ -335,21 +350,22 @@ export class EncounterDirector {
     this.schedule(arrive + STRIKE.wait, (n) => runner.cue({ kind: "slash", key: act.key, order }, arrive + STRIKE.wait, n));
     this.schedule(impact, (n) => {
       runner.cue({ kind: "impact", key: act.key, order }, impact, n);
-      this.knockOut(act.key, impact);
+      this.knockOut(act.key, impact, order);
     });
     this.busyUntil = Math.max(this.busyUntil, plan.home);
     this.finishAt(act, go + STRIKE.gap);
   }
 
-  /** Dano e derrota de um ator (o rig decide quanto tempo cada um dura). */
-  private knockOut(key: string, t: number): void {
+  /** Dano e derrota de um ator (o rig decide quanto tempo cada um dura); `order` é a tela no instante do golpe. */
+  private knockOut(key: string, t: number, order: readonly string[]): void {
     this.awaiting.delete(key);
     const a = this.actors.get(key);
     if (!a) return;
+    a.placedIn = [...order];
     if (a.state === "spawn") a.to("entrance", t);
     if (a.state === "entrance" || a.state === "hidden") a.to("idle", t);
     a.to("hit", t);
-    const hitMs = a.rig.states.hit.clip.durations?.[0] ?? 1;
+    const hitMs = clipDuration(a.rig.states.hit.clip);
     this.schedule(t + hitMs, () => a.to("defeat", t + hitMs));
   }
 
