@@ -2,7 +2,7 @@
 
 Pedido: "ASCEND — Etapa de evolução do sistema de combate" (17/12/2026, 18:31).
 Ramo: `jogo/combate`, criado a partir de `jogo/monstros-vivos`. A `main` e o site não mudam durante o planejamento.
-Situação: **aguardando aprovação.** Nenhum código foi escrito.
+Situação: **decisões D1 a D4 respondidas; aguardando a aprovação do plano.** Nenhum código foi escrito.
 
 ## 1. O pedido, em resumo
 
@@ -101,8 +101,8 @@ O que falta ou está diferente do pedido:
   - luz ambiente quente e sombra arroxeada por faixas;
   - profundidade com primeiro plano feito de partes da própria arte;
   - contraste entre fundo e frente.
-- O que **precisa de pixels novos**: texturas e detalhes nas construções, elementos decorativos novos. Isso exige
-  arte sua ou a sua autorização para eu desenhar (decisão D4).
+- O que **precisa de pixels novos**: texturas e detalhes nas construções, elementos decorativos novos. Autorizado
+  na decisão D4, com proposta visual antes.
 
 ### 2.5 Animações
 
@@ -227,7 +227,8 @@ Sigo a sua ordem. Cada fase termina com testes, gravações do app real, relató
   conferência marca a âncora e a caixa de cada um para você revisar.
 - Área de combate e colocador genérico: recebe N personagens com as suas caixas e devolve as posições sem cortes nem
   sobreposição. Serve tanto para as vagas de hoje quanto para as três áreas da Fase 4.
-- Cenário: primeiro uma proposta visual (2 ou 3 opções em imagens) antes de mexer. Depois só o que você escolher.
+- Cenário: primeiro uma proposta visual, em 2 ou 3 opções em imagens: camadas de luz e sombra, e detalhes novos
+  desenhados nas construções e na decoração (D4). Depois, só o que você escolher.
 - Testes visuais: cada personagem em cada posição, em 5 telas, sem corte e sem sobreposição; prancha de capturas.
 
 **Fase 3 — Sistema de personagens.**
@@ -254,18 +255,22 @@ Sigo a sua ordem. Cada fase termina com testes, gravações do app real, relató
 - `npm test` completo, testes de arte, testes no app real e medidas de desempenho no celular.
 - Gravações e relatório de regressões.
 
-## 6. Decisões que preciso de você
+## 6. Decisões
 
-Se não disser nada sobre um item, sigo a recomendação.
+Respondidas pelo Henrique em 17/12/2026:
 
-- **D1. Um inimigo por categoria substitui a onda com um monstro por tarefa (e o "+N").** Recomendo sim; é o que o
-  pedido descreve.
-- **D2. Os três ao mesmo tempo na tela, cada um na sua área** (recomendo: dá para ver os três desafios do dia de uma
-  vez), ou um de cada vez no centro.
-- **D3. Qual monstro aparece.** Recomendo um diferente a cada dia dentro da categoria (variedade, fixo durante o dia).
-  A outra opção é sempre o mesmo por categoria.
-- **D4. Cenário.** Recomendo começar só com camadas por cima da sua arte, sem mudar nenhum pixel dela. Detalhes novos
-  nas construções precisam de uma arte nova sua, ou da sua autorização para eu desenhar.
+- **D1.** Um inimigo por categoria substitui a onda com um monstro por tarefa (e o "+N").
+- **D2.** Os três juntos na tela, cada um na sua área.
+- **D3.** O monstro muda a cada dia dentro da categoria e fica fixo durante o dia.
+- **D4.** Cenário: o Claude pode desenhar detalhes novos nas construções e na decoração, sempre com proposta visual
+  antes. Valem as regras de sempre:
+  - pixel art na paleta, sem desfoque nem suavização;
+  - nada que concorra com os personagens;
+  - a arte original guardada intacta como referência.
+  - O teste de fidelidade do cenário passa a conferir que só as regiões aprovadas mudaram.
+
+Ainda abertas (vale a recomendação, se ele não disser nada):
+
 - **D5. Lembretes contam na Rotina?** Recomendo contar como o cartão do Início conta, para "rotina concluída"
   significar o mesmo nas duas telas.
 - **D6. Treino maior:** um degrau inteiro de escala acima dos outros, sem mudar proporção nem desenho. Recomendo sim.
