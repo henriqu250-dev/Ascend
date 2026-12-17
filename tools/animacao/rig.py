@@ -148,15 +148,17 @@ class Frame:
     cover: np.ndarray
 
 
-def write_character(out_dir: str, key: str, frames: list[Frame], face: list[tuple[float, float]], facial: dict[int, list[list[int]]]) -> None:
+def write_character(out_dir: str, key: str, frames: list[Frame], face: list[tuple[float, float]], facial: dict[int, list[list[int]]], raiz: str = RAIZ) -> None:
     """Grava os quadros e o verificacao.json (o que verificar.py confere). `facial`: quadro → caixas [x0, y0, x1, y1]
-    no sprite oficial onde o rosto pode mudar de propósito (piscar, boca abrindo), declaradas uma a uma."""
+    no sprite oficial onde o rosto pode mudar de propósito (piscar, boca abrindo), declaradas uma a uma. `raiz`: a
+    pasta do projeto (os testes usam uma pasta temporária)."""
     os.makedirs(os.path.join(out_dir, "quadros"), exist_ok=True)
     os.makedirs(os.path.join(out_dir, "cobre"), exist_ok=True)
+    off = os.path.join(raiz, "public", "game", f"{key}.png")
     meta = {
         "key": key,
-        "official": os.path.relpath(official_path(key), RAIZ),
-        "sha256": sha256(official_path(key)),
+        "official": os.path.relpath(off, raiz),
+        "sha256": sha256(off),
         "face": [list(p) for p in face],
         "frames": [],
     }

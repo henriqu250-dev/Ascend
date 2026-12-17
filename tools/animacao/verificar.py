@@ -5,6 +5,8 @@
    ou nas caixas faciais declaradas daquele quadro (piscar, boca).
 3. O sprite oficial é o mesmo de quando o personagem foi gerado (sha256).
 4. Nenhum arquivo oficial em public/game/monstros ou public/game/bosses mudou (git status limpo).
+5. As folhas publicadas (public/game/animacao/<id>/) devolvem exatamente os quadros verificados: o que o app
+   desenha é o que passou pelas conferências acima.
 
 Uso: python3 -I tools/animacao/verificar.py [pasta de personagem ...]   (sem argumentos: todas em art/animacao/)
 """
@@ -29,13 +31,13 @@ def _colors(a: np.ndarray) -> set:
     return set(map(tuple, a[a[..., 3] > 0][:, :3].tolist()))
 
 
-def check_character(path: str) -> list[str]:
+def check_character(path: str, raiz: str = rig.RAIZ) -> list[str]:
     """Falhas de um personagem gerado (lista vazia = tudo certo)."""
     with open(os.path.join(path, "verificacao.json")) as fh:
         meta = json.load(fh)
     name = meta["key"]
     falhas: list[str] = []
-    off_path = os.path.join(rig.RAIZ, meta["official"])
+    off_path = os.path.join(raiz, meta["official"])
     if rig.sha256(off_path) != meta["sha256"]:
         falhas.append(f"{name}: o sprite oficial ({meta['official']}) não é o mesmo de quando os quadros foram gerados")
     off = np.array(Image.open(off_path).convert("RGBA"))
@@ -62,6 +64,29 @@ def check_character(path: str) -> list[str]:
         diff = int((~same).sum())
         if diff:
             falhas.append(f"{name} quadro {i}: {diff} pixels do rosto diferentes do oficial")
+    falhas += check_sheets(path, meta, raiz)
+    return falhas
+
+
+def check_sheets(path: str, meta: dict, raiz: str) -> list[str]:
+    """Cada quadro recortado das folhas publicadas tem de ser idêntico ao quadro verificado."""
+    if "sheets" not in meta:
+        return []
+    name = meta["key"]
+    l, t = meta["pad"][0], meta["pad"][1]
+    sheets = []
+    for s in meta["sheets"]:
+        f = os.path.join(raiz, "public", s["file"])
+        if not os.path.exists(f):
+            return [f"{name}: a folha {s['file']} não existe"]
+        sheets.append(np.array(Image.open(f).convert("RGBA")))
+    falhas = []
+    for i, (sh, x, y, w, h, ox, oy) in enumerate(meta["sheet_frames"]):
+        want = np.array(Image.open(os.path.join(path, meta["frames"][i]["file"])).convert("RGBA"))
+        got = np.zeros_like(want)
+        got[oy + t:oy + t + h, ox + l:ox + l + w] = sheets[sh][y:y + h, x:x + w]
+        if not np.array_equal(got, want):
+            falhas.append(f"{name} quadro {i}: a folha publicada ({meta['sheets'][sh]['file']}) difere do quadro verificado")
     return falhas
 
 
