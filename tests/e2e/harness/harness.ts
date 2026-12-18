@@ -17,6 +17,8 @@ import { mountCrash } from "./crash.tsx";
 import { createRoutineRepository } from "../../../src/data/repositories/routineRepository.ts";
 import { createGameRepository } from "../../../src/data/repositories/gameRepository.ts";
 import { newGameRecord } from "../../../src/domain/game/record.ts";
+import { createEncounterRepository } from "../../../src/data/repositories/encounterRepository.ts";
+import { emptySeen } from "../../../src/domain/game/encontro.ts";
 import * as routineDomain from "../../../src/domain/routine/routine.ts";
 import { EXERCISE_DEMOS } from "../../../src/domain/training/demos/catalog.ts";
 import { drawFrame, trajectory } from "../../../src/features/training/library/demoRender.ts";
@@ -67,6 +69,8 @@ const harness = {
   routineDomain,
   createGameRepository,
   newGameRecord,
+  createEncounterRepository,
+  emptySeen,
   ExerciseInUseError,
   ActiveSessionError,
   SessionConflictError,

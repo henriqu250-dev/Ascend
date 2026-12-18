@@ -61,10 +61,12 @@ Pedido de 15/12/2026: os personagens vêm das pranchas do Henrique (geradas por 
 - **Cenário** (16/12): a arte aprovada `art/referencias/cenario-batalha.png`, montada em pé para o celular com as próprias partes por `tools/arte/cenario.py` (docs/animacao.md). A arena desenhada antes (`arena.py`) saiu.
 - **Interface:** desenhada em código, roxa e dourada, com a fonte própria (`pixel/font.ts`, com acentos).
 
-Monstros por área (sorteio fixo pela tarefa; na mesma onda um monstro só repete se a área tiver mais tarefas que monstros):
-- Treino: esqueleto, goblin, lobo, javali;
-- Rotina: fantasma, morcego, morcego pequeno, aranha, diabrete;
-- Alimentação: slime, cogumelo, flor, chama azul.
+Monstros por área, pela força (aprovado em 16/12/2026, 18:25; sorteio fixo pela tarefa; na mesma onda um monstro só repete se a área tiver mais tarefas que monstros):
+- Alimentação (dieta, os mais fracos): slime, cogumelo, flor carnívora, morceguinho, chama azul;
+- Rotina (os médios): esqueleto, fantasma, aranha, morcego (o zumbi entra quando a arte oficial dele chegar);
+- Treino (os mais fortes): lobo, javali, goblin, diabrete.
+
+Aparição, espera e estados dos monstros e chefes: `docs/monstros-animacao.md` (fase 1, a base técnica, pronta em 16/12/2026).
 
 Limitações das pranchas (não há desenho para isto, então nada foi inventado):
 - **Ataque:** não há quadros de ataque, dano nem vitória; o ataque é andar até o monstro e voltar.
@@ -158,3 +160,15 @@ Um registro (`id: "game"`):
 - `companion`: o bichinho que acompanha o herói, ou nenhum.
 
 Entra no backup. Um backup sem ele continua válido, e nesse caso o jogo começa do zero. Um registro de antes da lojinha (do aparelho ou de backup) é aceito e ganha `pets: []` e `companion: null`.
+
+### O que este aparelho já mostrou hoje (store `meta`, chave `game-encounter`)
+
+Monstros vivos, fase 1 (`docs/monstros-animacao.md`, seção 7.1). Um registro por aparelho, só do dia lógico de hoje
+(vira às 04:00):
+- `entered`: monstros cuja entrada já começou;
+- `bossIntro`, `bossDefeatShown`, `chargeShown`: apresentação e derrota do chefe e a cobrança de ontem;
+- `statuses` e `order`: o último estado e a ordem na tela de cada monstro já apresentado, para o golpe acontecer
+  uma vez quando a tarefa for feita (aqui, em outra aba ou com o app fechado).
+
+Não entra no backup (a store `meta` nunca entrou) e não mudou a versão do banco. Gravar mescla com o que já está lá
+(duas abas do navegador). Registro ilegível vale como "nada mostrado": no pior caso uma apresentação repete uma vez.

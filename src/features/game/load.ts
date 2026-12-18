@@ -1,8 +1,9 @@
 // Jogo: junta o que o jogo lê das outras abas (sem mudar nada) e o registro do jogo.
 // Na primeira visita, o jogo começa: o registro é criado com o dia de hoje (onda 1).
 import type { AppServices } from "../../app/services.ts";
-import { gameStateOf, type GameSources } from "../../domain/game/ledger.ts";
-import type { GameState } from "../../domain/game/engine.ts";
+import { buildLedger, type GameSources } from "../../domain/game/ledger.ts";
+import { emptySeen, seenForDay, type EncounterSeen } from "../../domain/game/encontro.ts";
+import { simulate, type DayLedger, type GameState } from "../../domain/game/engine.ts";
 import { newGameRecord, type GameRecord } from "../../domain/game/record.ts";
 import { ONCE_KEY, periodKeyOf } from "../../domain/routine/routine.ts";
 import { addDays, logicalDayKey, type DayKey, type WeekStart } from "../../domain/time/dates.ts";
@@ -22,6 +23,19 @@ export interface LoadedGame {
   record: GameRecord;
   sources: GameSources;
   state: GameState;
+  /** O dia anterior (para a cobrança: os monstros das tarefas perdidas ontem). */
+  yesterday: DayLedger | null;
+  /** O que este aparelho já mostrou hoje na aba Jogo. */
+  seen: EncounterSeen;
+}
+
+/** O registro do que já foi mostrado; se não der para ler, começa do zero (no pior caso uma entrada repete). */
+async function loadSeen(services: AppServices, today: DayKey): Promise<EncounterSeen> {
+  try {
+    return seenForDay(await services.encounter.load(), today);
+  } catch {
+    return emptySeen(today);
+  }
 }
 
 /** Primeiro dia possível do histórico de treinos (para os recordes compararem com tudo o que já foi feito). */
@@ -53,5 +67,6 @@ export async function loadGame(services: AppServices, now: Date, timeZone: strin
     dayMeals,
     nutritionDays: nutrition.days,
   };
-  return { record, sources, state: gameStateOf(sources) };
+  const ledger = buildLedger(sources);
+  return { record, sources, state: simulate(ledger), yesterday: ledger.at(-2) ?? null, seen: await loadSeen(services, today) };
 }

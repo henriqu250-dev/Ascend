@@ -27,6 +27,8 @@ export class Animator {
   private current: string;
   private started: number;
   private lastUpdate: number;
+  /** O estado acabou de começar e ainda não passou por update: o evento do 1º quadro (no instante 0) ainda falta. */
+  private fresh = true;
   private queued: string | null = null;
 
   constructor(states: Record<string, StateDef>, initial: string, now: number) {
@@ -74,6 +76,7 @@ export class Animator {
       this.current = name;
       this.started = now;
       this.lastUpdate = now;
+      this.fresh = true;
       this.queued = null;
       return true;
     }
@@ -86,7 +89,9 @@ export class Animator {
     const out: AnimEvent[] = [];
     for (let guard = 0; guard < 8; guard++) {
       const def = this.def(this.current);
-      const t0 = this.lastUpdate - this.started;
+      // o intervalo é (t0, t1]; num estado que acabou de começar, t0 fica antes do 0 para incluir o 1º quadro
+      const t0 = this.fresh ? -1 : this.lastUpdate - this.started;
+      this.fresh = false;
       const t1 = now - this.started;
       for (const name of eventsBetween(def.clip, t0, t1)) out.push({ state: this.current, name });
       if (def.clip.mode !== "once") break;
@@ -99,6 +104,7 @@ export class Animator {
       this.current = next;
       this.started = endAt;
       this.lastUpdate = endAt;
+      this.fresh = true;
     }
     this.lastUpdate = now;
     if (this.queued && this.canPlay(this.queued, now)) this.play(this.queued, now);

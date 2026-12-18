@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Database } from "../data/db/database.ts";
 import type { BackupLogRepository } from "../data/repositories/backupLogRepository.ts";
+import type { EncounterRepository } from "../data/repositories/encounterRepository.ts";
 import type { GameRepository } from "../data/repositories/gameRepository.ts";
 import type { NutritionRepository } from "../data/repositories/nutritionRepository.ts";
 import type { RoutineRepository } from "../data/repositories/routineRepository.ts";
@@ -16,6 +17,8 @@ export interface AppServices {
   training: TrainingRepository;
   routine: RoutineRepository;
   game: GameRepository;
+  /** O que este aparelho já mostrou hoje na aba Jogo (fora do backup). */
+  encounter: EncounterRepository;
   appVersion: string;
   buildId: string;
 }

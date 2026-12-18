@@ -190,3 +190,43 @@ Sem quadros próprios, os personagens ficam parados até as folhas da Etapa 2. A
   - em telas mais altas que 20:9, sobra uma faixa de céu liso em cima;
   - o retrato e a paisagem somam uns 2,7 MB a mais no cache offline.
 - **Computador:** a tela deitada usa o original sem a montagem; o combate fica numa coluna no meio.
+
+## 8. Monstros vivos, fase 1 (16/12/2026)
+
+A cena do combate (`anim/director.ts`) passou a só pintar. Quem decide o que acontece é o **diretor do encontro**
+(`anim/encontro.ts`), que vive o dia inteiro — a cena é recriada a cada mudança da tela e nada recomeça — e lembra no
+aparelho o que já foi mostrado (`domain/game/encontro.ts`, store `meta`). Detalhes em `docs/monstros-animacao.md`.
+
+- Um ato por vez: cobrança de ontem → chefe → golpes → derrota do chefe → entradas. Cada um conta quando começa.
+- Cada monstro é um ator com 7 estados (`anim/monstros/actor.ts`): hidden, spawn, entrance, idle, attack, hit, defeat.
+  Sem quadros novos ainda: todos usam o rig "parado" (a pose oficial), com a entrada e a derrota feitas pelos efeitos
+  desta etapa (montar e desfazer em blocos).
+- Tocar no palco durante a apresentação pula o que falta ("Pular apresentação"). Com "reduzir movimento", nada é
+  apresentado e tudo conta como mostrado.
+- O golpe do herói (tempos e `heroAt`) mudou para `anim/golpe.ts`, sem mudar nada no movimento.
+
+
+## 9. Monstros vivos, fase 2 — piloto (17/12/2026)
+
+Esqueleto, slime e lobo ganharam quadros próprios, montados só com pedaços dos desenhos oficiais
+(`tools/animacao/`, conferidos por `verificar.py`). Detalhes, medidas e limitações em
+`docs/monstros-animacao.md`, seção 16.
+
+- **Rig com quadros** (`anim/monstros/registro.ts`, `framedRig`): duas folhas por monstro (`folha.png` para o dia a
+  dia, `entrada.png` só para a entrada) em `public/game/animacao/<monstro>/`, com os quadros e eventos em
+  `anim/monstros/dados/<monstro>.ts`. Os monstros sem quadros continuam no rig "parado".
+- **Coreografia** (`anim/monstros/entradas/<monstro>.ts`): onde o monstro está em cada instante de cada estado
+  (corrida do lobo de fora da tela, salto do ataque, fuga), e quais efeitos cada evento de quadro dispara
+  (poeira, faíscas, tremor).
+- **Espelhamento pelo motor:** os desenhos oficiais olham para a direita; os monstros com quadros são desenhados
+  espelhados para olhar o herói. Nenhum desenho oficial foi alterado.
+- **Eventos no primeiro quadro:** a máquina de estados (`machine.ts`) passou a disparar o evento do quadro 0 quando o
+  estado começa (antes só disparava a partir do quadro 1; a corrida do lobo, o ganido e a queda do esqueleto ficavam
+  sem efeito). Os eventos do herói estão nos quadros 1 e 5 e não mudam.
+- **Saída do ator** (`actor.ts`, `leave`): um modo fora dos 7 estados, só para rigs com quadros, usado pela cobrança.
+- **Cobrança com os monstros de ontem** (`anim/encontro.ts`): os monstros das tarefas perdidas ontem (até 3) aparecem
+  de pé na fileira da frente com chaves próprias (`ontem:<tarefa>`), atacam o herói um de cada vez, o dano e o
+  "-N XP" saem no quadro do golpe (o número só no primeiro) e cada um sai do jeito dele. Monstros sem quadros mantêm a
+  cobrança da fase 1.
+- **Ganchos de teste** (só leitura): `__ascendEncounter.cues` (os efeitos pedidos pelo diretor, em ordem) e
+  `__ascendEncounter.peek()` (os atores na tela, com estado e quadro).

@@ -9,11 +9,14 @@ export type MonsterId =
   | "slime" | "morcego" | "goblin" | "lobo" | "esqueleto" | "aranha" | "morcego-pequeno"
   | "javali" | "diabrete" | "cogumelo" | "chama-azul" | "flor" | "fantasma";
 
-/** Grupos de monstros por área (aprovados em 16/12/2026). */
+/**
+ * Grupos de monstros por área, pela força (aprovados em 16/12/2026, 18:25): dieta = os mais fracos, rotina = os
+ * médios, treino = os mais fortes. O zumbi (rotina) entra quando a arte oficial dele chegar.
+ */
 export const AREA_MONSTERS: Record<GameArea, readonly MonsterId[]> = {
-  treino: ["esqueleto", "goblin", "lobo", "javali"],
-  rotina: ["fantasma", "morcego", "morcego-pequeno", "aranha", "diabrete"],
-  alimentacao: ["slime", "cogumelo", "flor", "chama-azul"],
+  alimentacao: ["slime", "cogumelo", "flor", "morcego-pequeno", "chama-azul"],
+  rotina: ["esqueleto", "fantasma", "aranha", "morcego"],
+  treino: ["lobo", "javali", "goblin", "diabrete"],
 };
 
 export const MONSTER_NAMES: Record<MonsterId, string> = {

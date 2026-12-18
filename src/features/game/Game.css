@@ -75,3 +75,23 @@
   background: #2a2140;
   border: 2px solid #22182c;
 }
+
+/* Monstros vivos (fase 1): enquanto há apresentação (entradas, golpes, chefe), um toque em qualquer lugar do palco
+   pula o que falta. Transparente e do tamanho do palco; some quando a apresentação acaba. */
+.game-skip {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game-skip:focus-visible {
+  outline: 3px solid #ffe47a;
+  outline-offset: -3px;
+}
+

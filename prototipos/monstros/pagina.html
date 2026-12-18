@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monstros vivos — vitrine da fase 2</title>
+<meta name="claude:search" content="Vitrine de animações em pixel art de monstros de um jogo: slime, esqueleto e lobo, desenhados quadro a quadro sobre um palco roxo escuro ao lado de um herói. Escolhe-se o monstro e o comportamento (entrada, espera, ataque, dano, derrota, saída), a velocidade, o tamanho e avança-se quadro a quadro. Também chamada de visualizador de sprites ou teste de animação.">
+<style>
+  :root { color-scheme: dark; --fundo: #1b1430; --painel: #241a3c; --linha: #3e2c66; --texto: #efe8ff; --apagado: #a99cc8; --ouro: #f8dc6e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 12px 40px; }
+  h1 { font-size: 18px; margin: 4px 0 2px; font-weight: 650; }
+  .sub { color: var(--apagado); margin: 0 0 10px; font-size: 13.5px; }
+  #palco { display: block; width: 100%; height: 300px; border-radius: 10px; image-rendering: pixelated; background: #3c2262; }
+  #info { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--apagado); min-height: 18px; margin: 6px 2px 10px; }
+  .grupo { margin: 10px 0; }
+  .grupo > span { display: block; font-size: 12.5px; color: var(--apagado); margin: 0 0 5px 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; font-size: 14px; color: var(--texto); background: var(--painel); border: 1px solid var(--linha); border-radius: 999px; padding: 7px 13px; min-height: 36px; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--ouro); color: #2a1d2e; border-color: var(--ouro); font-weight: 600; }
+  button:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .nota { margin-top: 18px; padding: 10px 12px; border-left: 3px solid var(--linha); color: var(--apagado); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Monstros vivos — vitrine da fase 2</h1>
+  <p class="sub">O mesmo código de desenho do app, com as folhas geradas das peças oficiais. Espelhados para olhar o herói.</p>
+  <canvas id="palco" role="img" aria-label="Palco da vitrine"></canvas>
+  <div id="info" aria-live="off"></div>
+  <div class="grupo"><span>Monstro</span><div class="chips" id="quem"></div></div>
+  <div class="grupo"><span>Comportamento</span><div class="chips" id="estado"></div></div>
+  <div class="grupo"><span>Velocidade</span><div class="chips" id="vel"></div></div>
+  <div class="grupo"><span>Tamanho</span><div class="chips" id="zoom"></div></div>
+  <div class="acoes">
+    <button type="button" id="pausa">Pausar</button>
+    <button type="button" id="quadro">Próximo quadro</button>
+    <button type="button" id="de-novo">Do começo</button>
+    <button type="button" id="repetir" aria-pressed="true">Repetir</button>
+  </div>
+  <p class="nota">Galope, trote e derrapagem são trechos da entrada do lobo vistos sozinhos (no lugar); a entrada completa mostra o caminho do fundo da praça até o lugar dele. A saída do lobo é a fuga da cobrança.</p>
+</main>
+<script>window.__SHEETS = __SHEETS__;</script>
+<script>__SCRIPT__</script>
+</body>
+</html>
