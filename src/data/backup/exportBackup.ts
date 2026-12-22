@@ -11,6 +11,9 @@ export async function exportBackup(db: Database, options: { appVersion: string; 
     for (const store of BACKUP_STORES) out[store] = (await requestToPromise(tx.objectStore(store).getAll())) as unknown[];
     return out;
   });
+  // Marcações de uma tarefa que não existe (deixadas por versões antigas) impediriam o arquivo de ser restaurado.
+  const items = new Set((data.routineItems as Array<{ id?: unknown }>).map((i) => i?.id));
+  data.routineChecks = (data.routineChecks as Array<{ itemId?: unknown }>).filter((c) => items.has(c?.itemId));
   return createBackupFile({ data, schemaVersion: db.version, appVersion: options.appVersion, now: options.now });
 }
 

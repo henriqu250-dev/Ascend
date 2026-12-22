@@ -15,7 +15,7 @@ export interface RoutineRepository {
   saveItems(items: readonly RoutineItem[]): Promise<void>;
   /** Exclui o item e todas as marcações dele. */
   deleteItem(id: string): Promise<void>;
-  /** Grava a marcação; null apaga a marcação `id`. */
+  /** Grava a marcação, só se o item dela existe; null apaga a marcação `id`. */
   setCheck(id: string, next: RoutineCheck | null): Promise<void>;
 }
 
@@ -55,8 +55,11 @@ export function createRoutineRepository(db: Database): RoutineRepository {
     },
     async setCheck(id, next) {
       if (next) ensure(next, isRoutineCheckRecord, "Marcação da Rotina");
-      await db.transaction(STORES.routineChecks, "readwrite", async (tx) => {
+      await db.transaction([STORES.routineItems, STORES.routineChecks], "readwrite", async (tx) => {
         const store = tx.objectStore(STORES.routineChecks);
+        if (next && (await requestToPromise(tx.objectStore(STORES.routineItems).get(next.itemId))) === undefined) {
+          throw new DbError("transaction-failed", "A tarefa desta marcação não existe mais.");
+        }
         if (next) await requestToPromise(store.put(next));
         else await requestToPromise(store.delete(id));
       });

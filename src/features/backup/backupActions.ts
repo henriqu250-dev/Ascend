@@ -10,6 +10,7 @@ import { dayKey, deviceTimeZone, formatTime } from "../../domain/time/dates.ts";
 import { ensureDaysClosed, loadNutrition, todayKey } from "../nutrition/state.ts";
 import { loadTraining } from "../training/state.ts";
 import { ensureGameDays } from "../game/load.ts";
+import { loadRoutine } from "../routine/state.ts";
 
 function downloadText(text: string, fileName: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -58,6 +59,8 @@ export function currentCounts(services: AppServices): Promise<Record<string, num
 export async function applyImport(services: AppServices, backup: ValidatedBackup, fileName: string): Promise<void> {
   await restoreBackup(services.db, backup);
   settingsStore.set(await services.settings.load());
+  // A Rotina em memória é a do backup daqui em diante: um item antigo na tela receberia marcações sem dono.
+  await loadRoutine(services.routine);
   await loadNutrition(services.nutrition);
   await ensureDaysClosed(services.nutrition, todayKey());
   await loadTraining(services.training);
