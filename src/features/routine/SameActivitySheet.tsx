@@ -33,7 +33,7 @@ export function SameActivitySheet({ open, ask, today, busy, onAnswer, onBack }: 
       onClose={onBack}
       dismissible={!busy}
       title="É a mesma atividade?"
-      description={ask ? `Você já excluiu uma tarefa com o nome "${ask.input.name}".` : undefined}
+      description={ask ? `O nome "${ask.input.name}" lembra o de uma tarefa que você excluiu.` : undefined}
       actions={
         <Button fullWidth disabled={busy} onClick={onBack}>
           Voltar

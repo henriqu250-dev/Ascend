@@ -1,5 +1,6 @@
 // Casa, Equipamento e Lojinha (16/12/2026): painéis da interface sobre o mesmo cenário do combate, com o herói,
 // os itens e os bichinhos da prancha. Layout puro (testável) e pintura separada.
+import { formatDayCompact } from "../../../domain/time/dates.ts";
 import type { DayOutcome, GameState } from "../../../domain/game/engine.ts";
 import { ATTRIBUTE_NAMES, type AttributeState } from "../../../domain/game/attributes.ts";
 import { PETS, type PetId } from "../../../domain/game/pets.ts";
@@ -69,8 +70,8 @@ export interface HouseModel {
   name: string;
   state: GameState;
   attributes: readonly AttributeState[];
-  /** Dias em que uma tarefa saiu sem ser feita. */
-  edited?: ReadonlySet<string>;
+  /** Dias em que uma tarefa saiu sem ser feita, com o nome dela. */
+  edited?: ReadonlyMap<string, string>;
   pet: PetId | null;
 }
 
@@ -144,6 +145,14 @@ export function houseUi(s: Stage, m: HouseModel): Pix {
       }
       if (cy + 12 > bottom) break;
       cx += chip(p, cx, cy, o.label, o.color) + 3;
+    }
+    // os dias não perfeitos por uma tarefa que saiu dizem qual foi, do mais novo ao mais antigo
+    for (const d of [...last].reverse()) {
+      const left = d.outcome === "limpa" || d.outcome === "sem-onda" ? undefined : m.edited?.get(d.dayKey);
+      if (!left) continue;
+      cy += 14;
+      if (cy + 10 > bottom) break;
+      drawText(p, fitText(`${formatDayCompact(d.dayKey)}: saiu ${left}`, ir.w - 12), ir.x + 6, cy + 2, C.paper2);
     }
   }
   return p;

@@ -361,7 +361,7 @@ function HouseView({ state, days, attributes, record, name }: { state: GameState
     const host = new SceneHost();
     return {
       paint(ctx, s, now, motion) {
-        if (!cache || cache.s !== s) cache = { s, ui: houseUi(s, { name, state, attributes, pet: record.companion, edited: new Set(edited.keys()) }) };
+        if (!cache || cache.s !== s) cache = { s, ui: houseUi(s, { name, state, attributes, pet: record.companion, edited }) };
         const L = houseLayout(s);
         const sprites = [{ key: HERO_SHEETS.frente as SpriteKey, x: L.hero.x, y: L.hero.y, scale: L.hero.scale, frame: 0 }];
         if (petKey) sprites.push({ key: petKey, x: L.hero.x + 30, y: L.hero.y, scale: scaleFor(petKey, s.spr), frame: 0 });
