@@ -201,18 +201,30 @@ describe("missões da vila", () => {
     test(`cabe na tela: ${name}`, () =>
       levelTwo(async (page) => {
         await toOffer(page);
+        await page.waitForTimeout(500);
         const view = page.viewportSize()!;
         const stage = (await page.locator(".game-stage").boundingBox())!;
-        for (const sel of [".talk__box", ".talk__npc", ".talk__actions", ".talk__name"]) {
-          const b = (await page.locator(sel).boundingBox())!;
+        const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+        const parts = [".talk__balloon", ".talk__npc", ".talk__replies", ".talk__name"];
+        for (const sel of parts) {
+          const b = await box(sel);
           assert.ok(b.x >= 0 && b.y >= stage.y - 1 && b.x + b.width <= view.width + 1 && b.y + b.height <= stage.y + stage.height + 1, `${sel} ${JSON.stringify(b)} em ${JSON.stringify(stage)}`);
         }
-        const npc = (await page.locator(".talk__npc").boundingBox())!;
+        const [balloon, npc, replies, tail] = [await box(".talk__balloon"), await box(".talk__npc"), await box(".talk__replies"), await box(".talk__tail")];
+        const apart = (a: typeof npc, b: typeof npc) => a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
+        assert.ok(apart(balloon, npc) && apart(replies, npc) && apart(balloon, replies), "nada cobre o personagem");
         assert.ok(npc.height >= 110, `personagem com ${npc.height}px`);
+        // a ponta fica entre o balão e a cabeça de quem fala
+        if (balloon.y + balloon.height <= npc.y) assert.ok(tail.x >= npc.x && tail.x + tail.width <= npc.x + npc.width && npc.y - tail.y - tail.height < 12, `ponta ${JSON.stringify(tail)} npc ${JSON.stringify(npc)}`);
+        else assert.ok(tail.x >= npc.x + npc.width - 12 && tail.x < balloon.x && tail.y >= npc.y - 40 && tail.y + tail.height <= npc.y + npc.height * 0.6, `ponta ${JSON.stringify(tail)} npc ${JSON.stringify(npc)}`);
         assert.ok(await page.locator(".talk__body").evaluate((b) => b.scrollHeight <= b.clientHeight + 1), "o pedido cabe sem rolar");
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         if (process.env.ASCEND_SHOTS) await page.waitForTimeout(1200), await page.screenshot({ path: `${process.env.ASCEND_SHOTS}/oferta-${name.replaceAll(" ", "-")}.png` });
         await button(page, "Aceitar").click();
+        await button(page, "Continuar").waitFor();
+        await page.waitForTimeout(500);
+        assert.deepEqual(await box(".talk__npc"), npc, "o personagem não sai do lugar entre as falas");
+        if (process.env.ASCEND_SHOTS) await page.waitForTimeout(900), await page.screenshot({ path: `${process.env.ASCEND_SHOTS}/aceita-${name.replaceAll(" ", "-")}.png` });
         await button(page, "Continuar").click();
         await page.locator(".mission-badge").waitFor();
         if (process.env.ASCEND_SHOTS) {
@@ -225,7 +237,8 @@ describe("missões da vila", () => {
         await button(page, "Concluir missão").click();
         await button(page, "Já fiz").click();
         await button(page, "Voltar ao jogo").waitFor();
-        const b = (await page.locator(".talk__box").boundingBox())!;
+        await page.waitForTimeout(500);
+        const b = await box(".talk__balloon");
         assert.ok(b.y >= stage.y && b.y + b.height <= stage.y + stage.height + 1);
         if (process.env.ASCEND_SHOTS) {
           await page.waitForTimeout(1800);

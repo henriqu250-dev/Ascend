@@ -1,4 +1,4 @@
-// A conversa com um morador (RPG, Etapa 2): a vila oficial, o personagem da prancha oficial e a caixa de fala. Enquanto
+// A conversa com um morador (RPG, Etapa 2): a vila oficial, o personagem da prancha oficial e o balão que sai dele. Enquanto
 // ela está aberta, o combate não está na tela; a barra de abas continua livre, e voltar ao Jogo retoma a conversa.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { embeddedText } from "../../../app/embedded.ts";
@@ -17,52 +17,78 @@ export const npcArt = (id: NpcId) => art(`game/missoes/npcs/${id}.png`);
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** O texto aparecendo aos poucos; `finish` mostra tudo. */
-function useTyped(text: string): { shown: string; done: boolean; finish: () => void } {
-  const [state, setState] = useState({ text, n: calm() ? text.length : 0 });
-  const n = state.text === text ? state.n : calm() ? text.length : 0;
+/** O texto aparecendo aos poucos, depois de `wait` ms; `finish` mostra tudo. */
+function useTyped(text: string, wait: number): { shown: string; done: boolean; finish: () => void } {
+  const [n, setN] = useState(() => (calm() ? text.length : 0));
   useEffect(() => {
     if (n >= text.length) return;
-    const id = setTimeout(() => setState({ text, n: Math.min(text.length, n + 2) }), 28);
+    const id = setTimeout(() => setN(Math.min(text.length, n + 2)), n === 0 ? wait : 28);
     return () => clearTimeout(id);
-  }, [text, n]);
-  return { shown: text.slice(0, n), done: n >= text.length, finish: () => setState({ text, n: text.length }) };
+  }, [text, n, wait]);
+  return { shown: text.slice(0, n), done: n >= text.length, finish: () => setN(text.length) };
 }
 
-/** A cena: cenário, personagem e o que vem embaixo dele. */
-function Stage({ npc, label, children, glow = false }: { npc: NpcId; label: string; children: ReactNode; glow?: boolean }) {
+interface TalkProps {
+  npc: NpcId;
+  label: string;
+  /** Muda a cada fala: o balão novo surge da boca do personagem, que continua no lugar. */
+  step: string | number;
+  text?: string;
+  /** O que vem no balão junto com a fala: o pedido ou a recompensa. */
+  children?: ReactNode;
+  /** As respostas do jogador, fora do balão. */
+  replies: (typed: boolean) => ReactNode;
+  glow?: boolean;
+}
+
+/** A cena: a vila, o morador, o balão que sai dele e as respostas do jogador. */
+function Talk({ npc, label, step, text = "", children, replies, glow = false }: TalkProps) {
   return (
     <div className="talk" role="dialog" aria-label={label}>
       <img className="talk__scene" src={art(VILA)} alt="" />
-      <div className="talk__cast" data-glow={glow || undefined}>
-        <img className="talk__npc" src={npcArt(npc)} alt="" />
+      <div className="talk__stage">
+        <Balloon key={step} npc={npc} text={text} replies={replies}>
+          {children}
+        </Balloon>
+        <div className="talk__cast" data-glow={glow || undefined}>
+          <img className="talk__npc" src={npcArt(npc)} alt="" />
+        </div>
       </div>
-      {children}
     </div>
   );
 }
 
-/** A caixa de fala. Sem `text`, é só o conteúdo (o pedido). */
-function Box({ name, text = "", children }: { name: string; text?: string; children: (done: boolean) => ReactNode }) {
-  const typed = useTyped(text);
+function Balloon({ npc, text, children, replies }: { npc: NpcId; text: string; children?: ReactNode; replies: (typed: boolean) => ReactNode }) {
+  // na primeira fala, o personagem aparece antes do balão
+  const [wait] = useState(() => (document.querySelector(".talk") ? 120 : 700));
+  const typed = useTyped(text, wait);
   const box = useRef<HTMLDivElement | null>(null);
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
   return (
-    <div className="talk__box" ref={box} tabIndex={-1} onClick={typed.finish}>
-      <p className="talk__name">{name}</p>
-      <div className="talk__body">
-        {text ? (
-          <p className="talk__text">
-            <span className="visually-hidden" role="status">
-              {text}
-            </span>
-            <span aria-hidden="true">
-              {typed.shown}
-              <span className="talk__rest">{text.slice(typed.shown.length)}</span>
-            </span>
-          </p>
-        ) : null}
-        {children(typed.done)}
+    <div className="talk__say">
+      <div className="talk__balloon" data-first={wait > 120 || undefined} ref={box} tabIndex={-1} onClick={typed.finish}>
+        <p className="talk__name">{NPCS[npc].name}</p>
+        <svg className="talk__tail" viewBox="0 0 34 26" width="34" height="26" aria-hidden="true">
+          <path d="M3 2C5 11 10 19 20 24C19 16 23 8 30 2" />
+        </svg>
+        <div className="talk__body">
+          {text ? (
+            <p className="talk__text">
+              <span className="visually-hidden" role="status">
+                {text}
+              </span>
+              <span aria-hidden="true">
+                {typed.shown}
+                <span className="talk__rest">{text.slice(typed.shown.length)}</span>
+              </span>
+            </p>
+          ) : null}
+          {children}
+        </div>
+      </div>
+      {/* o primeiro toque completa a fala; o seguinte responde */}
+      <div className="talk__replies" onClick={typed.finish}>
+        {replies(typed.done)}
       </div>
     </div>
   );
@@ -121,66 +147,73 @@ export function MissionTalk({ record, onClose }: { record: MissionRecord; onClos
           : lines[line];
 
   return (
-    <Stage npc={record.npc} label={`${NPCS[record.npc].name} tem uma missão`}>
-      <Box key={answer ?? line} name={NPCS[record.npc].name} text={text}>
-        {(done) =>
-          answer ? (
-            <button type="button" className="talk__button talk__button--main" onClick={onClose}>
-              Continuar
+    <Talk
+      npc={record.npc}
+      label={`${NPCS[record.npc].name} tem uma missão`}
+      step={answer ?? line}
+      text={text}
+      replies={(typed) =>
+        answer || !asking ? (
+          <button type="button" className="talk__button talk__button--main" onClick={answer ? onClose : () => typed && setLine(line + 1)}>
+            Continuar
+          </button>
+        ) : (
+          <>
+            <button type="button" className="talk__button" disabled={busy} onClick={() => void reply("recusar")}>
+              Recusar
             </button>
-          ) : !asking ? (
-            <button type="button" className="talk__button talk__button--main" onClick={() => done && setLine(line + 1)}>
-              Continuar
+            <button type="button" className="talk__button talk__button--main" disabled={busy} onClick={() => void reply("aceitar")}>
+              Aceitar
             </button>
+          </>
+        )
+      }
+    >
+      {asking && !answer ? (
+        <div className="talk__offer">
+          <h2 className="talk__title">{record.title}</h2>
+          <p className="talk__objective" aria-describedby={mission?.note ? note : undefined}>
+            {record.objective}
+          </p>
+          {mission?.note ? (
+            <p className="talk__note" id={note}>
+              {mission.note}
+            </p>
+          ) : null}
+          <Reward record={record} />
+          <p className="talk__note">{deadline(record)}. Não concluir não tira nada.</p>
+          {error ? (
+            <p className="talk__error" role="alert">
+              Não deu para salvar agora. Tente de novo.
+            </p>
           ) : (
-            <div className="talk__offer">
-              <h2 className="talk__title">{record.title}</h2>
-              <p className="talk__objective" aria-describedby={mission?.note ? note : undefined}>
-                {record.objective}
-              </p>
-              {mission?.note ? (
-                <p className="talk__note" id={note}>
-                  {mission.note}
-                </p>
-              ) : null}
-              <Reward record={record} />
-              <p className="talk__deadline">{deadline(record)}. Não concluir não tira nada.</p>
-              {error ? (
-                <p className="talk__error" role="alert">
-                  Não deu para salvar agora. Tente de novo.
-                </p>
-              ) : null}
-              <div className="talk__actions">
-                <button type="button" className="talk__button" disabled={busy} onClick={() => void reply("recusar")}>
-                  Recusar
-                </button>
-                <button type="button" className="talk__button talk__button--main" disabled={busy} onClick={() => void reply("aceitar")}>
-                  Aceitar
-                </button>
-              </div>
-            </div>
-          )
-        }
-      </Box>
-    </Stage>
+            <p className="talk__ask">Posso contar com você?</p>
+          )}
+        </div>
+      ) : null}
+    </Talk>
   );
 }
 
-/** A recompensa, depois de confirmar. */
+/** A recompensa, depois de confirmar: o morador agradece e entrega. */
 export function MissionDone({ record, onClose }: { record: MissionRecord; onClose: () => void }) {
   return (
-    <Stage npc={record.npc} label="Missão concluída" glow>
-      <Box name={NPCS[record.npc].name} text={missionById(record.mission)?.lines.done ?? "Muito bem!"}>
-        {() => (
-          <div className="talk__offer talk__offer--done">
-            <h2 className="talk__title">Missão concluída</h2>
-            <Reward record={record} />
-            <button type="button" className="talk__button talk__button--main" onClick={onClose}>
-              Voltar ao jogo
-            </button>
-          </div>
-        )}
-      </Box>
-    </Stage>
+    <Talk
+      npc={record.npc}
+      label="Missão concluída"
+      step="done"
+      text={missionById(record.mission)?.lines.done ?? "Muito bem!"}
+      glow
+      replies={() => (
+        <button type="button" className="talk__button talk__button--main" onClick={onClose}>
+          Voltar ao jogo
+        </button>
+      )}
+    >
+      <div className="talk__offer talk__offer--done">
+        <h2 className="talk__title">Missão concluída</h2>
+        <Reward record={record} />
+      </div>
+    </Talk>
   );
 }
