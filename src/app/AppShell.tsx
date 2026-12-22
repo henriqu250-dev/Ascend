@@ -16,6 +16,8 @@ import "./AppShell.css";
 import { TrainingReminder } from "../features/training/TrainingReminder.tsx";
 import { GameScreen } from "../features/game/GameScreen.tsx";
 import { useGameDaysRollover } from "../features/game/useGame.ts";
+import { useServices } from "./services.ts";
+import { useRoutineSync } from "../features/routine/state.ts";
 
 const TABS: readonly TabItem[] = [
   { id: "inicio", label: "Início", href: hrefFor("inicio"), icon: <IconHome />, area: "neutra" },
@@ -48,6 +50,7 @@ export function AppShell() {
   const route = useRoute();
   useDayRollover();
   useGameDaysRollover();
+  useRoutineSync(useServices());
   const firstRender = useRef(true);
 
   // Cor da área da tela atual (rosa, verde, roxo ou neutra), herdada por folhas e avisos.

@@ -186,6 +186,8 @@ export async function keepBeforeChange(services: AppServices, item: RoutineItem,
   const tz = deviceTimeZone();
   const today = logicalDayKey(now, tz);
   const weekStartsOn = settingsStore.get()?.weekStartsOn ?? 1;
+  const current = await services.routine.loadAll(currentKeys(today, weekStartsOn));
+  if (!current.items.some((i) => i.id === item.id)) return; // outra aba acabou de excluir: o diário já tem o que ela deixou
   const record = await services.game.load();
   let change: JournalChange | null = null;
   if (record !== null) {
@@ -210,7 +212,7 @@ export async function keepBeforeChange(services: AppServices, item: RoutineItem,
         times: item.times,
         onceDate: item.onceDate,
         at: now.toISOString(),
-        checks: (await services.routine.loadAll(currentKeys(today, weekStartsOn))).checks.filter((c) => c.itemId === item.id),
+        checks: current.checks.filter((c) => c.itemId === item.id),
       }
     : null;
   const left = deleted || (how.newName !== undefined && how.newName !== item.name) ? { activity: item.activity, name: item.name, deleted } : null;

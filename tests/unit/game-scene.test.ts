@@ -7,6 +7,10 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { FOGUEIRA_CHAMA, LAMPIAO_CHAMA, NUVENS, SCENE_GEOMETRY, SCENE_PAISAGEM, SCENE_RETRATO, type SceneComposite } from "../../src/features/game/scene/cenario.manifest.ts";
+import { stageFor } from "../../src/features/game/pixel/stage.ts";
+import { spritePlace } from "../../src/features/game/scene/paint.ts";
+import { houseLayout } from "../../src/features/game/scene/rooms.ts";
+import { HERO_SHEETS } from "../../src/features/game/sprites/cast.ts";
 import { decodePng, type Image } from "../../tools/sprites/png.ts";
 
 const REFS: Record<string, string> = {
@@ -140,4 +144,22 @@ describe("cenário montado da arte aprovada", () => {
       assert.ok(n > 30, "nuvem não vazia");
     }
   });
+});
+
+test("Casa: o herói inteiro cabe à esquerda dos números e acima dos atributos, em qualquer janela (V2)", () => {
+  // o que aparece do herói no primeiro quadro (a imagem tem margem transparente)
+  const img = decodePng(readFileSync(new URL("../../public/game/protagonista/frente.png", import.meta.url)));
+  const seen = { left: 83, top: 124, right: 0 };
+  for (let y = 0; y < 124; y++) for (let x = 0; x < 83; x++) if (img.data[(y * img.width + x) * 4 + 3]! > 0) Object.assign(seen, { left: Math.min(seen.left, x), top: Math.min(seen.top, y), right: Math.max(seen.right, x) });
+  assert.ok(seen.right > 60);
+  const sizes: Array<[number, number]> = [[1366, 820], [1280, 720], [1366, 768], [1366, 650], [1280, 600], [1024, 560], [1536, 730], [1920, 1080], [1440, 900], [390, 760], [360, 560], [412, 830], [768, 940], [844, 390]];
+  for (const [w, h] of sizes) for (const dpr of [1, 1.25, 1.5, 2, 2.625, 3]) {
+    const s = stageFor(w, h, dpr)!;
+    const L = houseLayout(s);
+    const p = spritePlace(s, { key: HERO_SHEETS.frente, ...L.hero, frame: 0 }); // onde ele é desenhado de verdade
+    const [left, top, right, foot] = [p.left + seen.left * p.k, p.top + seen.top * p.k, p.left + (seen.right + 1) * p.k, p.ground].map((v) => v / s.factor) as [number, number, number, number];
+    const where = `${w}x${h}@${dpr}: escala ${L.hero.scale}, fator ${s.factor}`;
+    assert.ok(left >= L.panel.x && right <= L.numbers.x, `${where}: largura`);
+    assert.ok(top >= L.panel.y && foot <= L.numbers.bottom, `${where}: altura`);
+  }
 });

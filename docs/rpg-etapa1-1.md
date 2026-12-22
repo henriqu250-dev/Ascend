@@ -48,3 +48,9 @@ Causas, desenho e riscos: `docs/rpg-etapa1-1-correcoes.md`. Em resumo:
 - Jogo e Casa dizem quando uma tarefa saiu do dia sem ser feita.
 - Importar um backup atualiza a Rotina aberta.
 - Os testes que encontraram as falhas ficam no projeto: `game-correcoes`, `game-modelo` (modelo de referência com sorteio) e `rotina-importar` nos de unidade, `game-integridade` nos do navegador.
+
+## Correções da validação (V1 a V3)
+
+- **V1, duas abas:** toda mudança na Rotina parte do que está no banco agora, e a gravação é recusada se outra aba mudou a tarefa no meio do caminho (aí é refeita sobre o que ela gravou). Uma tarefa excluída não volta; edições de campos diferentes ficam as duas; marcações se somam. As abas se avisam e se atualizam.
+- **V2, Casa em janela baixa:** o herói usa a maior escala inteira que cabe à esquerda dos números.
+- **V3, virada:** o relógio das telas acorda às 04:00 em ponto, e a data da Rotina é a mesma da lista.

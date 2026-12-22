@@ -75,13 +75,26 @@ export interface HouseModel {
   pet: PetId | null;
 }
 
-export function houseLayout(s: Stage): RoomLayout & { evolution: Rect; hero: { x: number; y: number; scale: number }; pet: { sprite: SpriteKey; x: number; y: number; scale: number } | null } {
+/** Espessura da moldura do painel (ver `frame`). */
+const FRAME = 4;
+
+/** Onde começam os números, a partir da área de dentro do painel, e até onde vai o espaço do herói (os atributos vêm depois). */
+const HOUSE_NUMBERS = { x: 66, bottom: 108 };
+
+export function houseLayout(s: Stage): RoomLayout & { numbers: { x: number; bottom: number }; evolution: Rect; hero: { x: number; y: number; scale: number }; pet: { sprite: SpriteKey; x: number; y: number; scale: number } | null } {
   const L = roomLayout(s);
-  const scale = s.spr + 1;
-  const box = spriteBox(HERO_SHEETS.frente, scale, s);
-  // o herói inteiro dentro da moldura, à esquerda dos números
+  const numbers = { x: L.panel.x + FRAME + HOUSE_NUMBERS.x, bottom: L.panel.y + FRAME + HOUSE_NUMBERS.bottom };
+  const at = { x: L.panel.x + 6, y: L.panel.y + 7 };
+  const boxAt = (scale: number) => spriteBox(HERO_SHEETS.frente, scale, s);
+  const fits = (scale: number) => at.x + Math.ceil(boxAt(scale).w / 2) + boxAt(scale).w / 2 <= numbers.x && at.y + Math.ceil(boxAt(scale).h) <= numbers.bottom;
+  // o herói inteiro dentro da moldura, à esquerda dos números: a maior escala inteira que cabe (em janelas baixas a arte
+  // tem poucos pixels do aparelho por pixel, e o herói cresceria sobre os números); na menor delas, metade
+  let scale = s.spr + 1;
+  while (scale > 1 && !fits(scale)) scale -= 1;
+  if (!fits(scale)) scale = 0.5;
+  const box = boxAt(scale);
   const evolution = { x: L.panel.x + 8, y: L.panel.y + L.panel.h - 30, w: L.panel.w - 16, h: 22 };
-  return { ...L, evolution, hero: { x: L.panel.x + 6 + Math.ceil(box.w / 2), y: L.panel.y + 7 + Math.ceil(box.h), scale }, pet: null };
+  return { ...L, numbers, evolution, hero: { x: at.x + Math.ceil(box.w / 2), y: at.y + Math.ceil(box.h), scale }, pet: null };
 }
 
 export function houseUi(s: Stage, m: HouseModel): Pix {
@@ -92,7 +105,7 @@ export function houseUi(s: Stage, m: HouseModel): Pix {
   /** Até onde vai o conteúdo: o botão fica embaixo. */
   const bottom = L.evolution.y - 3;
   const st = m.state;
-  const x0 = ir.x + 66;
+  const x0 = L.numbers.x;
   drawText(p, fitText(m.name || "Herói", ir.x + ir.w - x0 - 4), x0, ir.y + 4, C.paper2, C.ink);
   medallion(p, x0, ir.y + 16, st.level);
   drawText(p, "Nível", x0 + 24, ir.y + 18, C.purp3);
@@ -105,7 +118,7 @@ export function houseUi(s: Stage, m: HouseModel): Pix {
   drawText(p, "XP", x0, y, C.purp3);
   bar(p, x0, y + 10, ir.x + ir.w - x0 - 4, st.xp / st.xpMax, "sky");
   drawText(p, fitText(`${st.xp} de ${st.xpMax} · faltam ${st.xpToNext}`, ir.x + ir.w - x0 - 4), x0, y + 19, C.paper2);
-  y = Math.max(y + 34, ir.y + 108);
+  y = Math.max(y + 34, L.numbers.bottom);
   // os seis atributos em duas colunas: o nome e o nível de cada um
   const half = Math.floor((ir.w - 12) / 2);
   for (let i = 0; i < m.attributes.length && y + 10 <= bottom; i += 2) {

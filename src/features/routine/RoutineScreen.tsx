@@ -2,11 +2,10 @@
 // Diário, Semanal e Mensal. Cada item tem o espaço do check, que carrega e vira check.
 import { ATTRIBUTE_NAMES, DEFAULT_ATTRIBUTE } from "../../domain/game/attributes.ts";
 import { useEffect, useRef, useState } from "react";
-import { useNow } from "../../app/hooks.ts";
 import { useServices } from "../../app/services.ts";
 import { progressOf } from "../../domain/routine/routine.ts";
 import type { RoutineItem, RoutinePeriod, RoutineRow } from "../../domain/routine/types.ts";
-import { deviceTimeZone, formatLongDate } from "../../domain/time/dates.ts";
+import { formatDayLong } from "../../domain/time/dates.ts";
 import { EmptyState, IconButton, ScreenHeader, SegmentedControl, cx } from "../../ui/index.ts";
 import { IconAdd, IconMore, IconRoutine } from "../../ui/icons.ts";
 import { CheckButton } from "./CheckButton.tsx";
@@ -60,7 +59,6 @@ function Summary({ period, rows }: { period: RoutinePeriod; rows: RoutineRow[] }
 
 export function RoutineScreen() {
   const services = useServices();
-  const now = useNow();
   const state = useRoutine();
   const [period, setPeriod] = useState<RoutinePeriod>("dia");
   const { rows, today } = useRows(period, services);
@@ -69,7 +67,7 @@ export function RoutineScreen() {
 
   return (
     <div className="screen-stack routine">
-      <ScreenHeader title="Rotina" subtitle={formatLongDate(now, deviceTimeZone())} actions={<IconButton label="Mais opções da Rotina" icon={<IconMore />} onClick={() => setMenu("menu")} />} />
+      <ScreenHeader title="Rotina" subtitle={formatDayLong(today)} actions={<IconButton label="Mais opções da Rotina" icon={<IconMore />} onClick={() => setMenu("menu")} />} />
 
       <div className="routine__tabs">
         <SegmentedControl

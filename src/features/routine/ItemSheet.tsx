@@ -11,7 +11,7 @@ import { formatDayCompact, weekdayOfKey, weekdayOrder, weekdayShortLabel, type D
 import { BottomSheet, Button, Chip, ConfirmSheet, SegmentedControl, Stepper, TextField, TimeField, WeekdayPicker, useStore } from "../../ui/index.ts";
 import { showToast } from "../../ui/toast/toastStore.ts";
 import { IconArchive, IconDelete, IconUnarchive } from "../../ui/icons.ts";
-import { createItem, pausedXpUntil, removeItem, sameNameCandidates, setPaused, updateItem, type IdentityChoice } from "./state.ts";
+import { createItem, isGone, pausedXpUntil, removeItem, sameNameCandidates, setPaused, updateItem, type IdentityChoice } from "./state.ts";
 import { SameActivitySheet } from "./SameActivitySheet.tsx";
 import type { IdentityCandidate } from "../../domain/game/journal.ts";
 
@@ -155,8 +155,9 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
       if (item) await updateItem(services, item, value, identity);
       else await createItem(services, value, identity);
       onClose();
-    } catch {
-      // o aviso já apareceu
+    } catch (e) {
+      // o aviso já apareceu; se a tarefa não existe mais, não há o que editar
+      if (isGone(e)) onClose();
     } finally {
       setBusy(false);
     }
@@ -168,8 +169,9 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
     try {
       await setPaused(services, item, !item.paused);
       onClose();
-    } catch {
-      // o aviso já apareceu
+    } catch (e) {
+      // o aviso já apareceu; se a tarefa não existe mais, não há o que editar
+      if (isGone(e)) onClose();
     } finally {
       setBusy(false);
     }
@@ -182,8 +184,9 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
       await removeItem(services, item.id);
       setConfirm(false);
       onClose();
-    } catch {
-      // o aviso já apareceu
+    } catch (e) {
+      // o aviso já apareceu; se a tarefa não existe mais, não há o que editar
+      if (isGone(e)) onClose();
     } finally {
       setBusy(false);
     }

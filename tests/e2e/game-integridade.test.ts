@@ -374,6 +374,90 @@ describe("falhas da auditoria da 1.1 (docs/rpg-etapa1-1-correcoes.md), pela inte
     }));
 });
 
+describe("falhas da validação da 1.1 (V1 e V3), pela interface", () => {
+  const states = (page: Page) => page.locator(".routine__item").evaluateAll((l) => l.map((li) => `${li.querySelector(".routine__name")!.textContent} ${(li.querySelector(".ck") as HTMLElement).dataset.state}`));
+
+  test("V1: editar na aba atrasada uma tarefa excluída na outra não a traz de volta", () =>
+    withApp(async (a) => {
+      await a.open("2026-12-14");
+      for (const n of ["Editar", "Pausar", "Marcar", "Ficar"]) await a.create("Diário", n);
+      const b = new App(await a.page.context().newPage());
+      b.page.setDefaultTimeout(12_000);
+      // sem o aviso entre abas (como numa aba congelada pelo sistema): o banco tem de bastar
+      await b.page.addInitScript(() => Object.defineProperty(window, "BroadcastChannel", { value: undefined }));
+      await b.open("2026-12-14");
+      await b.tab("Diário");
+      for (const n of ["Editar", "Pausar", "Marcar"]) await a.remove("Diário", n);
+      const gone = b.page.getByText("Esta tarefa foi excluída em outra aba. A Rotina foi atualizada.");
+      await b.item("Editar").locator(".routine__text").click();
+      // com a folha aberta, a Rotina desta aba ainda é a antiga
+      assert.equal(await b.page.locator(".routine__item").count(), 4);
+      await b.sheet().getByRole("button", { name: "Social", exact: true }).click();
+      await b.sheet().getByRole("button", { name: "Salvar" }).click();
+      await gone.waitFor();
+      await b.sheet().waitFor({ state: "hidden" });
+      await b.page.waitForFunction(() => document.querySelectorAll(".routine__item").length === 1);
+      assert.deepEqual(await states(b.page), ["Ficar vazio"]);
+      await a.page.reload();
+      await a.tab("Diário");
+      assert.deepEqual(await states(a.page), ["Ficar vazio"]);
+    }));
+
+  test("V1: o que uma aba muda aparece na outra sem recarregar", () =>
+    withApp(async (a) => {
+      await a.open("2026-12-14");
+      await a.create("Diário", "Ler");
+      const b = new App(await a.page.context().newPage());
+      await b.open("2026-12-14");
+      await b.tab("Diário");
+      await a.tap("Diário", "Ler");
+      await b.page.waitForFunction(() => (document.querySelector(".routine__item .ck") as HTMLElement).dataset.state === "feito");
+      await a.edit("Diário", "Ler", { name: "Leitura" });
+      await b.item("Leitura").waitFor();
+      await a.remove("Diário", "Leitura");
+      await b.item("Leitura").waitFor({ state: "detached" });
+      assert.deepEqual((await b.state()).attributes, { disciplina: 10 });
+    }));
+
+  test("V3: às 04:00 a data e a lista viram na hora, sem toque; o XP de ontem não muda", async () => {
+    const context = await browser.newContext({ ...MOBILE });
+    try {
+      const page = await context.newPage();
+      const app = new App(page);
+      await app.open("2026-12-20");
+      await app.create("Diário", "Ler");
+      await app.tap("Diário", "Ler");
+      const before = await app.state();
+      const late = new App(await context.newPage());
+      await late.page.clock.install({ time: new Date("2026-12-21T03:59:00-03:00") });
+      await late.tab("Diário");
+      const seen = () => late.page.evaluate(() => `${document.querySelector("header")?.textContent ?? ""} | ${(document.querySelector(".routine__item .ck") as HTMLElement).dataset.state}`);
+      await late.page.clock.pauseAt(new Date("2026-12-21T03:59:59-03:00"));
+      assert.match(await seen(), /domingo, 20 de dezembro.* \| feito/);
+      await late.page.clock.runFor(1_100);
+      await late.page.waitForFunction(() => /segunda-feira, 21 de dezembro/.test(document.body.innerText) && (document.querySelector(".routine__item .ck") as HTMLElement).dataset.state === "vazio", null, { timeout: 3000, polling: 50 });
+      await page.clock.setFixedTime(new Date("2026-12-21T09:00:00-03:00"));
+      const after = await app.state();
+      assert.deepEqual([after.level, after.attributes], [before.level, before.attributes]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("V3: tocando logo depois das 04:00, a data do cabeçalho já é a nova", () =>
+    withApp(async (app) => {
+      await app.open("2026-12-14");
+      await app.create("Semanal", "Faxina");
+      await app.page.clock.setFixedTime(new Date("2026-12-21T03:59:55-03:00"));
+      await app.page.reload();
+      await app.tab("Semanal");
+      await app.page.getByText("domingo, 20 de dezembro").waitFor();
+      await app.page.clock.setFixedTime(new Date("2026-12-21T04:00:05-03:00"));
+      await app.item("Faxina").locator(".ck").click();
+      await app.page.getByText("segunda-feira, 21 de dezembro").waitFor({ timeout: 2000 });
+    }));
+});
+
 describe("o que não pode mudar em volta delas", () => {
   test("Treino, Alimentação e Rotina no mesmo dia, com edições; fechar, reabrir, exportar e importar noutro aparelho", () =>
     withApp(async (app) => {
