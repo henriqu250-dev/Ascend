@@ -9,8 +9,9 @@ import { describe, test } from "node:test";
 import { FOGUEIRA_CHAMA, LAMPIAO_CHAMA, NUVENS, SCENE_GEOMETRY, SCENE_PAISAGEM, SCENE_RETRATO, type SceneComposite } from "../../src/features/game/scene/cenario.manifest.ts";
 import { stageFor } from "../../src/features/game/pixel/stage.ts";
 import { spritePlace } from "../../src/features/game/scene/paint.ts";
-import { houseLayout } from "../../src/features/game/scene/rooms.ts";
-import { HERO_SHEETS } from "../../src/features/game/sprites/cast.ts";
+import { houseLayout, housePet } from "../../src/features/game/scene/rooms.ts";
+import { PETS } from "../../src/domain/game/pets.ts";
+import { HERO_SHEETS, petSprite } from "../../src/features/game/sprites/cast.ts";
 import { decodePng, type Image } from "../../tools/sprites/png.ts";
 
 const REFS: Record<string, string> = {
@@ -161,5 +162,11 @@ test("Casa: o herói inteiro cabe à esquerda dos números e acima dos atributos
     const where = `${w}x${h}@${dpr}: escala ${L.hero.scale}, fator ${s.factor}`;
     assert.ok(left >= L.panel.x && right <= L.numbers.x, `${where}: largura`);
     assert.ok(top >= L.panel.y && foot <= L.numbers.bottom, `${where}: altura`);
+    for (const { id } of PETS) {
+      const key = petSprite(id, true);
+      if (!key) continue;
+      const pet = spritePlace(s, housePet(s, key));
+      assert.ok(pet.left / s.factor >= L.panel.x && (pet.left + pet.sw * pet.k) / s.factor <= L.numbers.x && pet.top / s.factor >= L.panel.y, `${where}: ${id}`);
+    }
   }
 });

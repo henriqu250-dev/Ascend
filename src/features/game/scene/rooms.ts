@@ -14,7 +14,7 @@ import type { Images } from "../sprites/assets.ts";
 import { HERO_SHEETS, petSprite, scaleFor } from "../sprites/cast.ts";
 import type { SpriteKey } from "../sprites/manifest.ts";
 import type { SceneryPainter } from "../anim/scenery.ts";
-import { clear, drawPix, drawSprite, spriteBox, type SpriteDraw } from "./paint.ts";
+import { clear, drawPix, drawSprite, spriteBox, spritePlace, type SpriteDraw } from "./paint.ts";
 
 export interface RoomLayout {
   back: Rect;
@@ -95,6 +95,19 @@ export function houseLayout(s: Stage): RoomLayout & { numbers: { x: number; bott
   const box = boxAt(scale);
   const evolution = { x: L.panel.x + 8, y: L.panel.y + L.panel.h - 30, w: L.panel.w - 16, h: 22 };
   return { ...L, numbers, evolution, hero: { x: at.x + Math.ceil(box.w / 2), y: at.y + Math.ceil(box.h), scale }, pet: null };
+}
+
+/** O bichinho ao lado do herói. Onde não cabe antes dos números, chega para perto dele e, se for largo demais, diminui. */
+export function housePet(s: Stage, key: SpriteKey): SpriteDraw {
+  const L = houseLayout(s);
+  const place = (scale: number) => {
+    const d = { key, x: L.hero.x + 30, y: L.hero.y, scale, frame: 0 };
+    const p = spritePlace(s, d);
+    return { d, right: (p.left + p.sw * p.k) / s.factor, w: (p.sw * p.k) / s.factor };
+  };
+  let at = place(scaleFor(key, s.spr));
+  while (at.right > L.numbers.x && at.w > (L.numbers.x - L.panel.x) / 2) at = place(at.d.scale / 2);
+  return { ...at.d, x: at.d.x - Math.max(0, Math.ceil(at.right - L.numbers.x)) };
 }
 
 export function houseUi(s: Stage, m: HouseModel): Pix {

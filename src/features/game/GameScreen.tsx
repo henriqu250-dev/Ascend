@@ -28,9 +28,10 @@ import type { VisitInput } from "../../domain/game/encontro.ts";
 import { preloadScene, SceneHost } from "./anim/scene-host.ts";
 import { sceneMode } from "./anim/scenery.ts";
 import { battleLayout, battleSprites, slotCount, type BattleModel } from "./scene/battle.ts";
-import { armoryLayout, armoryUi, houseLayout, houseUi, paintRoom, shopAction, shopLayout, shopUi, type ShopModel } from "./scene/rooms.ts";
+import { armoryLayout, armoryUi, houseLayout, housePet, houseUi, paintRoom, shopAction, shopLayout, shopUi, type ShopModel } from "./scene/rooms.ts";
+import type { SpriteDraw } from "./scene/paint.ts";
 import { FOGUEIRA_CHAMA_FILE, loadFile, loadImages, type Images } from "./sprites/assets.ts";
-import { bossSprite, HERO_SHEETS, MONSTER_NAMES, monstersForWave, monsterSprite, petSprite, scaleFor } from "./sprites/cast.ts";
+import { bossSprite, HERO_SHEETS, MONSTER_NAMES, monstersForWave, monsterSprite, petSprite } from "./sprites/cast.ts";
 import type { SpriteKey } from "./sprites/manifest.ts";
 import "./Game.css";
 
@@ -363,8 +364,8 @@ function HouseView({ state, days, attributes, record, name }: { state: GameState
       paint(ctx, s, now, motion) {
         if (!cache || cache.s !== s) cache = { s, ui: houseUi(s, { name, state, attributes, pet: record.companion, edited }) };
         const L = houseLayout(s);
-        const sprites = [{ key: HERO_SHEETS.frente as SpriteKey, x: L.hero.x, y: L.hero.y, scale: L.hero.scale, frame: 0 }];
-        if (petKey) sprites.push({ key: petKey, x: L.hero.x + 30, y: L.hero.y, scale: scaleFor(petKey, s.spr), frame: 0 });
+        const sprites: SpriteDraw[] = [{ key: HERO_SHEETS.frente, x: L.hero.x, y: L.hero.y, scale: L.hero.scale, frame: 0 }];
+        if (petKey) sprites.push(housePet(s, petKey));
         paintRoom(ctx, s, images, cache.ui, sprites, host.painterFor(s), now, motion);
         return roomFps(host, s, motion);
       },
