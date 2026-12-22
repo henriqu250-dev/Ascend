@@ -11,7 +11,7 @@ import type { Browser, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { addDays } from "../../src/domain/time/dates.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
-import { buildApp } from "./support/app.ts";
+import { buildApp, passOffer } from "./support/app.ts";
 import { cobrancaBackup, wolfDay, type CobrancaFixture } from "./support/cobranca.ts";
 
 type Stats = { dayKey: string; started: string[]; presenting: boolean; cues: string[]; peek: () => { key: string; sprite: string; mode: string; frame: number }[] };
@@ -37,6 +37,7 @@ async function goOn(p: Page, hash: string) {
   if (p.url() === url) await p.reload();
   else await p.goto(url);
   await p.waitForSelector(`[data-route="${hash.replace(/^#\//, "").split("/")[0] || "inicio"}"]`);
+  if (hash === "#/jogo") await passOffer(p);
 }
 
 /** Restaura o backup pela tela de Ajustes, como quem usa o app. */

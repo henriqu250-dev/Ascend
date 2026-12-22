@@ -12,6 +12,7 @@ import type { TrainingProgram, TrainingSession } from "../training/types.ts";
 import { DEFAULT_ATTRIBUTE, type AttributeId, type Award } from "./attributes.ts";
 import { isTrainingKey, mergeFrozen, type FrozenDay, type GameDay } from "./days.ts";
 import { simulate, type GameState, type TaskStatus } from "./engine.ts";
+import type { MissionRecord } from "./missoes.ts";
 import { AwardedSpans, rangeOfKey, routineAwardKey, type JournalDay, type JournalRecord } from "./journal.ts";
 import { GAME, recordTier } from "./rules.ts";
 
@@ -35,6 +36,8 @@ export interface GameSources {
   frozen?: readonly FrozenDay[];
   /** O diário: o que as edições de um dia ainda não fechado não podem apagar. */
   journal?: readonly JournalRecord[];
+  /** As missões secundárias: as concluídas valem no dia em que foram confirmadas. */
+  missions?: readonly MissionRecord[];
   /** O primeiro dia da curva nova de XP (null: ainda a antiga). */
   curveFrom?: DayKey | null;
 }
@@ -70,6 +73,7 @@ export function buildLedger(src: GameSources): GameDay[] {
   routineInto(ledger, days, src, settled);
   trainingInto(ledger, src, frozen);
   mealsInto(ledger, days, src);
+  missionsInto(ledger, src, frozen);
   return days.map((d) => {
     const fresh = ledger.get(d)!;
     const f = frozen.get(d);
@@ -170,6 +174,17 @@ function routineInto(ledger: Ledger, days: readonly DayKey[], src: GameSources, 
       const endDay = ledger.get(range.end);
       if (endDay && endDay.closed && !item.paused && createdDay(item) <= range.end) endDay.bonusLoss += value;
     }
+  }
+}
+
+/** Missão concluída: XP no nível e no atributo dela, uma vez (a chave é a da oferta). Não é inimigo da onda: não muda o dia perfeito. */
+function missionsInto(ledger: Ledger, src: GameSources, frozen: Frozen): void {
+  for (const m of src.missions ?? []) {
+    if (m.status !== "concluida" || m.completedOn === null || frozen.has(m.completedOn)) continue;
+    addTo(ledger, m.completedOn, (day) => {
+      day.bonusXp += m.xp;
+      award(day, m.id, m.attribute, m.xp);
+    });
   }
 }
 

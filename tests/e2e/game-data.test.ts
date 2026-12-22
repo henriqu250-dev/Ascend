@@ -56,12 +56,12 @@ test("banco v9 vira v11: as stores do jogo nascem vazias, o item ganha só o atr
     const after = await storeNames("j-v9-v11");
     return { version: db.version, added: after.filter((s) => !before.includes(s)), item, items, empty, same: JSON.stringify(loaded) === JSON.stringify(record), backupGame: backup.counts.game, schema: backup.schemaVersion };
   });
-  assert.equal(r.version, 12);
-  assert.deepEqual(r.added, ["game", "gameDays", "gameJournal"]);
+  assert.equal(r.version, 13);
+  assert.deepEqual(r.added, ["game", "gameDays", "gameJournal", "missions"]);
   assert.deepEqual(r.items, [{ ...r.item, attribute: null, activity: "r1" }], "a Rotina continua lá");
   assert.equal(r.empty, null, "o jogo só começa quando for ativado");
   assert.ok(r.same);
-  assert.equal(r.schema, 12);
+  assert.equal(r.schema, 13);
   assert.equal(r.backupGame, 1, "o registro vai no backup");
 });
 
@@ -143,7 +143,7 @@ test("banco v10 vira v11 sem perder nada; se a atualização falhar no meio, o b
   const each = Object.fromEntries(Object.entries(r.rows).map(([k, v]) => [k, [v]]));
   assert.ok(r.failed, "a falha simulada aconteceu");
   assert.deepEqual(r.after, { version: 10, data: each }, "nada mudou no banco antigo");
-  assert.equal(r.done.version, 12);
+  assert.equal(r.done.version, 13);
   assert.deepEqual(r.done.data, { ...each, routineItems: [{ ...r.rows.routineItems, attribute: null, activity: "r1" }], game: [{ ...r.rows.game, curveFrom: null }] });
   assert.deepEqual(r.done.days, []);
   assert.equal(r.done.game?.companion, "raposa");
@@ -210,7 +210,7 @@ test("banco v11 vira v12 sem perder nada: dias fechados, registro do jogo, itens
   const each = Object.fromEntries(Object.entries(r.rows).map(([k, v]) => [k, [v]]));
   assert.ok(r.failed);
   assert.deepEqual(r.untouched, each);
-  assert.equal(r.version, 12);
+  assert.equal(r.version, 13);
   assert.deepEqual(r.data, { ...each, routineItems: [{ ...r.rows.routineItems, activity: "r1" }] });
   assert.deepEqual(r.days, [r.rows.gameDays], "o dia fechado continua valendo");
 });

@@ -31,7 +31,7 @@ export const isAttributeId = (v: unknown): v is AttributeId => ATTRIBUTES.includ
 
 /** XP dado a um atributo por uma atividade concluída. A mesma chave nunca conta duas vezes. */
 export interface Award {
-  /** `rotina:<atividade>|<período>`, `treino:<sessão>` ou `refeicao:<refeição do plano>|<dia>`. */
+  /** `rotina:<atividade>|<período>`, `treino:<sessão>`, `refeicao:<refeição do plano>|<dia>` ou `missao:<dia da oferta>`. */
   key: string;
   attribute: AttributeId;
   xp: number;

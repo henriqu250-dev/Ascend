@@ -12,6 +12,7 @@ import type { BackupData, BackupStoreName } from "../db/schema.ts";
 import type { StoreValidator } from "./format.ts";
 import { TRAINING_STORE_VALIDATORS, trainingCrossCheck } from "./trainingValidators.ts";
 import { isFrozenDay, type FrozenDay } from "../../domain/game/days.ts";
+import { isMissionRecord, type MissionRecord } from "../../domain/game/missoes.ts";
 import { isJournalRecord, type JournalRecord } from "../../domain/game/journal.ts";
 import { isStoredGameRecord } from "../../domain/game/record.ts";
 import { isRoutineCheckRecord, isRoutineItemRecord } from "../../domain/routine/routine.ts";
@@ -69,6 +70,7 @@ export const STORE_VALIDATORS: Record<BackupStoreName, StoreValidator> = {
   game: (records) => (records.length > 1 ? "há mais de um registro do jogo" : every("registro do jogo", isStoredGameRecord)(records)),
   gameDays: combine(every("dias do jogo", isFrozenDay), (r) => uniqueBy(r, (d: FrozenDay) => d.dayKey, "dia do jogo")),
   gameJournal: combine(every("diário do jogo", isJournalRecord), (r) => uniqueBy(r, (j: JournalRecord) => j.id, "registro do diário do jogo")),
+  missions: combine(every("missão", isMissionRecord), (r) => uniqueBy(r, (m: MissionRecord) => m.id, "missão")),
 };
 
 /** Verificações entre stores, feitas depois de cada store passar na própria validação. */

@@ -4,6 +4,13 @@
 
 ## Estado atual
 
+**RPG, Etapa 2: missões secundárias, NPCs e diálogos (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Regras, valores e limitações: `docs/rpg-etapa2.md`.
+- **Dez moradores da prancha oficial** oferecem uma missão por dia, a partir do nível 2, numa cena da vila em estilo cartoon. Aceitar, recusar, concluir com confirmação, prazo e histórico.
+- **Recompensa** (XP no nível e em um atributo, e moeda) paga uma vez, também com duas abas.
+- Lista configurável em `src/domain/game/missoes-lista.ts`. Banco v13 (store `missions`, no backup).
+- **Para aprovar:** valores das recompensas, início no nível 2, textos das missões.
+- **Próxima etapa** (combate) só com autorização.
+
 **RPG, Etapa 1.1: correções da progressão (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Regras, dados e limitações: `docs/rpg-etapa1-1.md`.
 - **Auditoria de 22/12 (P1 a P10) corrigida:** causas e desenho em `docs/rpg-etapa1-1-correcoes.md`. O XP só nasce de um gesto; o app pergunta se uma tarefa recriada é a mesma; a Rotina não depende do Treino; importar um backup atualiza a tela.
 - **L1:** diminuir as vezes de uma tarefa já feita dá o XP dela no dia da edição.

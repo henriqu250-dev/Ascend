@@ -9,7 +9,8 @@ import { useServices } from "../../app/services.ts";
 import { settingsStore } from "../../app/state.ts";
 import { ATTRIBUTE_NAMES, type AttributeState } from "../../domain/game/attributes.ts";
 import { leftUndone, type GameArea, type GameState, type TaskStatus } from "../../domain/game/engine.ts";
-import { buyPet, coinsSpent, PETS, type PetId } from "../../domain/game/pets.ts";
+import { activeMission, isOffer, type MissionRecord } from "../../domain/game/missoes.ts";
+import { buyPet, PETS, type PetId } from "../../domain/game/pets.ts";
 import { withPets, type GameRecord } from "../../domain/game/record.ts";
 import { BOSS_NAMES, GAME, MATERIAL_NAMES } from "../../domain/game/rules.ts";
 import { plural } from "../../domain/shared/format.ts";
@@ -18,6 +19,8 @@ import { LoadingRegion, useStore } from "../../ui/index.ts";
 import { GameCanvas, type Painter, type Stage } from "./GameCanvas.tsx";
 import type { LoadedGame } from "./load.ts";
 import { useGame } from "./useGame.ts";
+import { MissionBadge, MissionsScreen } from "./missoes/MissionsScreen.tsx";
+import { MissionTalk } from "./missoes/MissionTalk.tsx";
 import { EvolutionScreen } from "./evolucao/EvolutionScreen.tsx";
 import type { Pix } from "./pixel/pix.ts";
 import { over } from "./pixel/stage.ts";
@@ -35,17 +38,27 @@ import { bossSprite, HERO_SHEETS, MONSTER_NAMES, monstersForWave, monsterSprite,
 import type { SpriteKey } from "./sprites/manifest.ts";
 import "./Game.css";
 
-const TITLES: Record<GameSection, string> = { onda: "Jogo", equipamento: "Equipamento", casa: "Casa", loja: "Lojinha", evolucao: "Evolução" };
+const TITLES: Record<GameSection, string> = { onda: "Jogo", equipamento: "Equipamento", casa: "Casa", loja: "Lojinha", evolucao: "Evolução", missoes: "Missões" };
 
 export function GameScreen() {
   const section = (useAppLocation().section ?? "onda") as GameSection;
-  return section === "evolucao" ? <EvolutionScreen /> : <GameStage section={section} />;
+  if (section === "evolucao") return <EvolutionScreen />;
+  if (section === "missoes") return <MissionsScreen />;
+  return <GameStage section={section} />;
 }
 
 function GameStage({ section }: { section: GameSection }) {
   const services = useServices();
   const settings = useStore(settingsStore);
-  const { loaded, today, reload } = useGame();
+  const { loaded, today, reload } = useGame({ offer: section === "onda" });
+  // A conversa em cena: continua até o fim mesmo depois de aceita ou recusada.
+  const [talk, setTalk] = useState<MissionRecord | null>(null);
+  const [closed, setClosed] = useState<string | null>(null);
+  const mission = loaded.status === "ready" ? activeMission(loaded.game.missions, today) : null;
+  const offered = section === "onda" ? (talk ?? (mission && isOffer(mission) && mission.id !== closed ? mission : null)) : null;
+  useEffect(() => {
+    if (offered && !talk) setTalk(offered);
+  }, [offered, talk]);
   useEffect(() => {
     // começa a baixar o cenário certo enquanto os dados carregam
     void preloadScene(sceneMode({ W: window.innerWidth, H: window.innerHeight })).catch(() => undefined);
@@ -77,9 +90,20 @@ function GameStage({ section }: { section: GameSection }) {
       ) : section === "casa" ? (
         <HouseView state={loaded.game.state} days={loaded.game.days} attributes={loaded.attributes} record={loaded.game.record} name={settings?.displayName ?? ""} />
       ) : section === "loja" ? (
-        <ShopView state={loaded.game.state} record={loaded.game.record} today={today} save={saveRecord} />
+        <ShopView balance={loaded.game.coins} record={loaded.game.record} today={today} save={saveRecord} />
+      ) : offered ? (
+        <MissionTalk
+          key={offered.id}
+          record={offered}
+          onClose={() => {
+            // os dados na tela ainda são os de antes da resposta: não abrir a mesma conversa de novo
+            setClosed(offered.id);
+            setTalk(null);
+            reload();
+          }}
+        />
       ) : (
-        <BattleView game={loaded.game} />
+        <BattleView game={loaded.game} mission={mission?.status === "aceita" ? mission : null} />
       )}
     </div>
   );
@@ -158,8 +182,6 @@ function ImagesError() {
   );
 }
 
-const coinsOf = (state: GameState, record: GameRecord) => state.coinsEarned - coinsSpent(record.pets);
-
 // ---------- Combate ----------
 
 const STATUS_LABEL: Record<TaskStatus, string> = { feito: "Derrubado", pendente: "De pé", perdido: "Perdido", coberto: "Coberto" };
@@ -167,7 +189,7 @@ const STATUS_COLOR: Record<TaskStatus, "leaf" | "red" | "gold" | "purp"> = { fei
 const AREA_HREF: Record<GameArea, string> = { rotina: "#/rotina", treino: "#/treino", alimentacao: "#/alimentacao" };
 const AREA_LABEL: Record<GameArea, string> = { rotina: "Rotina", treino: "Treino", alimentacao: "Alimentação" };
 
-function BattleView({ game }: { game: LoadedGame }) {
+function BattleView({ game, mission }: { game: LoadedGame; mission: MissionRecord | null }) {
   const services = useServices();
   const { state, record } = game;
   const tasks = useMemo(() => state.today?.wave ?? [], [state]);
@@ -188,7 +210,7 @@ function BattleView({ game }: { game: LoadedGame }) {
       xpMax: state.xpMax,
       hp: state.hp,
       hpMax: GAME.hpMax,
-      coins: coinsOf(state, record),
+      coins: game.coins,
       wave: state.wave,
       done,
       missed,
@@ -208,7 +230,7 @@ function BattleView({ game }: { game: LoadedGame }) {
         : null,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, record, tasks, done, missed, clean, undone, task, boss?.kind, boss?.state, monsters],
+    [state, record, game.coins, tasks, done, missed, clean, undone, task, boss?.kind, boss?.state, monsters],
   );
 
   // O diretor do encontro do dia (o mesmo enquanto o dia não vira, mesmo com a tela recriada): ele decide o que
@@ -341,6 +363,7 @@ function BattleView({ game }: { game: LoadedGame }) {
                 {L.go ? <a className="game-hit" href={AREA_HREF[task.area]} aria-label={`Abrir ${task.name} na aba ${AREA_LABEL[task.area]}`} style={over(L.go, s)} /> : null}
               </>
             ) : null}
+            {mission && !task && !presenting ? <MissionBadge record={mission} /> : null}
             {presenting ? <button type="button" className="game-skip" aria-label="Pular apresentação" onClick={() => sceneRef.current?.skip(performance.now())} /> : null}
           </>
         );
@@ -452,11 +475,10 @@ function ArmoryView({ state }: { state: GameState }) {
 
 // ---------- Lojinha ----------
 
-function ShopView({ state, record, today, save }: { state: GameState; record: GameRecord; today: string; save: (r: GameRecord) => Promise<void> }) {
+function ShopView({ balance, record, today, save }: { balance: number; record: GameRecord; today: string; save: (r: GameRecord) => Promise<void> }) {
   const [selected, setSelected] = useState<PetId | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const balance = coinsOf(state, record);
   const model: ShopModel = useMemo(() => ({ balance, owned: record.pets.map((p) => p.id), companion: record.companion, selected }), [balance, record, selected]);
   const keys = useMemo(() => PETS.map((p) => petSprite(p.id, true)).filter((k): k is SpriteKey => k !== null), []);
   const images = useImages(keys);

@@ -35,7 +35,7 @@ export const clock = (day: string, time = "10:00:00") => mock.timers.setTime(new
 export async function services(): Promise<AppServices> {
   const db = await openDatabase({ name: `real-${n++}` });
   const r = async <T>(name: string): Promise<T> => ((await import(`../../../src/data/repositories/${name}Repository.ts`)) as Record<string, (d: unknown) => T>)[`create${name[0]!.toUpperCase()}${name.slice(1)}Repository`]!(db);
-  const names = ["settings", "nutrition", "training", "routine", "game", "gameDays", "gameJournal", "encounter", "backupLog"];
+  const names = ["settings", "nutrition", "training", "routine", "game", "gameDays", "gameJournal", "missions", "encounter", "backupLog"];
   return { db, ...Object.fromEntries(await Promise.all(names.map(async (x) => [x, await r(x)] as const))) } as unknown as AppServices;
 }
 

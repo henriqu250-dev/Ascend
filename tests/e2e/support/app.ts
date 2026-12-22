@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { Page } from "playwright";
+import type { Frame, Page } from "playwright";
 import { ROOT } from "./browser.ts";
 
 /** Gera um build de produção isolado para o arquivo de teste (sempre a partir do código atual). */
@@ -44,4 +44,16 @@ export async function saveDisplayName(page: Page, baseUrl: string, name: string)
 export function tempProfileDir(): { dir: string; remove: () => void } {
   const dir = mkdtempSync(path.join(os.tmpdir(), "ascend-perfil-"));
   return { dir, remove: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+/** Com o Jogo aberto: se um morador da vila estiver oferecendo a missão do dia, recusa, e o combate aparece. */
+export async function passOffer(page: Page | Frame): Promise<void> {
+  await page.locator(".talk, .game-stage canvas[role=img]").first().waitFor();
+  if ((await page.locator(".talk").count()) === 0) return;
+  const refuse = page.getByRole("button", { name: "Recusar", exact: true });
+  const next = page.getByRole("button", { name: "Continuar", exact: true });
+  while (!(await refuse.isVisible())) await next.click();
+  await refuse.click();
+  await next.click();
+  await page.locator(".game-stage canvas[role=img]").waitFor();
 }

@@ -257,7 +257,7 @@ describe("Dietas salvas", () => {
 
 describe("Migração da Alimentação para a v4", () => {
   test("a v4 segue no histórico; o esquema atual é o 11 (atributos)", () => {
-    assert.equal(LATEST_VERSION, 12);
+    assert.equal(LATEST_VERSION, 13);
   });
 
   test("backup da Fase 1 (v3) é convertido: plano vira a dieta ativa, medidas e macros opcionais passam a existir", async () => {

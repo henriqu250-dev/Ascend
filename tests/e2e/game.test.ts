@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
-import { buildApp, saveDisplayName, screenTitle, waitForServiceWorkerControl } from "./support/app.ts";
+import { buildApp, passOffer, saveDisplayName, screenTitle, waitForServiceWorkerControl } from "./support/app.ts";
 import { auditLayout } from "./support/layout.ts";
 
 let browser: Browser;
@@ -36,6 +36,7 @@ async function go(hash: string) {
   if (page.url() === url) await page.reload();
   else await page.goto(url);
   await page.waitForSelector(`[data-route="${hash.replace(/^#\//, "").split("/")[0] || "inicio"}"]`);
+  if (hash === "#/jogo") await passOffer(page);
 }
 
 /** Espera a tela do jogo desenhar e devolve o canvas (a descrição dele diz tudo o que está desenhado). */
@@ -115,6 +116,7 @@ async function goOn(p: Page, hash: string) {
   if (p.url() === url) await p.reload();
   else await p.goto(url);
   await p.waitForSelector(`[data-route="${hash.replace(/^#\//, "").split("/")[0] || "inicio"}"]`);
+  if (hash === "#/jogo") await passOffer(p);
 }
 
 /** Cria um hábito de hoje na Rotina (e espera a folha fechar de vez, com o histórico já de volta). */

@@ -4,6 +4,7 @@ import { toDbError } from "../data/db/errors.ts";
 import { createBackupLogRepository } from "../data/repositories/backupLogRepository.ts";
 import { createNutritionRepository } from "../data/repositories/nutritionRepository.ts";
 import { createGameDaysRepository } from "../data/repositories/gameDaysRepository.ts";
+import { createMissionsRepository } from "../data/repositories/missionsRepository.ts";
 import { createGameJournalRepository } from "../data/repositories/gameJournalRepository.ts";
 import { createGameRepository } from "../data/repositories/gameRepository.ts";
 import { createEncounterRepository } from "../data/repositories/encounterRepository.ts";
@@ -39,6 +40,7 @@ export async function boot(): Promise<void> {
       game: createGameRepository(db),
       gameDays: createGameDaysRepository(db),
       gameJournal: createGameJournalRepository(db),
+      missions: createMissionsRepository(db),
       encounter: createEncounterRepository(db),
       appVersion: __APP_VERSION__,
       buildId: readMeta("ascend-build") || "dev",

@@ -243,6 +243,7 @@ export namespace JSX {
     br: HTMLProps<HTMLBRElement>;
     button: WithRef<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>;
     canvas: HTMLProps<HTMLCanvasElement>;
+    img: HTMLProps<HTMLImageElement> & { src: string; alt: string };
     code: HTMLProps<HTMLElement>;
     details: HTMLProps<HTMLElement> & { open?: boolean };
     summary: HTMLProps<HTMLElement>;

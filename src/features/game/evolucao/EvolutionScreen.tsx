@@ -86,6 +86,9 @@ function Content({ game, attributes, today }: { game: LoadedGame; attributes: re
           </ul>
         </div>
       </Section>
+      <GroupedList label="Missões">
+        <ListRow title="Missões" detail="O que os moradores da vila pediram" href={gameHref("missoes")} />
+      </GroupedList>
       <Section title="Histórico" id="historico">
         <History entries={history} today={today} />
       </Section>

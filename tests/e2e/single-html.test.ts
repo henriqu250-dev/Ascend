@@ -8,6 +8,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Browser, BrowserContext, Frame, Page } from "playwright";
 import { buildSingleHtml } from "../../tools/single-html.ts";
+import { passOffer } from "./support/app.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -139,7 +140,10 @@ describe("ASCEND.html: a Etapa 1 funciona em qualquer forma de abrir", () => {
         await f.locator('.routine__item .ck[data-state="feito"]').waitFor();
         // Jogo, Casa e Evolução, só tocando, com as artes de verdade.
         await nav("Jogo");
-        await f.locator(".game-stage canvas[role=img]").waitFor();
+        // No nível 2, um morador da vila aparece, com a arte embutida; recusar mostra o combate.
+        await f.locator(".talk").waitFor();
+        assert.ok(await f.locator(".talk img").evaluateAll(async (l) => { for (const i of l as HTMLImageElement[]) await i.decode(); return l.length === 2; }));
+        await passOffer(f);
         await f.getByRole("link", { name: "Casa: personagem, nível, vida e XP" }).click();
         await f.locator('.game-stage canvas[aria-label*="Sabedoria nível 1"][aria-label*="Vitalidade nível 1"]').waitFor();
         await f.getByRole("link", { name: "Evolução: atributos e histórico" }).click();

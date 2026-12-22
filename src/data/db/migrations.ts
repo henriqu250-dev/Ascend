@@ -397,6 +397,17 @@ export const MIGRATIONS: readonly Migration[] = [
       return data.routineItems ? { ...data, routineItems: data.routineItems.map(routineItemV11toV12) } : data;
     },
   },
+  {
+    version: 13,
+    description: "Jogo: cria a store das missões secundárias, vazia. Nada é apagado.",
+    upgrade(db) {
+      db.createObjectStore("missions", { keyPath: "id" });
+    },
+    // Backups das versões 1–12 não têm missões: a store ausente é tratada como vazia.
+    upgradeBackupData(data) {
+      return data;
+    },
+  },
 ];
 
 export const LATEST_VERSION: number = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

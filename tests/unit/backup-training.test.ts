@@ -74,7 +74,7 @@ test("backups das versões anteriores (sem treino) continuam importáveis, com o
     const r = await read({ settings: [defaultSettings(T0)] }, version);
     assert.ok(r.ok, `v${version}`);
     if (r.ok) {
-      assert.equal(r.backup.schemaVersion, 12);
+      assert.equal(r.backup.schemaVersion, 13);
       for (const store of ["customExercises", "exercisePrefs", "trainingPrograms", "trainingPrefs", "trainingSessions"]) assert.equal(r.backup.counts[store], 0, store);
     }
   }

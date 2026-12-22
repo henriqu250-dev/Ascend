@@ -239,7 +239,7 @@ describe("Evolução", () => {
     await go("#/ajustes");
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exportar backup" }).click()]);
     const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { schemaVersion: number; content: { data: { gameDays: unknown[] } } };
-    assert.equal(file.schemaVersion, 12);
+    assert.equal(file.schemaVersion, 13);
     assert.deepEqual(file.content.data.gameDays, days);
     assert.deepEqual(await evolution(), before);
   });

@@ -6,12 +6,13 @@ import { settingsStore } from "../../app/state.ts";
 import { attributeStates, type AttributeState } from "../../domain/game/attributes.ts";
 import { deviceTimeZone, logicalDayKey, type DayKey } from "../../domain/time/dates.ts";
 import { useStore } from "../../ui/index.ts";
+import { offerMission } from "./missoes/actions.ts";
 import { ensureGameDays, loadGame, type LoadedGame } from "./load.ts";
 
 export type Loaded = { status: "loading" } | { status: "not-started" } | { status: "ready"; game: LoadedGame; attributes: AttributeState[] } | { status: "error" };
 
-/** Com `start: false`, só lê: se o jogo ainda não começou, não cria o registro. */
-export function useGame({ start = true }: { start?: boolean } = {}): { loaded: Loaded; today: DayKey; reload: () => void } {
+/** Com `start: false`, só lê: se o jogo ainda não começou, não cria o registro. Com `offer`, um morador pode oferecer a missão do dia. */
+export function useGame({ start = true, offer = false }: { start?: boolean; offer?: boolean } = {}): { loaded: Loaded; today: DayKey; reload: () => void } {
   const services = useServices();
   const settings = useStore(settingsStore);
   const tz = deviceTimeZone();
@@ -26,6 +27,7 @@ export function useGame({ start = true }: { start?: boolean } = {}): { loaded: L
     const read = async (): Promise<Loaded> => {
       if (!start && (await services.game.load()) === null) return { status: "not-started" };
       const game = await loadGame(services, new Date(), tz, weekStartsOn);
+      if (offer) game.missions = await offerMission(services, game, new Date());
       return { status: "ready", game, attributes: attributeStates(game.days) };
     };
     const run = () =>
@@ -42,7 +44,7 @@ export function useGame({ start = true }: { start?: boolean } = {}): { loaded: L
       alive = false;
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [services, tz, weekStartsOn, today, version, start]);
+  }, [services, tz, weekStartsOn, today, version, start, offer]);
 
   return { loaded, today, reload };
 }

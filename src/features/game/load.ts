@@ -5,6 +5,8 @@ import { buildLedger, type GameSources } from "../../domain/game/ledger.ts";
 import { emptySeen, seenForDay, type EncounterSeen } from "../../domain/game/encontro.ts";
 import { simulate, type DayLedger, type GameState } from "../../domain/game/engine.ts";
 import { CLOCK_GUARD_DAYS, daysToFreeze, type FrozenDay, type GameDay } from "../../domain/game/days.ts";
+import { missionCoins, type MissionRecord } from "../../domain/game/missoes.ts";
+import { coinsSpent } from "../../domain/game/pets.ts";
 import { reopenedChanges, type IdentitySources, type JournalChange, type JournalRecord } from "../../domain/game/journal.ts";
 import { newGameRecord, withCurve, type GameRecord } from "../../domain/game/record.ts";
 import { settingsStore } from "../../app/state.ts";
@@ -28,6 +30,10 @@ export function routineKeysFor(startDay: DayKey, today: DayKey): string[] {
 }
 
 export interface LoadedGame {
+  /** As missões secundárias oferecidas até hoje. */
+  missions: MissionRecord[];
+  /** Saldo: o que níveis, chefes e missões deram, menos o que foi gasto na Lojinha. */
+  coins: number;
   record: GameRecord;
   sources: GameSources;
   state: GameState;
@@ -97,11 +103,12 @@ export async function loadGame(services: AppServices, now: Date, timeZone: strin
   if (record !== stored) await services.game.save(record);
   const start = record.startDay <= today ? record.startDay : today;
   // As outras abas primeiro: se alguma não puder ser lida, nada do jogo é mudado.
-  const [nutrition, dayMeals, training, sessions] = await Promise.all([
+  const [nutrition, dayMeals, training, sessions, missions] = await Promise.all([
     services.nutrition.loadAll(),
     services.nutrition.rangeRecords(start, today),
     services.training.loadAll(now),
     services.training.sessionsInRange(HISTORY_START, today),
+    services.missions.load(),
   ]);
   const { items, checks, frozen, journal } = await readRoutine(services, record, today, weekStartsOn);
   const program = training.programs.find((p) => p.id === training.prefs.activeProgramId && !p.archived) ?? null;
@@ -120,6 +127,7 @@ export async function loadGame(services: AppServices, now: Date, timeZone: strin
     nutritionDays: nutrition.days,
     frozen,
     journal,
+    missions,
     curveFrom: record.curveFrom,
   };
   const ledger = buildLedger(sources);
@@ -130,7 +138,8 @@ export async function loadGame(services: AppServices, now: Date, timeZone: strin
   const oldest = addDays(today, -CLOCK_GUARD_DAYS);
   const spent = journal.filter((r) => (r.kind === "dia" && r.dayKey < oldest && written.has(r.dayKey)) || (r.kind === "rotina" && (r.dayKey >= today || written.has(r.dayKey))));
   if (spent.length > 0) await services.gameJournal.prune(spent.map((r) => r.id));
-  return { record, sources, state: simulate(ledger, record.curveFrom), days: ledger, yesterday: ledger.at(-2) ?? null, seen: await loadSeen(services, today) };
+  const state = simulate(ledger, record.curveFrom);
+  return { record, sources, missions, coins: state.coinsEarned - coinsSpent(record.pets) + missionCoins(missions), state, days: ledger, yesterday: ledger.at(-2) ?? null, seen: await loadSeen(services, today) };
 }
 
 /**
