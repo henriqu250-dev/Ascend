@@ -140,6 +140,7 @@ Seis atributos, cada um com nível e XP próprios. Do nível N para o N+1 custa 
 - **Quando grava:** ao abrir, na virada com o app aberto, depois de importar um backup e antes de mexer num item ou marcação da Rotina.
 - **Única mudança aceita depois:** um treino que começou antes das 04:00 e terminou depois, ou que cobre um dia perdido da mesma semana. Nunca piora o dia.
 - **Semanal ou mensal que já deu XP num dia fechado** não dá de novo se for desmarcado e refeito, nem tira no fim do período.
+- **Edições no mesmo dia, identidade da tarefa e XP repetido:** regras da Etapa 1.1 em `docs/rpg-etapa1-1.md` (store `gameJournal`, v12).
 - **Relógio errado:** dias vazios só são gravados com atividade nos últimos 30 dias; um dia gravado que ainda não virou (até 30 dias à frente) é reaberto.
 
 ### Espada e armadura

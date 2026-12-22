@@ -35,6 +35,8 @@ export interface DayLedger {
   foco: number;
   /** Pontos de espada ganhos no dia (recordes e volume). */
   sword: number;
+  /** Tarefas que o dia já pedia e que foram excluídas, pausadas ou facilitadas nele sem estarem feitas. */
+  withdrawn?: Array<{ key: string; name: string }>;
 }
 
 /** limpa: tudo feito · incompleta: o dia virou com inimigo de pé · sem-onda: nada para fazer · em-andamento: hoje. */
@@ -47,7 +49,10 @@ export interface DayResult {
   done: number;
   missed: number;
   xpGained: number;
+  /** XP que o dia incompleto tirou da barra. */
   xpLost: number;
+  /** XP que a queda (vida zerada) tirou da barra, além da perda do dia. */
+  xpFall: number;
   hpLost: number;
   levelAfter: number;
   knockedOut: boolean;
@@ -95,8 +100,9 @@ export interface GameState {
 
 const sum = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0);
 
+/** Dia perfeito: tudo o que o dia pedia foi feito. Tirar uma tarefa pendente do caminho não conta como fazer. */
 export function isClean(day: DayLedger): boolean {
-  return day.wave.length > 0 && day.wave.every((t) => t.status === "feito");
+  return day.wave.length > 0 && day.wave.every((t) => t.status === "feito") && !day.withdrawn?.length;
 }
 
 /**
@@ -153,6 +159,7 @@ export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null 
     if (index === ledger.length - 1 && !day.closed) bossToday = bossDefeated ? "derrotado" : boss ? "lutando" : "nenhum";
 
     let xpLost = 0;
+    let xpFall = 0;
     let hpLost = 0;
     let knockedOut = false;
     if (day.closed) {
@@ -165,6 +172,7 @@ export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null 
       if (hp <= 0) {
         knockedOut = true;
         knockouts += 1;
+        xpFall = xp;
         xp = 0;
         hp = GAME.hpAfterKnockout;
       } else {
@@ -180,7 +188,7 @@ export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null 
     }
 
     const outcome: DayOutcome = day.wave.length === 0 ? "sem-onda" : clean ? "limpa" : day.closed ? "incompleta" : "em-andamento";
-    days.push({ dayKey: day.dayKey, outcome, done: done.length, missed: missed.length, xpGained: gained, xpLost, hpLost, levelAfter: level, knockedOut, boss, bossDefeated });
+    days.push({ dayKey: day.dayKey, outcome, done: done.length, missed: missed.length, xpGained: gained, xpLost, xpFall, hpLost, levelAfter: level, knockedOut, boss, bossDefeated });
   });
 
   const today = ledger.length > 0 && !ledger[ledger.length - 1]!.closed ? ledger[ledger.length - 1]! : null;

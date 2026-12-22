@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { useNow } from "../../app/hooks.ts";
 import type { AppServices } from "../../app/services.ts";
-import { closePastDays, ensureGameDays } from "../game/load.ts";
+import { closePastDays, keepBeforeChange } from "../game/load.ts";
+import { deletedActivityNamed } from "../../domain/game/journal.ts";
 import { settingsStore } from "../../app/state.ts";
 import type { RoutineRepository } from "../../data/repositories/routineRepository.ts";
 import { applyItemInput, checkId, currentKeys, itemFromInput, moved, nextCheck, nextOrder, rowsFor } from "../../domain/routine/routine.ts";
@@ -67,15 +68,24 @@ function failed(e: unknown): never {
 
 export async function createItem(services: AppServices, input: RoutineItemInput): Promise<RoutineItem> {
   const items = routineStore.get().items;
-  const item = itemFromInput(input, { id: newId(), order: nextOrder(items.filter((i) => i.period === input.period)), now: new Date() });
+  // Uma tarefa excluída e criada de novo continua sendo a mesma atividade para o XP.
+  const [records, closed] = await Promise.all([services.gameJournal.load(), services.gameDays.load()]).catch(failed);
+  const activity = deletedActivityNamed(input.name, records, closed, items) ?? undefined;
+  const item = itemFromInput(input, { id: newId(), activity, order: nextOrder(items.filter((i) => i.period === input.period)), now: new Date() });
   await services.routine.saveItem(item).catch(failed);
   patch({ items: [...routineStore.get().items, item] });
   return item;
 }
 
 export async function updateItem(services: AppServices, item: RoutineItem, input: RoutineItemInput): Promise<RoutineItem> {
-  await ensureGameDays(services); // o que já virou fica como foi
+  // O que já virou e o que já foi concluído hoje ficam como foram.
+  const game = await keepBeforeChange(services, item, { newName: input.name }).catch(failed);
   let next = applyItemInput(item, input, new Date());
+  // Renomear para o nome de uma tarefa excluída também continua a atividade dela, se esta ainda não rendeu nada.
+  if (game && input.name !== item.name && item.activity === item.id && !game.days.some((d) => d.awards.some((a) => a.key.startsWith(`rotina:${item.id}|`)))) {
+    const same = deletedActivityNamed(input.name, game.sources.journal ?? [], game.sources.frozen ?? [], routineStore.get().items.filter((i) => i.id !== item.id));
+    if (same) next = { ...next, activity: same };
+  }
   // Mudou de aba: vai para o fim da lista nova.
   if (input.period !== item.period) next = { ...next, order: nextOrder(routineStore.get().items.filter((i) => i.period === input.period && i.id !== item.id)) };
   await services.routine.saveItem(next).catch(failed);
@@ -84,7 +94,7 @@ export async function updateItem(services: AppServices, item: RoutineItem, input
 }
 
 export async function setPaused(services: AppServices, item: RoutineItem, paused: boolean): Promise<void> {
-  await ensureGameDays(services);
+  await keepBeforeChange(services, item).catch(failed);
   const now = new Date();
   // Ao voltar, o item vai para o fim da lista.
   const order = paused ? item.order : nextOrder(routineStore.get().items.filter((i) => i.period === item.period && i.id !== item.id));
@@ -94,7 +104,8 @@ export async function setPaused(services: AppServices, item: RoutineItem, paused
 }
 
 export async function removeItem(services: AppServices, id: string): Promise<void> {
-  await ensureGameDays(services);
+  const item = routineStore.get().items.find((i) => i.id === id);
+  if (item) await keepBeforeChange(services, item, { deleted: true }).catch(failed);
   await services.routine.deleteItem(id).catch(failed);
   const s = routineStore.get();
   patch({ items: s.items.filter((i) => i.id !== id), checks: s.checks.filter((c) => c.itemId !== id) });
@@ -118,7 +129,8 @@ export async function setCount(services: AppServices, row: RoutineRow, count: nu
   try {
     const pending = closePastDays(services);
     if (pending) await pending;
-    await services.routine.setCheck(id, next);
+    const release = count < (before.find((c) => c.id === id)?.count ?? 0) ? services.gameJournal.release(today(now), row.item.activity, id, count) : null;
+    await Promise.all([release, services.routine.setCheck(id, next)]);
   } catch (e) {
     // Não gravou: volta ao que estava.
     patch({ checks: routineStore.get().checks.filter((c) => c.id !== id).concat(before.filter((c) => c.id === id)) });

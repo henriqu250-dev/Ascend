@@ -196,6 +196,7 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
             ]}
             onChange={setPeriod}
           />
+          {item && d.period !== item.period ? <p className="field__hint">O que esta tarefa já rendeu de XP vale para o período inteiro: ela não rende de novo no mesmo trecho.</p> : null}
 
           {d.kind === "habito" ? (
             <Stepper label="Quantas vezes" value={d.times} min={1} max={TIMES_MAX} format={(v) => `${v}× ${PER[d.period]}`} onChange={(times) => set({ times })} hint={errors.times} />
@@ -287,7 +288,7 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
                 </Chip>
               ))}
             </div>
-            <p className="field__hint">{`${ATTRIBUTE_HINTS[d.attribute ?? DEFAULT_ATTRIBUTE]}. Os dias que já passaram não mudam.`}</p>
+            <p className="field__hint">{`${ATTRIBUTE_HINTS[d.attribute ?? DEFAULT_ATTRIBUTE]}. O que já foi concluído não muda.`}</p>
           </fieldset>
 
           {item ? (
@@ -305,7 +306,7 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
       <ConfirmSheet
         open={open && confirm}
         title={`Excluir "${item?.name ?? ""}"?`}
-        description="O item e as marcações dele saem da Rotina. Isso não pode ser desfeito."
+        description="O item e as marcações dele saem da Rotina. O XP que ele já deu fica; se ainda faltava fazer hoje, hoje não conta como dia perfeito. Isso não pode ser desfeito."
         confirmLabel="Excluir"
         busy={busy}
         onConfirm={() => void remove()}

@@ -99,6 +99,7 @@ export function isFrozenDay(v: unknown): v is FrozenDay {
   if (!isPlainObject(v) || !isDayKey(v.dayKey) || !isIsoDateTime(v.closedAt) || !Array.isArray(v.awards) || !isPlainObject(v.ledger)) return false;
   const l = v.ledger;
   if (l.dayKey !== v.dayKey || l.closed !== true || !Array.isArray(l.wave) || !l.wave.every(isTask)) return false;
+  if (l.withdrawn !== undefined && !(Array.isArray(l.withdrawn) && l.withdrawn.every((w) => isPlainObject(w) && isText(w.key) && isText(w.name)))) return false;
   if (![l.bonusXp, l.bonusLoss, l.forca, l.foco, l.sword].every(isCount)) return false;
   return v.awards.every(isAward) && new Set(v.awards.map((a: Award) => a.key)).size === v.awards.length;
 }

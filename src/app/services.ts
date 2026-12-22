@@ -3,6 +3,7 @@ import type { Database } from "../data/db/database.ts";
 import type { BackupLogRepository } from "../data/repositories/backupLogRepository.ts";
 import type { EncounterRepository } from "../data/repositories/encounterRepository.ts";
 import type { GameDaysRepository } from "../data/repositories/gameDaysRepository.ts";
+import type { GameJournalRepository } from "../data/repositories/gameJournalRepository.ts";
 import type { GameRepository } from "../data/repositories/gameRepository.ts";
 import type { NutritionRepository } from "../data/repositories/nutritionRepository.ts";
 import type { RoutineRepository } from "../data/repositories/routineRepository.ts";
@@ -20,6 +21,8 @@ export interface AppServices {
   game: GameRepository;
   /** Os dias que já viraram, gravados. */
   gameDays: GameDaysRepository;
+  /** O que as edições de hoje apagariam e as atividades excluídas. */
+  gameJournal: GameJournalRepository;
   /** O que este aparelho já mostrou hoje na aba Jogo (fora do backup). */
   encounter: EncounterRepository;
   appVersion: string;

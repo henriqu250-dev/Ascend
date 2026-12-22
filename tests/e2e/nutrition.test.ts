@@ -306,7 +306,7 @@ describe("Persistência, backup, offline, virada do dia e Android", () => {
     const read = await readBackupFile(file);
     assert.ok(read.ok);
     if (read.ok) {
-      assert.equal(read.backup.schemaVersion, 11);
+      assert.equal(read.backup.schemaVersion, 12);
       const c = read.backup.counts;
       assert.deepEqual([c.foods, c.diets, c.mealPlan, c.dayMeals, c.nutritionPrefs, c.nutritionDays, c.nutritionGoals], [1, 3, 5, 2, 1, 1, 1]);
       assert.ok((c.foodPrefs ?? 0) >= 6, "uso dos alimentos (recentes)");

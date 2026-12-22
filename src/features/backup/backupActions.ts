@@ -92,6 +92,7 @@ const STORE_LABELS: Record<string, { name: string; one: string; many: string }> 
   routineChecks: { name: "Marcações da rotina", one: "marcação", many: "marcações" },
   game: { name: "Jogo", one: "registro", many: "registros" },
   gameDays: { name: "Dias do jogo", one: "dia", many: "dias" },
+  gameJournal: { name: "Diário do jogo", one: "registro", many: "registros" },
 };
 
 export function storeLabel(store: string): { name: string; one: string; many: string } {

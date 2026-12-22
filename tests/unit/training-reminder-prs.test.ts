@@ -169,7 +169,7 @@ describe("v8: aviso nas preferências do treino", () => {
     const r = await readBackupFile(JSON.stringify(file));
     assert.ok(r.ok, r.ok ? "" : (r.problem.detail ?? r.problem.message));
     if (!r.ok) return;
-    assert.equal(r.backup.schemaVersion, 11);
+    assert.equal(r.backup.schemaVersion, 12);
     assert.deepEqual((r.backup.data.trainingPrefs as Array<{ reminder: unknown }>)[0]!.reminder, { enabled: true, time: "14:00", dismissedDay: null });
   });
 });

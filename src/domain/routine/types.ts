@@ -16,6 +16,11 @@ export const LAST_DAY = 0;
 
 export interface RoutineItem {
   id: string;
+  /**
+   * A atividade que o item é, para o XP: não muda com o nome, o período nem as vezes. É o próprio id, ou o da tarefa
+   * excluída que este item continua.
+   */
+  activity: string;
   name: string;
   kind: RoutineKind;
   period: RoutinePeriod;

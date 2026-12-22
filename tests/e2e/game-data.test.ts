@@ -56,12 +56,12 @@ test("banco v9 vira v11: as stores do jogo nascem vazias, o item ganha só o atr
     const after = await storeNames("j-v9-v11");
     return { version: db.version, added: after.filter((s) => !before.includes(s)), item, items, empty, same: JSON.stringify(loaded) === JSON.stringify(record), backupGame: backup.counts.game, schema: backup.schemaVersion };
   });
-  assert.equal(r.version, 11);
-  assert.deepEqual(r.added, ["game", "gameDays"]);
-  assert.deepEqual(r.items, [{ ...r.item, attribute: null }], "a Rotina continua lá");
+  assert.equal(r.version, 12);
+  assert.deepEqual(r.added, ["game", "gameDays", "gameJournal"]);
+  assert.deepEqual(r.items, [{ ...r.item, attribute: null, activity: "r1" }], "a Rotina continua lá");
   assert.equal(r.empty, null, "o jogo só começa quando for ativado");
   assert.ok(r.same);
-  assert.equal(r.schema, 11);
+  assert.equal(r.schema, 12);
   assert.equal(r.backupGame, 1, "o registro vai no backup");
 });
 
@@ -143,8 +143,8 @@ test("banco v10 vira v11 sem perder nada; se a atualização falhar no meio, o b
   const each = Object.fromEntries(Object.entries(r.rows).map(([k, v]) => [k, [v]]));
   assert.ok(r.failed, "a falha simulada aconteceu");
   assert.deepEqual(r.after, { version: 10, data: each }, "nada mudou no banco antigo");
-  assert.equal(r.done.version, 11);
-  assert.deepEqual(r.done.data, { ...each, routineItems: [{ ...r.rows.routineItems, attribute: null }], game: [{ ...r.rows.game, curveFrom: null }] });
+  assert.equal(r.done.version, 12);
+  assert.deepEqual(r.done.data, { ...each, routineItems: [{ ...r.rows.routineItems, attribute: null, activity: "r1" }], game: [{ ...r.rows.game, curveFrom: null }] });
   assert.deepEqual(r.done.days, []);
   assert.equal(r.done.game?.companion, "raposa");
 });
@@ -173,4 +173,44 @@ test("dias fechados: gravar de novo não troca o que outra aba gravou; só o que
     return { second, stale, grown, reopened, refused, inBackup: backup.counts.gameDays };
   });
   assert.deepEqual(r, { second: [["2026-12-15", 10]], stale: [["2026-12-15", 10]], grown: [["2026-12-15", 30]], reopened: [["2026-12-15", 30], ["2026-12-16", 1]], refused: true, inBackup: 2 });
+});
+
+test("banco v11 vira v12 sem perder nada: dias fechados, registro do jogo, itens e marcações iguais; falha no meio não muda o banco", async () => {
+  const r = await page.evaluate(async () => {
+    const x = (window as unknown as W).__harness;
+    const name = "j-v11-v12";
+    const at = "2026-12-20T12:00:00.000Z";
+    const item = { id: "r1", name: "Ler", kind: "habito", period: "dia", times: 1, weekdays: null, dueWeekday: null, dueMonthDay: null, time: null, onceDate: null, attribute: "sabedoria", order: 1, paused: false, createdAt: at, updatedAt: at };
+    const rows = {
+      routineItems: item,
+      routineChecks: { id: "r1|2026-12-21", itemId: "r1", periodKey: "2026-12-21", count: 1, lastDay: "2026-12-21", lastAt: at },
+      game: { id: "game", startDay: "2026-12-20", seen: { level: 1, swordTier: 1, armorTier: 1 }, pets: [], companion: null, curveFrom: "2026-12-20", createdAt: at, updatedAt: at },
+      gameDays: { dayKey: "2026-12-20", ledger: { dayKey: "2026-12-20", closed: true, wave: [], bonusXp: 10, bonusLoss: 0, forca: 0, foco: 0, sword: 0 }, awards: [{ key: "rotina:r1|2026-12-20", attribute: "sabedoria", xp: 10 }], closedAt: at },
+    } as const;
+    type Store = keyof typeof rows;
+    const names = Object.keys(rows) as Store[];
+    const dump = async (db: Awaited<ReturnType<typeof x.openDatabase>>) => Object.fromEntries(await Promise.all(names.map(async (s) => [s, await db.transaction([s], "readonly", (tx) => x.requestToPromise(tx.objectStore(s).getAll()))])));
+    const old = await x.openDatabase({ name, migrations: x.MIGRATIONS.slice(0, 11) });
+    await old.transaction(names, "readwrite", async (tx) => {
+      for (const s of names) await x.requestToPromise(tx.objectStore(s).put(rows[s]));
+    });
+    old.close();
+    const broken = [...x.MIGRATIONS.slice(0, 11), { ...x.MIGRATIONS[11]!, upgrade(db: IDBDatabase, tx: IDBTransaction) { x.MIGRATIONS[11]!.upgrade(db, tx); throw new Error("queda simulada"); } }];
+    const failed = await x.openDatabase({ name, migrations: broken }).then((d) => (d.close(), false), () => true);
+    const still = await x.openDatabase({ name, migrations: x.MIGRATIONS.slice(0, 11) });
+    const untouched = await dump(still);
+    still.close();
+    const v12 = await x.openDatabase({ name });
+    const data = await dump(v12);
+    const days = await x.createGameDaysRepository(v12).load();
+    const version = v12.version;
+    v12.close();
+    return { rows, failed, untouched, data, days, version };
+  });
+  const each = Object.fromEntries(Object.entries(r.rows).map(([k, v]) => [k, [v]]));
+  assert.ok(r.failed);
+  assert.deepEqual(r.untouched, each);
+  assert.equal(r.version, 12);
+  assert.deepEqual(r.data, { ...each, routineItems: [{ ...r.rows.routineItems, activity: "r1" }] });
+  assert.deepEqual(r.days, [r.rows.gameDays], "o dia fechado continua valendo");
 });

@@ -241,7 +241,7 @@ describe("Banco de dados no app real", () => {
           };
         }),
     );
-    assert.equal(after.version, 11);
+    assert.equal(after.version, 12);
     assert.ok(after.stores.includes("backupLog"));
     assert.deepEqual(after.settings, { id: "app", displayName: "Veterano", updatedAt: "2026-11-01T10:00:00.000Z", weekStartsOn: 1 });
     assert.equal((after.history as unknown[]).length, 2);

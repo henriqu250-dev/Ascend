@@ -101,6 +101,17 @@ describe("cada atividade no seu atributo", () => {
 });
 
 describe("radar e histórico", () => {
+  test("L3: a queda aparece separada da perda do dia, e o saldo é o que a barra de fato somou", () => {
+    const miss = (i: number, bonusXp: number): DayLedger => ({ ...day(i, bonusXp), wave: Array.from({ length: 5 }, (_, n) => ({ key: `r${n}`, area: "rotina" as const, name: "x", status: "perdido" as const, xp: 10 })) });
+    const days = [miss(0, 60), miss(1, 0), miss(2, 100)].map((d) => ({ ...d, awards: [] }));
+    const s = simulate(days, MON);
+    const rows = evolutionHistory(days, s.days).reverse().map((e) => [e.xpGained, e.xpLost, e.xpFall, e.balance]);
+    assert.deepEqual(rows, [[60, 50, null, 10], [0, 10, null, -10], [100, 50, 50, 0]]);
+    assert.equal(rows.reduce((n, r) => n + (r[3] as number), 0), s.xp, "sem subida de nível, a soma dos saldos é a barra");
+    const empty = [miss(0, 0), miss(1, 0), miss(2, 0)].map((d) => ({ ...d, awards: [] }));
+    assert.deepEqual(evolutionHistory(empty, simulate(empty, MON).days).map((e) => [e.dayKey, e.xpFall]), [[addDays(MON, 2), 0]], "queda com a barra vazia também é mostrada");
+  });
+
   test("seis atributos; escala no múltiplo de 5 acima do maior nível", () => {
     const none = attributeStates([]);
     assert.deepEqual(none.map((s) => [s.id, s.level]), ATTRIBUTES.map((a) => [a, 1]));
@@ -111,8 +122,8 @@ describe("radar e histórico", () => {
   test("um registro por dia com mudança, do mais recente ao mais antigo, com as subidas de nível", () => {
     const days = [{ ...day(0, 160), awards: [{ key: "a", attribute: "forca" as const, xp: 60 }] }, { ...day(1, 0), awards: [] }, { ...day(2, 10, false), awards: [{ key: "b", attribute: "social" as const, xp: 10 }] }];
     assert.deepEqual(evolutionHistory(days, simulate(days, MON).days), [
-      { dayKey: addDays(MON, 2), xpGained: 10, xpLost: 0, from: 2, to: 2, attributes: [{ id: "social", xp: 10, from: 1, to: 1 }] },
-      { dayKey: MON, xpGained: 160, xpLost: 0, from: 1, to: 2, attributes: [{ id: "forca", xp: 60, from: 1, to: 2 }] },
+      { dayKey: addDays(MON, 2), xpGained: 10, xpLost: 0, xpFall: null, balance: 10, from: 2, to: 2, attributes: [{ id: "social", xp: 10, from: 1, to: 1 }], withdrawn: [] },
+      { dayKey: MON, xpGained: 160, xpLost: 0, xpFall: null, balance: 160, from: 1, to: 2, attributes: [{ id: "forca", xp: 60, from: 1, to: 2 }], withdrawn: [] },
     ]);
   });
 });

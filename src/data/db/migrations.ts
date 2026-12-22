@@ -187,6 +187,11 @@ function sessionV8toV9(record: unknown): unknown {
 
 // ---------- v11: atributos e dias fechados ----------
 
+/** Cada item passa a ser a própria atividade. */
+function routineItemV11toV12(record: unknown): unknown {
+  return isRecord(record) ? { ...record, activity: record.id } : record;
+}
+
 function routineItemV10toV11(record: unknown): unknown {
   return isRecord(record) ? { ...record, attribute: null } : record;
 }
@@ -377,6 +382,19 @@ export const MIGRATIONS: readonly Migration[] = [
         ...(data.routineItems ? { routineItems: data.routineItems.map(routineItemV10toV11) } : {}),
         ...(data.game ? { game: data.game.map(gameV10toV11) } : {}),
       };
+    },
+  },
+  {
+    version: 12,
+    description:
+      "Jogo: cria a store do diário (o que as edições do dia apagariam e as atividades excluídas) e cada item da Rotina ganha a identidade de atividade (o próprio id). Nada é apagado.",
+    upgrade(db, tx) {
+      db.createObjectStore("gameJournal", { keyPath: "id" });
+      rewriteStore(tx, "routineItems", routineItemV11toV12);
+    },
+    // Backups das versões 1–11 não têm o diário: a store ausente é tratada como vazia.
+    upgradeBackupData(data) {
+      return data.routineItems ? { ...data, routineItems: data.routineItems.map(routineItemV11toV12) } : data;
     },
   },
 ];

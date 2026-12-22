@@ -12,6 +12,7 @@ import type { TrainingProgram, TrainingSession } from "../training/types.ts";
 import { DEFAULT_ATTRIBUTE, type AttributeId } from "./attributes.ts";
 import { isTrainingKey, mergeFrozen, type FrozenDay, type GameDay } from "./days.ts";
 import { simulate, type GameState, type TaskStatus } from "./engine.ts";
+import { AwardedSpans, routineAwardKey, type JournalDay, type JournalRecord } from "./journal.ts";
 import { GAME, recordTier } from "./rules.ts";
 
 export interface GameSources {
@@ -32,6 +33,8 @@ export interface GameSources {
   nutritionDays: readonly NutritionDay[];
   /** Os dias já gravados: valem no lugar do que as abas dizem agora. */
   frozen?: readonly FrozenDay[];
+  /** O diário: o que as edições de um dia ainda não fechado não podem apagar. */
+  journal?: readonly JournalRecord[];
   /** O primeiro dia da curva nova de XP (null: ainda a antiga). */
   curveFrom?: DayKey | null;
 }
@@ -72,35 +75,83 @@ export const gameStateOf = (src: GameSources): GameState => simulate(buildLedger
 // ---------- Rotina ----------
 
 function routineInto(ledger: Ledger, days: readonly DayKey[], src: GameSources, frozen: Frozen): void {
-  // Um semanal, mensal ou de uma vez só que já deu XP num dia fechado não dá de novo se for desmarcado e refeito.
-  const given = new Set([...frozen.values()].flatMap((f) => f.awards.map((a) => a.key)));
   const attributeOf = (item: RoutineItem): AttributeId => item.attribute ?? DEFAULT_ATTRIBUTE;
   const createdDay = (item: RoutineItem) => logicalDayKey(new Date(item.createdAt), src.timeZone);
   const checks = new Map(src.routineChecks.map((c) => [c.id, c]));
+  const journal = new Map((src.journal ?? []).filter((r): r is JournalDay => r.kind === "dia" && ledger.has(r.dayKey) && !frozen.has(r.dayKey)).map((r) => [r.dayKey, r.changes]));
+
+  // O que cada atividade já rendeu: nos dias fechados e, hoje, antes de ser editada.
+  const awarded = new AwardedSpans(src.weekStartsOn);
+  for (const f of frozen.values()) for (const a of f.awards) awarded.add(f.dayKey, a);
+  for (const [d, changes] of journal) {
+    const day = ledger.get(d)!;
+    for (const { award: kept } of changes) {
+      if (!kept) continue;
+      awarded.add(d, kept);
+      award(day, kept.key, kept.attribute, kept.xp);
+      if (!kept.task) day.bonusXp += kept.xp;
+    }
+  }
 
   // Diários: os inimigos da onda.
   const daily = src.routineItems.filter((i) => i.period === "dia" && i.onceDate === null);
   for (const d of days) {
+    if (frozen.has(d)) continue;
     const day = ledger.get(d)!;
+    const changes = journal.get(d) ?? [];
+    const kept = new Map(changes.flatMap((c) => (c.award?.task ? [[c.activity, c.award.task] as const] : [])));
     const existing = daily.filter((i) => createdDay(i) <= d);
-    for (const row of rowsFor("dia", existing, src.routineChecks, { today: d, weekStartsOn: src.weekStartsOn, minutes: 0 })) {
-      day.wave.push({ key: `rotina:${row.item.id}`, area: "rotina", name: row.item.name, status: row.done ? "feito" : day.closed ? "perdido" : "pendente", xp: GAME.rotinaXp.dia });
-      if (row.done) award(day, `rotina:${checkId(row.item.id, d)}`, attributeOf(row.item), GAME.rotinaXp.dia);
+    const rows = rowsFor("dia", existing, src.routineChecks, { today: d, weekStartsOn: src.weekStartsOn, minutes: 0 });
+    for (const row of rows) {
+      const { item } = row;
+      const before = kept.get(item.activity);
+      if (before) {
+        // Já foi derrubado hoje, antes de ser editado: vale como foi.
+        day.wave.push(before);
+        kept.delete(item.activity);
+        continue;
+      }
+      const key = routineAwardKey(item, d);
+      // Um trecho que já rendeu com outro período não vale XP: nem ganha, nem perde.
+      const repeated = awarded.has(item.activity, key, d, { start: d, end: d });
+      const xp = repeated ? 0 : GAME.rotinaXp.dia;
+      day.wave.push({ key: `rotina:${item.id}`, area: "rotina", name: item.name, status: row.done ? "feito" : day.closed ? "perdido" : "pendente", xp });
+      if (row.done && !repeated) {
+        award(day, key, attributeOf(item), xp);
+        awarded.add(d, { key, xp });
+      }
     }
+    day.wave.push(...kept.values()); // feitos hoje e depois excluídos ou tirados do dia
+    const withdrawn = changes.filter(({ activity, duty, award: k }) => {
+      if (!duty || (k?.task && k.count >= duty.times)) return false;
+      const live = rows.find((r) => r.item.activity === activity || r.item.id === duty.itemId);
+      if (!live) return true;
+      // Facilitada (menos vezes do que o dia pedia): só volta a valer com as vezes de antes, ou feitas todas elas.
+      return (k?.task ? live.count : Math.max(live.item.times, live.count)) < duty.times;
+    });
+    if (withdrawn.length > 0) day.withdrawn = withdrawn.map((c) => ({ key: `rotina:${c.duty!.itemId}`, name: c.duty!.name }));
   }
 
   // Semanais, mensais e de uma vez só: XP no dia em que ficam feitos; perda no fim do período (menos os de uma vez só).
   for (const item of src.routineItems) {
     if (item.period === "dia" && item.onceDate === null) continue;
     const value = GAME.rotinaXp[item.period];
-    const give = (check: RoutineCheck) =>
-      addTo(ledger, check.lastDay, (day) => {
-        day.bonusXp += value;
-        award(day, `rotina:${check.id}`, attributeOf(item), value);
+    const give = (check: RoutineCheck) => {
+      const range = periodRange(item.period, check.lastDay, src.weekStartsOn);
+      // Ficou feito num dia já fechado sem ter rendido (as vezes diminuíram depois): rende no primeiro dia aberto do
+      // mesmo período, que é o da edição.
+      const day = frozen.has(check.lastDay) ? days.find((d) => d > check.lastDay && d <= range.end && !frozen.has(d)) : check.lastDay;
+      const key = routineAwardKey(item, check.periodKey);
+      if (day === undefined || awarded.has(item.activity, key, day, range)) return;
+      addTo(ledger, day, (l) => {
+        l.bonusXp += value;
+        award(l, key, attributeOf(item), value);
+        awarded.add(day, { key, xp: value });
       });
+    };
     if (item.onceDate !== null) {
       const check = checks.get(checkId(item.id, ONCE_KEY));
-      if (check && check.count >= item.times && !given.has(`rotina:${check.id}`)) give(check);
+      if (check && check.count >= item.times) give(check);
       continue;
     }
     const seen = new Set<string>();
@@ -108,15 +159,15 @@ function routineInto(ledger: Ledger, days: readonly DayKey[], src: GameSources, 
       const key = periodKeyOf(item.period, d, src.weekStartsOn);
       if (seen.has(key)) continue;
       seen.add(key);
-      if (given.has(`rotina:${checkId(item.id, key)}`)) continue;
       const check = checks.get(checkId(item.id, key));
       if (check && check.count >= item.times) {
         give(check);
         continue;
       }
-      const { end } = periodRange(item.period, d, src.weekStartsOn);
-      const endDay = ledger.get(end);
-      if (endDay && endDay.closed && !item.paused && createdDay(item) <= end) endDay.bonusLoss += value;
+      const range = periodRange(item.period, d, src.weekStartsOn);
+      if (awarded.has(item.activity, routineAwardKey(item, key), range.end, range)) continue;
+      const endDay = ledger.get(range.end);
+      if (endDay && endDay.closed && !item.paused && createdDay(item) <= range.end) endDay.bonusLoss += value;
     }
   }
 }

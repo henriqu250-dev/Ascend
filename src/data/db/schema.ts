@@ -32,6 +32,8 @@ export const STORES = {
   game: "game",
   /** Jogo (v11): os dias que já viraram, com o que cada um valeu e o XP de atributo. Não mudam mais. */
   gameDays: "gameDays",
+  /** Jogo (v12): o diário: o que as edições de hoje apagariam e as atividades excluídas. */
+  gameJournal: "gameJournal",
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -59,6 +61,7 @@ export const BACKUP_STORES = [
   STORES.routineChecks,
   STORES.game,
   STORES.gameDays,
+  STORES.gameJournal,
 ] as const;
 export type BackupStoreName = (typeof BACKUP_STORES)[number];
 

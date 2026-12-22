@@ -64,6 +64,12 @@
   font-size: var(--text-sm);
 }
 
+.evolution__sum {
+  display: block;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
 .radar {
   display: block;
   width: 100%;

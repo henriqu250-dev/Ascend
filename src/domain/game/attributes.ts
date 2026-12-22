@@ -31,7 +31,7 @@ export const isAttributeId = (v: unknown): v is AttributeId => ATTRIBUTES.includ
 
 /** XP dado a um atributo por uma atividade concluída. A mesma chave nunca conta duas vezes. */
 export interface Award {
-  /** `rotina:<item>|<período>`, `treino:<sessão>` ou `refeicao:<refeição do plano>|<dia>`. */
+  /** `rotina:<atividade>|<período>`, `treino:<sessão>` ou `refeicao:<refeição do plano>|<dia>`. */
   key: string;
   attribute: AttributeId;
   xp: number;
@@ -81,17 +81,24 @@ export function radarScale(states: readonly AttributeState[]): number {
 export interface EvolutionEntry {
   dayKey: string;
   xpGained: number;
+  /** Perda pelo que ficou por fazer. */
   xpLost: number;
+  /** Perda pela queda; null se o herói não caiu. */
+  xpFall: number | null;
+  /** O que o dia somou à barra, já com as perdas. */
+  balance: number;
   /** Nível geral antes e depois do dia. */
   from: number;
   to: number;
   attributes: Array<{ id: AttributeId; xp: number; from: number; to: number }>;
+  /** Tarefas tiradas ou facilitadas no dia sem estarem feitas: ele não conta como perfeito. */
+  withdrawn: string[];
 }
 
 /** Histórico de evolução: os dias em que algo mudou, do mais recente para o mais antigo. */
 export function evolutionHistory(
-  days: ReadonlyArray<{ dayKey: string; awards: readonly Award[] }>,
-  results: ReadonlyArray<{ xpGained: number; xpLost: number; levelAfter: number }>,
+  days: ReadonlyArray<{ dayKey: string; awards: readonly Award[]; withdrawn?: ReadonlyArray<{ name: string }> }>,
+  results: ReadonlyArray<{ xpGained: number; xpLost: number; xpFall: number; knockedOut: boolean; levelAfter: number }>,
 ): EvolutionEntry[] {
   const totals = new Map<AttributeId, number>();
   const seen = new Set<string>();
@@ -112,9 +119,9 @@ export function evolutionHistory(
       totals.set(id, before + xp);
       return { id, xp, from: attributeFromTotal(id, before).level, to: attributeFromTotal(id, before + xp).level };
     });
-    const entry = { dayKey: day.dayKey, xpGained: r.xpGained, xpLost: r.xpLost, from: level, to: r.levelAfter, attributes };
+    const entry = { dayKey: day.dayKey, xpGained: r.xpGained, xpLost: r.xpLost, xpFall: r.knockedOut ? r.xpFall : null, balance: r.xpGained - r.xpLost - r.xpFall, from: level, to: r.levelAfter, attributes, withdrawn: (day.withdrawn ?? []).map((w) => w.name) };
     level = r.levelAfter;
-    if (entry.xpGained > 0 || entry.xpLost > 0 || entry.to !== entry.from || attributes.length > 0) out.push(entry);
+    if (entry.xpGained > 0 || entry.xpLost > 0 || r.knockedOut || entry.to !== entry.from || attributes.length > 0) out.push(entry);
   });
   return out.reverse();
 }

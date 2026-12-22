@@ -93,12 +93,21 @@ function Content({ game, attributes, today }: { game: LoadedGame; attributes: re
   );
 }
 
-const signed = (n: number, sign: "+" | "−") => `${sign}${n}`;
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
+
+/** As contas do dia: o que ganhou, o que o dia incompleto tirou e o que a queda tirou. */
+function sums(e: EvolutionEntry): string {
+  const parts = [`Conquistado ${signed(e.xpGained)} XP`];
+  if (e.xpLost > 0) parts.push(`Incompletude ${signed(-e.xpLost)} XP`);
+  if (e.xpFall !== null) parts.push(`Queda ${signed(-e.xpFall)} XP`);
+  return parts.join(" · ");
+}
 
 function detail(e: EvolutionEntry): string {
   const parts: string[] = [];
   if (e.to !== e.from) parts.push(`Nível ${e.from} → ${e.to}`);
   for (const a of e.attributes) parts.push(`${ATTRIBUTE_NAMES[a.id]} +${a.xp}${a.to !== a.from ? ` (nível ${a.to})` : ""}`);
+  if (e.withdrawn.length > 0) parts.push(`Fora do dia perfeito: ${e.withdrawn.join(", ")}`);
   return parts.join(" · ");
 }
 
@@ -118,8 +127,13 @@ function History({ entries, today }: { entries: readonly EvolutionEntry[]; today
           <ListRow
             key={e.dayKey}
             title={relativeDayLabel(e.dayKey, today)}
-            trailing={[e.xpGained > 0 || e.xpLost === 0 ? signed(e.xpGained, "+") : null, e.xpLost > 0 ? signed(e.xpLost, "−") : null].filter(Boolean).join(" ") + " XP"}
-            detail={detail(e) || undefined}
+            trailing={`Saldo ${signed(e.balance)} XP`}
+            detail={
+              <>
+                <span className="evolution__sum">{sums(e)}</span>
+                {detail(e)}
+              </>
+            }
           />
         ))}
       </GroupedList>

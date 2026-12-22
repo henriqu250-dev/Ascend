@@ -131,7 +131,7 @@ describe("Evolução", () => {
     assert.equal(done.level, "Nível 1 10 de 150 XP faltam 140");
     assert.equal(done.attrs.inteligencia, "Nível 1 10 de 50 XP");
     assert.equal(done.attrs.disciplina, "Nível 1 0 de 50 XP");
-    assert.match(done.history, /Hoje \+10 XP Inteligência \+10/);
+    assert.match(done.history, /Hoje Saldo \+10 XP Conquistado \+10 XP Inteligência \+10/);
     await toggle("Estudar inglês", "vazio");
     assert.equal((await evolution()).attrs.inteligencia, "Nível 1 0 de 50 XP");
     await toggle("Estudar inglês", "feito");
@@ -199,6 +199,8 @@ describe("Evolução", () => {
     await s.getByRole("button", { name: "Excluir" }).click();
     await page.getByRole("button", { name: /^Excluir/ }).last().click();
     await page.locator(".routine__item").filter({ hasText: "Visitar a avó" }).waitFor({ state: "detached" });
+    // A folha ainda volta uma entrada do histórico ao fechar; navegar antes disso aborta a navegação.
+    await page.waitForFunction(() => !(history.state && (history.state as Record<string, unknown>).ascendSheet));
     const after = await evolution();
     assert.equal(after.attrs.social, before.attrs.social);
     assert.equal(after.level, before.level);
@@ -237,7 +239,7 @@ describe("Evolução", () => {
     await go("#/ajustes");
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exportar backup" }).click()]);
     const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { schemaVersion: number; content: { data: { gameDays: unknown[] } } };
-    assert.equal(file.schemaVersion, 11);
+    assert.equal(file.schemaVersion, 12);
     assert.deepEqual(file.content.data.gameDays, days);
     assert.deepEqual(await evolution(), before);
   });

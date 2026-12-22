@@ -199,9 +199,9 @@ export function validateItemInput(raw: unknown): ValidationResult<RoutineItemInp
   return ok({ name, kind, period, times, weekdays, dueWeekday, dueMonthDay, time, onceDate, attribute: isAttributeId(raw.attribute) ? raw.attribute : null });
 }
 
-export function itemFromInput(input: RoutineItemInput, at: { id: string; order: number; now: Date }): RoutineItem {
+export function itemFromInput(input: RoutineItemInput, at: { id: string; order: number; now: Date; activity?: string }): RoutineItem {
   const stamp = at.now.toISOString();
-  return { id: at.id, ...input, order: at.order, paused: false, createdAt: stamp, updatedAt: stamp };
+  return { id: at.id, activity: at.activity ?? at.id, ...input, order: at.order, paused: false, createdAt: stamp, updatedAt: stamp };
 }
 
 export function applyItemInput(item: RoutineItem, input: RoutineItemInput, now: Date): RoutineItem {
@@ -244,6 +244,8 @@ export function isRoutineItemRecord(v: unknown): v is RoutineItem {
   return (
     isString(v.id) &&
     v.id.length > 0 &&
+    isString(v.activity) &&
+    v.activity.length > 0 &&
     isString(v.name) &&
     v.name.length > 0 &&
     v.name.length <= NAME_MAX &&
