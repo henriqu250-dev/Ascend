@@ -214,7 +214,7 @@ describe("Jogo", () => {
     await page.waitForFunction((el) => (el as HTMLElement).dataset.state === "feito", await ck.elementHandle(), { timeout: 5000 });
 
     await go("#/jogo");
-    assert.equal(await sceneLabel(), "Onda 1, nível 2. 1 de 1 inimigo derrubado. Placar 1 a 0. Vida 100 de 100. XP 10 de 150. 1 moeda. Onda limpa!");
+    assert.equal(await sceneLabel(), "Onda 1, nível 2. 1 de 1 inimigo derrubado. Placar 1 a 0. Vida 100 de 100. XP 10 de 160. 1 moeda. Onda limpa!");
     assert.equal(await page.getByRole("button", { name: "Beber água: Rotina, 10 XP, derrubado" }).count(), 1);
   });
 
@@ -247,7 +247,7 @@ describe("Jogo", () => {
     await titleIs("Casa");
     assert.match(
       (await sceneLabel()) ?? "",
-      /^Ana, nível 2, com espada de madeira e armadura de madeira\. Vida 100 de 100\. XP 10 de 150, faltam 140 para o nível 3\. Força 0, Foco 0, 1 onda limpa, 0 quedas, 0 chefes derrotados\. Próximo chefe no nível 10\. Últimas ondas: \d+ [a-z]{3} onda limpa\.$/,
+      /^Ana, nível 2, com espada de madeira e armadura de madeira\. Vida 100 de 100\. XP 10 de 160, faltam 150 para o nível 3\. Força nível 1, Inteligência nível 1, Sabedoria nível 1, Disciplina nível 1, Social nível 1, Vitalidade nível 1\. 1 onda limpa, 0 quedas, 0 chefes derrotados\. Próximo chefe no nível 10\. Últimas ondas: \d+ [a-z]{3} onda limpa\.$/,
     );
     await page.getByRole("link", { name: "Voltar ao combate" }).click();
     await page.waitForFunction(() => location.hash === "#/jogo");

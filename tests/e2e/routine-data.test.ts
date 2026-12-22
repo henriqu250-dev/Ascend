@@ -74,7 +74,7 @@ describe("Rotina: banco", () => {
       const db = await h.openDatabase({ name: "t-rotina" });
       const repo = h.createRoutineRepository(db);
       const now = new Date("2026-12-13T12:00:00.000Z");
-      const base = { weekdays: null, dueWeekday: null, dueMonthDay: null, time: null, onceDate: null };
+      const base = { weekdays: null, dueWeekday: null, dueMonthDay: null, time: null, onceDate: null, attribute: null };
       const a = d.itemFromInput({ ...base, name: "Água", kind: "habito", period: "dia", times: 1 }, { id: "a", order: 0, now });
       const m = d.itemFromInput({ ...base, name: "Meditar", kind: "habito", period: "semana", times: 3 }, { id: "m", order: 0, now });
       await repo.saveItem(a);

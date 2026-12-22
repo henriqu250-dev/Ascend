@@ -9,6 +9,7 @@ import type { BackupLogEntry } from "../../data/repositories/backupLogRepository
 import { dayKey, deviceTimeZone, formatTime } from "../../domain/time/dates.ts";
 import { ensureDaysClosed, loadNutrition, todayKey } from "../nutrition/state.ts";
 import { loadTraining } from "../training/state.ts";
+import { ensureGameDays } from "../game/load.ts";
 
 function downloadText(text: string, fileName: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -60,6 +61,7 @@ export async function applyImport(services: AppServices, backup: ValidatedBackup
   await loadNutrition(services.nutrition);
   await ensureDaysClosed(services.nutrition, todayKey());
   await loadTraining(services.training);
+  await ensureGameDays(services);
   await services.backupLog.add({
     id: crypto.randomUUID(),
     kind: "import",
@@ -89,6 +91,7 @@ const STORE_LABELS: Record<string, { name: string; one: string; many: string }> 
   routineItems: { name: "Itens da rotina", one: "item", many: "itens" },
   routineChecks: { name: "Marcações da rotina", one: "marcação", many: "marcações" },
   game: { name: "Jogo", one: "registro", many: "registros" },
+  gameDays: { name: "Dias do jogo", one: "dia", many: "dias" },
 };
 
 export function storeLabel(store: string): { name: string; one: string; many: string } {

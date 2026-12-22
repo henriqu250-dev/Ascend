@@ -1,8 +1,16 @@
 # ASCEND — PROGRESS
 
-Última atualização: 17/12/2026
+Última atualização: 21/12/2026
 
 ## Estado atual
+
+**RPG, Etapa 1: atributos, experiência e progressão (21/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Nada enviado ao GitHub nem publicado (versão continua 0.6.0-dev.5). Plano, resultado e limitações: `docs/rpg-etapa1-plano.md`; regras: `docs/jogo.md`.
+- **Dia fechado:** o que cada dia valeu fica gravado na virada (banco v11, store `gameDays`, no backup). Mexer na Rotina não muda mais o passado.
+- **Curvas novas:** nível 150 + 10 por nível; atributo 50 + 10 por nível. Quem já jogava mantém nível e XP.
+- **Seis atributos**, um por atividade, com o campo "Evolui" nos itens da Rotina (Disciplina por padrão).
+- **Tela Evolução** (barras, radar, histórico) e a Casa com os atributos no lugar de Força e Foco.
+- **Testes** (`npm test` completo): 650 de unidade e 228 no navegador, todos passando.
+- **Próxima etapa** (missões secundárias) só com autorização.
 
 **Jogo: monstros vivos — fase 2, piloto (17/12/2026), no ramo `jogo/monstros-vivos`, aguardando a avaliação de Henrique.** Nada publicado (versão continua 0.6.0-dev.5); `main` e site intactos. Plano: `docs/superpowers/plans/2026-12-16-monstros-fase2.md`; medidas, limitações e achados: `docs/monstros-animacao.md`, seção 16.
 - **Esqueleto, slime e lobo com quadros próprios**, montados só com pedaços dos desenhos oficiais e conferidos quadro a quadro (`npm run test:arte`); espelhados pelo motor para olhar o herói.

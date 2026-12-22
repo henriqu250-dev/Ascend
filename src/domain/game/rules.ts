@@ -4,6 +4,7 @@ import { toGrams } from "../training/loads.ts";
 import type { PersonalRecord } from "../training/prs.ts";
 
 export const GAME = {
+  /** XP por nível até a curva nova valer (`curveFrom` no registro do jogo). */
   xpPerLevel: 150,
   /** XP de um item da Rotina pelo período dele (ganho se feito, perda se não feito). */
   rotinaXp: { dia: 10, semana: 25, mes: 50 },
@@ -34,6 +35,14 @@ export const GAME = {
   /** Moedas por nível subido (nível nunca cai, então moeda ganha não se perde). */
   coinsPerLevel: 1,
 } as const;
+
+/** Curvas aprovadas em 21/12/2026: XP de um nível para o próximo (não é o total acumulado). */
+export const LEVEL_CURVE = { firstLevel: 1, base: 150, step: 10 } as const;
+export const ATTRIBUTE_CURVE = { firstLevel: 1, base: 50, step: 10 } as const;
+
+const curve = (c: { base: number; step: number }, level: number): number => c.base + c.step * (level - 1);
+export const levelCost = (level: number): number => curve(LEVEL_CURVE, level);
+export const attributeCost = (level: number): number => curve(ATTRIBUTE_CURVE, level);
 
 export type BossKind = "golem" | "dragao" | "lich";
 

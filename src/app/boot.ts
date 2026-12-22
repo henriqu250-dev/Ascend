@@ -3,6 +3,7 @@ import { openDatabase } from "../data/db/database.ts";
 import { toDbError } from "../data/db/errors.ts";
 import { createBackupLogRepository } from "../data/repositories/backupLogRepository.ts";
 import { createNutritionRepository } from "../data/repositories/nutritionRepository.ts";
+import { createGameDaysRepository } from "../data/repositories/gameDaysRepository.ts";
 import { createGameRepository } from "../data/repositories/gameRepository.ts";
 import { createEncounterRepository } from "../data/repositories/encounterRepository.ts";
 import { createRoutineRepository } from "../data/repositories/routineRepository.ts";
@@ -11,6 +12,7 @@ import { createTrainingRepository } from "../data/repositories/trainingRepositor
 import { ensureDaysClosed, loadNutrition, todayKey } from "../features/nutrition/state.ts";
 import { loadTraining } from "../features/training/state.ts";
 import { loadRoutine } from "../features/routine/state.ts";
+import { ensureGameDays } from "../features/game/load.ts";
 import { readStorageStatus, requestPersistentStorage } from "../data/storage/storageStatus.ts";
 import type { AppServices } from "./services.ts";
 import { bootStore, lastExportStore, settingsStore, storageStore } from "./state.ts";
@@ -34,6 +36,7 @@ export async function boot(): Promise<void> {
       training: createTrainingRepository(db),
       routine: createRoutineRepository(db),
       game: createGameRepository(db),
+      gameDays: createGameDaysRepository(db),
       encounter: createEncounterRepository(db),
       appVersion: __APP_VERSION__,
       buildId: readMeta("ascend-build") || "dev",
@@ -45,6 +48,8 @@ export async function boot(): Promise<void> {
     await ensureDaysClosed(services.nutrition, todayKey());
     await loadTraining(services.training);
     await loadRoutine(services.routine);
+    // Antes de qualquer edição: os dias que viraram ficam gravados como foram.
+    await ensureGameDays(services);
     bootStore.set({ status: "ready", services });
     void requestPersistentStorage()
       .then(() => readStorageStatus())

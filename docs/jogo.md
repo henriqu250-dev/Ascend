@@ -20,7 +20,7 @@ Rotas: `#/jogo` (combate), `#/jogo/equipamento` (botão da espada), `#/jogo/casa
   - Faixas: "Chefe: X!", "X derrotado!", "Onda limpa!" e "Dia de descanso".
   - Tocar num monstro abre o painel de baixo (tarefa, monstro, área, XP, situação e o botão para a aba da tarefa); tocar fora fecha.
 - **Equipamento:** a espada e a armadura com o material, os degraus da escada (pips nas cores dos materiais) e o que falta para o próximo.
-- **Casa:** o herói, o nome (dos Ajustes, ou "Herói"), nível, vida, XP com o que falta, Força, Foco, ondas limpas, quedas, chefes derrotados, próximo chefe e as últimas 7 ondas.
+- **Casa:** o herói, o nome (dos Ajustes, ou "Herói"), nível, vida, XP com o que falta, os seis atributos, ondas limpas, quedas, chefes derrotados, próximo chefe e as últimas 7 ondas.
 - **Lojinha:** grade 3×3 dos bichinhos com preço; tocar mostra o detalhe e o botão (comprar, levar junto, deixar em casa, "Faltam N" ou "Em breve").
 
 Animações (detalhes em docs/animacao.md; com "reduzir movimento" a tela é um quadro parado):
@@ -113,11 +113,34 @@ Itens semanais, mensais e de uma vez só não são inimigos da onda.
 
 ### Nível, vida e proteções
 
-- **Barra de XP:** a cada 150 XP sobe 1 nível. Onda limpa (todos os inimigos derrubados) sobe +1 nível na hora. O nível nunca desce.
+- **Barra de XP:** do nível N para o N+1 custa 150 + 10 × (N − 1) XP (curva de 21/12/2026). Os dias de antes de `curveFrom` continuam custando 150. Onda limpa (todos os inimigos derrubados) sobe +1 nível na hora. O nível nunca desce.
 - **Ordem num dia que virou:** ganhos, depois onda limpa (+1 nível, +30 de vida), depois perdas, depois a vida volta +10.
 - **Teto do dia:** um dia tira no máximo 50 XP e 50 de vida. Cada ponto de armadura baixa o teto em 5, até 20. A barra de XP não fica abaixo de zero.
 - **Vida:** máximo 100. Vida zerada: o herói cai, a barra de XP volta a zero e a vida volta a 50.
 - **Hoje:** entram os ganhos e a onda limpa; as perdas só quando o dia virar.
+
+### Atributos (RPG, Etapa 1, 21/12/2026)
+
+Seis atributos, cada um com nível e XP próprios. Do nível N para o N+1 custa 50 + 10 × (N − 1) XP. Atributo nunca perde XP em dia fechado.
+
+| Atributo | De onde vem |
+| --- | --- |
+| Força | treino que conta para a meta (+20) |
+| Vitalidade | refeição da dieta consumida (+5) |
+| Inteligência, Sabedoria, Disciplina, Social | item da Rotina, no atributo escolhido em "Evolui" (diário +10, semanal +25, mensal +50; os de uma vez só pelo período) |
+
+- **Um atributo por atividade.** Um item da Rotina pode escolher qualquer um dos seis; sem escolha, vale Disciplina.
+- **Sem repetição:** cada atividade tem uma chave única (item e período, treino, refeição e dia).
+- **Força e Foco antigos** continuam no código (a espada depende da Força), mas saíram da Casa.
+- **Tela Evolução** (`#/jogo/evolucao`, botão na Casa): nível, barras, radar e histórico por dia, no visual do app.
+
+### Dia fechado (store `gameDays`, v11)
+
+Às 04:00 o que o dia valeu é gravado e passa a valer no lugar do que as outras abas dizem. Pausar, editar ou excluir um item, trocar o atributo, a dieta ou a ficha só vale de hoje em diante.
+- **Quando grava:** ao abrir, na virada com o app aberto, depois de importar um backup e antes de mexer num item ou marcação da Rotina.
+- **Única mudança aceita depois:** um treino que começou antes das 04:00 e terminou depois, ou que cobre um dia perdido da mesma semana. Nunca piora o dia.
+- **Semanal ou mensal que já deu XP num dia fechado** não dá de novo se for desmarcado e refeito, nem tira no fim do período.
+- **Relógio errado:** dias vazios só são gravados com atividade nos últimos 30 dias; um dia gravado que ainda não virou (até 30 dias à frente) é reaberto.
 
 ### Espada e armadura
 
@@ -138,7 +161,7 @@ Itens semanais, mensais e de uma vez só não são inimigos da onda.
 
 ### Aproximações conhecidas
 
-O app só guarda o estado de agora de algumas coisas, então o histórico usa esse estado:
+Só na primeira gravação dos dias que já tinham passado (atualização para o banco v11). O app guardava apenas o estado de agora, então ela usa esse estado:
 - a ficha ativa de hoje vale para os dias passados;
 - a dieta ativa de hoje vale para os dias passados sem dieta escolhida;
 - o "pausado" de hoje de um item da Rotina vale para os dias passados.
@@ -151,13 +174,14 @@ O app só guarda o estado de agora de algumas coisas, então o histórico usa es
 - **Moedas** = (nível − 1) + 3 por chefe derrotado − o que já foi gasto na lojinha.
 - **Bichinhos** (moedas): patinho 2, capivara 2, gato 3, raposa 3, cachorro caramelo 5, biscoito 7, dragãozinho 10, panda 12, lobo espiritual 15. Um bichinho comprado pode acompanhar o herói (um por vez).
 
-### Registro do jogo (store `game`, v10)
+### Registro do jogo (store `game`, v10; `curveFrom` na v11)
 
 Um registro (`id: "game"`):
 - `startDay`: o dia em que o jogo começou;
 - `seen`: o nível e os materiais que a tela já mostrou, para as animações da J3 não repetirem;
 - `pets`: bichinhos comprados (id, preço pago e o dia), na ordem da compra;
-- `companion`: o bichinho que acompanha o herói, ou nenhum.
+- `companion`: o bichinho que acompanha o herói, ou nenhum;
+- `curveFrom`: o primeiro dia da curva nova (quem já jogava: o dia seguinte à atualização; jogo novo: o primeiro dia). Não muda depois.
 
 Entra no backup. Um backup sem ele continua válido, e nesse caso o jogo começa do zero. Um registro de antes da lojinha (do aparelho ou de backup) é aceito e ganha `pets: []` e `companion: null`.
 

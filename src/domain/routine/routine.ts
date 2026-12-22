@@ -1,5 +1,6 @@
 // Regras da Rotina: em que período cada marcação conta, o que aparece em cada aba, em que ordem, o
 // progresso, os rótulos e a validação da folha. Sem React e sem banco.
+import { isAttributeId } from "../game/attributes.ts";
 import { cleanText, invalid, isIsoDateTime, isPlainObject, ok, type FieldErrors, type ValidationResult } from "../shared/validation.ts";
 import { addDays, formatDayShort, isDayKey, isTimeOfDay, timeSortKey, weekdayOfKey, weekdayShortLabel, weekStartKey, DAY_ROLLOVER_HOUR, type DayKey, type WeekStart } from "../time/dates.ts";
 import {
@@ -195,7 +196,7 @@ export function validateItemInput(raw: unknown): ValidationResult<RoutineItemInp
   else if (kind === "lembrete") errors.time = "Escolha o horário do lembrete.";
 
   if (Object.keys(errors).length) return invalid(errors);
-  return ok({ name, kind, period, times, weekdays, dueWeekday, dueMonthDay, time, onceDate });
+  return ok({ name, kind, period, times, weekdays, dueWeekday, dueMonthDay, time, onceDate, attribute: isAttributeId(raw.attribute) ? raw.attribute : null });
 }
 
 export function itemFromInput(input: RoutineItemInput, at: { id: string; order: number; now: Date }): RoutineItem {
@@ -256,6 +257,7 @@ export function isRoutineItemRecord(v: unknown): v is RoutineItem {
     (v.dueMonthDay === null || isMonthDay(v.dueMonthDay)) &&
     (v.time === null || isTimeOfDay(v.time)) &&
     (v.onceDate === null || isDayKey(v.onceDate)) &&
+    (v.attribute === null || isAttributeId(v.attribute)) &&
     Number.isFinite(v.order) &&
     typeof v.paused === "boolean" &&
     isIsoDateTime(v.createdAt) &&

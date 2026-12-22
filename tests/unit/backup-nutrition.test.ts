@@ -39,7 +39,7 @@ test("backup com dados de alimentação faz ida e volta completa", async () => {
   const r = await read(data());
   assert.ok(r.ok, r.ok ? "" : (r.problem.detail ?? r.problem.message));
   if (r.ok) {
-    assert.deepEqual(r.backup.counts, { settings: 1, foods: 2, foodPrefs: 1, diets: 1, mealPlan: 1, dayMeals: 1, nutritionGoals: 1, nutritionPrefs: 1, nutritionDays: 1, customExercises: 0, exercisePrefs: 0, trainingPrograms: 0, trainingPrefs: 0, trainingSessions: 0, routineItems: 0, routineChecks: 0, game: 0 });
+    assert.deepEqual(r.backup.counts, { settings: 1, foods: 2, foodPrefs: 1, diets: 1, mealPlan: 1, dayMeals: 1, nutritionGoals: 1, nutritionPrefs: 1, nutritionDays: 1, customExercises: 0, exercisePrefs: 0, trainingPrograms: 0, trainingPrefs: 0, trainingSessions: 0, routineItems: 0, routineChecks: 0, game: 0, gameDays: 0 });
     assert.deepEqual(r.backup.data.dayMeals, [record]);
   }
 });
@@ -47,7 +47,7 @@ test("backup com dados de alimentação faz ida e volta completa", async () => {
 test("backup da Fase 0 (v2) continua importável, com alimentação vazia", async () => {
   const r = await read({ settings: [defaultSettings(T0)] }, 2);
   assert.ok(r.ok);
-  if (r.ok) assert.deepEqual(r.backup.counts, { settings: 1, foods: 0, foodPrefs: 0, diets: 0, mealPlan: 0, dayMeals: 0, nutritionGoals: 0, nutritionPrefs: 0, nutritionDays: 0, customExercises: 0, exercisePrefs: 0, trainingPrograms: 0, trainingPrefs: 0, trainingSessions: 0, routineItems: 0, routineChecks: 0, game: 0 });
+  if (r.ok) assert.deepEqual(r.backup.counts, { settings: 1, foods: 0, foodPrefs: 0, diets: 0, mealPlan: 0, dayMeals: 0, nutritionGoals: 0, nutritionPrefs: 0, nutritionDays: 0, customExercises: 0, exercisePrefs: 0, trainingPrograms: 0, trainingPrefs: 0, trainingSessions: 0, routineItems: 0, routineChecks: 0, game: 0, gameDays: 0 });
 });
 
 test("registros inválidos ou inconsistentes são recusados com o motivo", async () => {

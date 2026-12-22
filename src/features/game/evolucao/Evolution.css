@@ -1,0 +1,102 @@
+/* Evolução: nível geral, atributos, radar e histórico, com os tokens do app. */
+.evolution__level,
+.evolution .surface {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.evolution__level-title {
+  font-size: var(--text-3xl);
+  font-weight: 600;
+}
+.evolution__xp {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.evolution__grid {
+  display: grid;
+  gap: var(--space-4);
+}
+.evolution .evolution__radar {
+  align-items: center;
+  padding: var(--space-3);
+}
+.evolution__list {
+  display: grid;
+  margin: 0;
+  padding: 0 var(--space-5);
+  list-style: none;
+  border-radius: var(--radius-surface);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--surface-highlight);
+}
+.evolution__attribute {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--surface-pressed);
+}
+.evolution__attribute:first-child {
+  border-top: 0;
+}
+.evolution__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.evolution__name {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.evolution__number {
+  font-variant-numeric: tabular-nums;
+}
+.evolution__hint {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.radar {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+}
+.radar__ring,
+.radar__axis {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.radar__area {
+  fill: var(--area-veil);
+  stroke: var(--area);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.radar__dot {
+  fill: var(--area);
+}
+.radar__label {
+  fill: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+.radar__level {
+  fill: var(--text);
+  font-weight: 600;
+}
+/* Celular estreito: o desenho encolhe, o texto não. */
+@media (max-width: 359px) {
+  .radar__label {
+    font-size: 14px;
+  }
+}

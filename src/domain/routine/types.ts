@@ -1,5 +1,6 @@
 // Rotina (escopo aprovado em 13/12/2026, docs/rotina-escopo.md): hábitos, deveres e lembretes em
 // Diário, Semanal e Mensal, com o check que carrega e vira check.
+import type { AttributeId } from "../game/attributes.ts";
 import type { DayKey, TimeOfDay } from "../time/dates.ts";
 
 export type RoutineKind = "habito" | "dever" | "lembrete";
@@ -30,6 +31,8 @@ export interface RoutineItem {
   time: TimeOfDay | null;
   /** Dever de uma vez só: a data (aparece a partir do período dela e fica até ser feito). */
   onceDate: DayKey | null;
+  /** O atributo do herói que o item evolui; null = nenhum escolhido (vale Disciplina). */
+  attribute: AttributeId | null;
   order: number;
   paused: boolean;
   createdAt: string;
@@ -60,6 +63,7 @@ export interface RoutineItemInput {
   dueMonthDay: number | null;
   time: TimeOfDay | null;
   onceDate: DayKey | null;
+  attribute: AttributeId | null;
 }
 
 /** Um item como aparece na lista de um período. */

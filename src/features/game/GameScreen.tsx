@@ -3,19 +3,22 @@
 // que são painéis sobre o mesmo cenário, com botão de voltar. Só lê os dados das outras abas; tocar num monstro mostra a
 // tarefa e leva à aba dela. A Lojinha grava no registro do jogo (bichinhos comprados e quem acompanha o herói).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAppLocation, useNow } from "../../app/hooks.ts";
+import { useAppLocation } from "../../app/hooks.ts";
 import { gameHref, type GameSection } from "../../app/router.ts";
 import { useServices } from "../../app/services.ts";
 import { settingsStore } from "../../app/state.ts";
+import { ATTRIBUTE_NAMES, type AttributeState } from "../../domain/game/attributes.ts";
 import type { GameArea, GameState, TaskStatus } from "../../domain/game/engine.ts";
 import { buyPet, coinsSpent, PETS, type PetId } from "../../domain/game/pets.ts";
 import { withPets, type GameRecord } from "../../domain/game/record.ts";
 import { BOSS_NAMES, GAME, MATERIAL_NAMES } from "../../domain/game/rules.ts";
 import { plural } from "../../domain/shared/format.ts";
-import { deviceTimeZone, formatDayCompact, logicalDayKey } from "../../domain/time/dates.ts";
+import { formatDayCompact } from "../../domain/time/dates.ts";
 import { LoadingRegion, useStore } from "../../ui/index.ts";
 import { GameCanvas, type Painter, type Stage } from "./GameCanvas.tsx";
-import { loadGame, type LoadedGame } from "./load.ts";
+import type { LoadedGame } from "./load.ts";
+import { useGame } from "./useGame.ts";
+import { EvolutionScreen } from "./evolucao/EvolutionScreen.tsx";
 import type { Pix } from "./pixel/pix.ts";
 import { over } from "./pixel/stage.ts";
 import { BattleScene } from "./anim/director.ts";
@@ -31,50 +34,28 @@ import { bossSprite, HERO_SHEETS, MONSTER_NAMES, monstersForWave, monsterSprite,
 import type { SpriteKey } from "./sprites/manifest.ts";
 import "./Game.css";
 
-type Loaded = { status: "loading" } | { status: "ready"; game: LoadedGame } | { status: "error" };
-
-const TITLES: Record<GameSection, string> = { onda: "Jogo", equipamento: "Equipamento", casa: "Casa", loja: "Lojinha" };
+const TITLES: Record<GameSection, string> = { onda: "Jogo", equipamento: "Equipamento", casa: "Casa", loja: "Lojinha", evolucao: "Evolução" };
 
 export function GameScreen() {
+  const section = (useAppLocation().section ?? "onda") as GameSection;
+  return section === "evolucao" ? <EvolutionScreen /> : <GameStage section={section} />;
+}
+
+function GameStage({ section }: { section: GameSection }) {
   const services = useServices();
   const settings = useStore(settingsStore);
-  const now = useNow();
-  const tz = deviceTimeZone();
-  const today = logicalDayKey(now, tz);
-  const weekStartsOn = settings?.weekStartsOn ?? 1;
-  const section = (useAppLocation().section ?? "onda") as GameSection;
-  const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
+  const { loaded, today, reload } = useGame();
   useEffect(() => {
     // começa a baixar o cenário certo enquanto os dados carregam
     void preloadScene(sceneMode({ W: window.innerWidth, H: window.innerHeight })).catch(() => undefined);
   }, []);
-  const [version, setVersion] = useState(0);
-
-  // Recalcula ao abrir, ao virar o dia, ao voltar para o app e depois de uma compra na lojinha.
-  useEffect(() => {
-    let alive = true;
-    const run = () =>
-      loadGame(services, new Date(), tz, weekStartsOn).then(
-        (game) => alive && setLoaded({ status: "ready", game }),
-        () => alive && setLoaded({ status: "error" }),
-      );
-    void run();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void run();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      alive = false;
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [services, tz, weekStartsOn, today, version]);
 
   const saveRecord = useCallback(
     async (record: GameRecord) => {
       await services.game.save(record);
-      setVersion((v) => v + 1);
+      reload();
     },
-    [services],
+    [services, reload],
   );
 
   return (
@@ -93,7 +74,7 @@ export function GameScreen() {
       ) : section === "equipamento" ? (
         <ArmoryView state={loaded.game.state} />
       ) : section === "casa" ? (
-        <HouseView state={loaded.game.state} record={loaded.game.record} name={settings?.displayName ?? ""} />
+        <HouseView state={loaded.game.state} attributes={loaded.attributes} record={loaded.game.record} name={settings?.displayName ?? ""} />
       ) : section === "loja" ? (
         <ShopView state={loaded.game.state} record={loaded.game.record} today={today} save={saveRecord} />
       ) : (
@@ -202,7 +183,7 @@ function BattleView({ game }: { game: LoadedGame }) {
       tasks,
       level: state.level,
       xp: state.xp,
-      xpMax: GAME.xpPerLevel,
+      xpMax: state.xpMax,
       hp: state.hp,
       hpMax: GAME.hpMax,
       coins: coinsOf(state, record),
@@ -311,7 +292,7 @@ function BattleView({ game }: { game: LoadedGame }) {
     `Onda ${state.wave}, nível ${state.level}.`,
     tasks.length === 0 ? "Nenhum inimigo hoje." : `${done} de ${tasks.length} ${tasks.length === 1 ? "inimigo derrubado" : "inimigos derrubados"}.`,
     `Placar ${done} a ${missed}.`,
-    `Vida ${state.hp} de ${GAME.hpMax}. XP ${state.xp} de ${GAME.xpPerLevel}. ${plural(model.coins, "moeda", "moedas")}.`,
+    `Vida ${state.hp} de ${GAME.hpMax}. XP ${state.xp} de ${state.xpMax}. ${plural(model.coins, "moeda", "moedas")}.`,
     boss ? (boss.state === "lutando" ? `Chefe na onda: ${BOSS_NAMES[boss.kind]}.` : `${BOSS_NAMES[boss.kind]} derrotado hoje.`) : "",
     clean ? "Onda limpa!" : "",
   ]
@@ -366,7 +347,7 @@ function BattleView({ game }: { game: LoadedGame }) {
 
 // ---------- Casa ----------
 
-function HouseView({ state, record, name }: { state: GameState; record: GameRecord; name: string }) {
+function HouseView({ state, attributes, record, name }: { state: GameState; attributes: readonly AttributeState[]; record: GameRecord; name: string }) {
   const petKey = record.companion ? petSprite(record.companion, true) : null;
   const keys = useMemo<SpriteKey[]>(() => [HERO_SHEETS.frente, ...(petKey ? [petKey] : [])], [petKey]);
   const images = useImages(keys);
@@ -376,7 +357,7 @@ function HouseView({ state, record, name }: { state: GameState; record: GameReco
     const host = new SceneHost();
     return {
       paint(ctx, s, now, motion) {
-        if (!cache || cache.s !== s) cache = { s, ui: houseUi(s, { name, state, pet: record.companion }) };
+        if (!cache || cache.s !== s) cache = { s, ui: houseUi(s, { name, state, attributes, pet: record.companion }) };
         const L = houseLayout(s);
         const sprites = [{ key: HERO_SHEETS.frente as SpriteKey, x: L.hero.x, y: L.hero.y, scale: L.hero.scale, frame: 0 }];
         if (petKey) sprites.push({ key: petKey, x: L.hero.x + 30, y: L.hero.y, scale: scaleFor(petKey, s.spr), frame: 0 });
@@ -384,14 +365,15 @@ function HouseView({ state, record, name }: { state: GameState; record: GameReco
         return roomFps(host, s, motion);
       },
     };
-  }, [images, name, state, record.companion, petKey]);
+  }, [images, name, state, attributes, record.companion, petKey]);
   if (images === "erro") return <ImagesError />;
   const outcomes: Record<string, string> = { limpa: "onda limpa", incompleta: "faltou", "sem-onda": "folga", "em-andamento": "hoje" };
   const label = [
     `${name || "Herói"}, nível ${state.level}, com espada de ${MATERIAL_NAMES[state.sword.material].toLowerCase()} e armadura de ${MATERIAL_NAMES[state.armor.material].toLowerCase()}.`,
     `Vida ${state.hp} de ${GAME.hpMax}.`,
-    `XP ${state.xp} de ${GAME.xpPerLevel}, faltam ${state.xpToNext} para o nível ${state.level + 1}.`,
-    `Força ${state.forca}, Foco ${state.foco}, ${plural(state.cleanWaves, "onda limpa", "ondas limpas")}, ${plural(state.knockouts, "queda", "quedas")}, ${plural(state.bossesDefeated, "chefe derrotado", "chefes derrotados")}.`,
+    `XP ${state.xp} de ${state.xpMax}, faltam ${state.xpToNext} para o nível ${state.level + 1}.`,
+    `${attributes.map((a) => `${ATTRIBUTE_NAMES[a.id]} nível ${a.level}`).join(", ")}.`,
+    `${plural(state.cleanWaves, "onda limpa", "ondas limpas")}, ${plural(state.knockouts, "queda", "quedas")}, ${plural(state.bossesDefeated, "chefe derrotado", "chefes derrotados")}.`,
     state.bossesWaiting > 0 ? `${BOSS_NAMES[state.bossKind]} a caminho.` : `Próximo chefe no nível ${state.nextBossLevel}.`,
     `Últimas ondas: ${state.days
       .slice(-7)
@@ -400,7 +382,12 @@ function HouseView({ state, record, name }: { state: GameState; record: GameReco
   ].join(" ");
   return (
     <GameCanvas label={label} painter={painter}>
-      {(s) => <a className="game-hit" href={gameHref("onda")} aria-label="Voltar ao combate" style={over(houseLayout(s).back, s)} />}
+      {(s) => (
+        <>
+          <a className="game-hit" href={gameHref("onda")} aria-label="Voltar ao combate" style={over(houseLayout(s).back, s)} />
+          <a className="game-hit" href={gameHref("evolucao")} aria-label="Evolução: atributos e histórico" style={over(houseLayout(s).evolution, s)} />
+        </>
+      )}
     </GameCanvas>
   );
 }

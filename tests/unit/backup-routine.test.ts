@@ -8,7 +8,7 @@ import { defaultSettings } from "../../src/domain/settings/settings.ts";
 
 const T0 = new Date("2026-12-13T12:00:00.000Z");
 const item = itemFromInput(
-  { name: "Meditar", kind: "habito", period: "semana", times: 3, weekdays: null, dueWeekday: null, dueMonthDay: null, time: null, onceDate: null },
+  { name: "Meditar", kind: "habito", period: "semana", times: 3, weekdays: null, dueWeekday: null, dueMonthDay: null, time: null, onceDate: null, attribute: null },
   { id: "r1", order: 0, now: T0 },
 );
 const check = nextCheck(item, "S2026-12-07", 2, "2026-12-13", T0)!;
@@ -31,7 +31,7 @@ test("backup da v5 (antes da Rotina) continua importável, com a Rotina vazia", 
   const r = await read({}, 5);
   assert.ok(r.ok);
   if (!r.ok) return;
-  assert.equal(r.backup.schemaVersion, 10);
+  assert.equal(r.backup.schemaVersion, 11);
   assert.equal(r.backup.sourceSchemaVersion, 5);
   assert.deepEqual(r.backup.data.routineItems, []);
   assert.deepEqual(r.backup.data.routineChecks, []);

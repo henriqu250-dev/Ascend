@@ -170,7 +170,7 @@ describe("dados v7", () => {
     const r = await read({ foods, diets: [createDiet("Treino", "d1", T0)], mealPlan: [mealV6], dayMeals: [day("r1", "m1"), day("r2", null)] }, 6);
     assert.ok(r.ok, r.ok ? "" : (r.problem.detail ?? r.problem.message));
     if (!r.ok) return;
-    assert.equal(r.backup.schemaVersion, 10);
+    assert.equal(r.backup.schemaVersion, 11);
     assert.deepEqual(r.backup.data.mealPlan, [{ ...mealV6, items: [{ ...mealV6.items[0], review: false, alternatives: [] }], options: [] }]);
     assert.deepEqual((r.backup.data.dayMeals as Array<{ items: Array<{ slot: string | null }> }>).map((d) => d.items[0]!.slot), ["i1", null]);
   });

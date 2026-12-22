@@ -99,10 +99,10 @@ describe("jogo: moedas e lojinha", () => {
     const fresh = newGameRecord(T0, now);
     assert.deepEqual([fresh.pets, fresh.companion], [[], null]);
     assert.ok(isGameRecord(fresh));
-    const { pets: _p, companion: _c, ...legacy } = fresh;
+    const { pets: _p, companion: _c, curveFrom: _f, ...legacy } = fresh;
     assert.equal(isGameRecord(legacy), false);
     assert.ok(isStoredGameRecord(legacy));
-    assert.deepEqual(upgradeGameRecord(legacy), fresh);
+    assert.deepEqual(upgradeGameRecord(legacy), { ...fresh, curveFrom: null });
     const bought = withPets(fresh, [{ id: "lobo", price: 15, day: T0 }], "lobo", now);
     assert.ok(isGameRecord(bought));
     assert.equal(isGameRecord({ ...bought, companion: "panda" }), false, "não acompanha bichinho que não comprou");

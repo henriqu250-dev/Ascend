@@ -49,6 +49,7 @@ test("sub-rotas do Jogo: onda de hoje, Equipamento, Casa e Lojinha", () => {
   assert.equal(parseLocation("#/jogo/equipamento").section, "equipamento");
   assert.equal(parseLocation("#/jogo/casa").section, "casa");
   assert.equal(parseLocation("#/jogo/loja").section, "loja");
+  assert.equal(parseLocation("#/jogo/evolucao").section, "evolucao");
   assert.equal(parseLocation("#/jogo/mapa").route, "nao-encontrado");
   assert.equal(parseLocation("#/jogo/casa/extra").route, "nao-encontrado");
   assert.equal(gameHref("onda"), "#/jogo");

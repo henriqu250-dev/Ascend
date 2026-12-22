@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useNow } from "../../app/hooks.ts";
 import type { AppServices } from "../../app/services.ts";
+import { closePastDays, ensureGameDays } from "../game/load.ts";
 import { settingsStore } from "../../app/state.ts";
 import type { RoutineRepository } from "../../data/repositories/routineRepository.ts";
 import { applyItemInput, checkId, currentKeys, itemFromInput, moved, nextCheck, nextOrder, rowsFor } from "../../domain/routine/routine.ts";
@@ -73,6 +74,7 @@ export async function createItem(services: AppServices, input: RoutineItemInput)
 }
 
 export async function updateItem(services: AppServices, item: RoutineItem, input: RoutineItemInput): Promise<RoutineItem> {
+  await ensureGameDays(services); // o que já virou fica como foi
   let next = applyItemInput(item, input, new Date());
   // Mudou de aba: vai para o fim da lista nova.
   if (input.period !== item.period) next = { ...next, order: nextOrder(routineStore.get().items.filter((i) => i.period === input.period && i.id !== item.id)) };
@@ -82,6 +84,7 @@ export async function updateItem(services: AppServices, item: RoutineItem, input
 }
 
 export async function setPaused(services: AppServices, item: RoutineItem, paused: boolean): Promise<void> {
+  await ensureGameDays(services);
   const now = new Date();
   // Ao voltar, o item vai para o fim da lista.
   const order = paused ? item.order : nextOrder(routineStore.get().items.filter((i) => i.period === item.period && i.id !== item.id));
@@ -91,6 +94,7 @@ export async function setPaused(services: AppServices, item: RoutineItem, paused
 }
 
 export async function removeItem(services: AppServices, id: string): Promise<void> {
+  await ensureGameDays(services);
   await services.routine.deleteItem(id).catch(failed);
   const s = routineStore.get();
   patch({ items: s.items.filter((i) => i.id !== id), checks: s.checks.filter((c) => c.itemId !== id) });
@@ -112,6 +116,8 @@ export async function setCount(services: AppServices, row: RoutineRow, count: nu
   const next = nextCheck(row.item, row.key, count, today(now), now);
   patch({ checks: [...before.filter((c) => c.id !== id), ...(next ? [next] : [])] });
   try {
+    const pending = closePastDays(services);
+    if (pending) await pending;
     await services.routine.setCheck(id, next);
   } catch (e) {
     // Não gravou: volta ao que estava.

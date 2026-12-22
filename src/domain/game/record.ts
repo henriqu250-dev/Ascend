@@ -1,6 +1,6 @@
 // Jogo: o único registro guardado (store `game`, banco v10). Pontos não são guardados: saem do histórico.
 import { isIsoDateTime, isPlainObject } from "../shared/validation.ts";
-import { isDayKey, type DayKey } from "../time/dates.ts";
+import { addDays, isDayKey, type DayKey } from "../time/dates.ts";
 import { isPetId, isPetPurchase, type PetId, type PetPurchase } from "./pets.ts";
 import { MATERIALS } from "./rules.ts";
 
@@ -23,17 +23,21 @@ export interface GameRecord {
   pets: PetPurchase[];
   /** O bichinho que acompanha o herói (um dos comprados), ou nenhum. */
   companion: PetId | null;
+  /** O primeiro dia da curva nova de XP; null até a primeira abertura depois da atualização (load.ts preenche). */
+  curveFrom: DayKey | null;
   createdAt: string;
   updatedAt: string;
 }
 
 /** Registro de antes da lojinha (0.6.0-dev.1 a dev.3): sem bichinhos. */
-type LegacyGameRecord = Omit<GameRecord, "pets" | "companion">;
+type LegacyGameRecord = Omit<GameRecord, "pets" | "companion" | "curveFrom">;
+/** Registro de antes dos atributos (banco v10): sem a curva nova. */
+type V10GameRecord = Omit<GameRecord, "curveFrom">;
 
-/** O jogo começa do zero no dia em que é ativado. */
+/** O jogo começa do zero no dia em que é ativado, já na curva nova. */
 export function newGameRecord(today: DayKey, now: Date): GameRecord {
   const at = now.toISOString();
-  return { id: GAME_ID, startDay: today, seen: { level: 1, swordTier: 1, armorTier: 1 }, pets: [], companion: null, createdAt: at, updatedAt: at };
+  return { id: GAME_ID, startDay: today, seen: { level: 1, swordTier: 1, armorTier: 1 }, pets: [], companion: null, curveFrom: today, createdAt: at, updatedAt: at };
 }
 
 export function withSeen(record: GameRecord, seen: GameSeen, now: Date): GameRecord {
@@ -57,21 +61,33 @@ function baseOk(v: Record<string, unknown>): boolean {
 
 /** O registro atual (com bichinhos). */
 export function isGameRecord(v: unknown): v is GameRecord {
-  if (!isPlainObject(v) || Object.keys(v).sort().join(",") !== "companion,createdAt,id,pets,seen,startDay,updatedAt") return false;
+  if (!isPlainObject(v) || Object.keys(v).sort().join(",") !== "companion,createdAt,curveFrom,id,pets,seen,startDay,updatedAt") return false;
+  if (v.curveFrom !== null && !isDayKey(v.curveFrom)) return false;
   if (!baseOk(v) || !Array.isArray(v.pets) || !v.pets.every(isPetPurchase)) return false;
   const ids = v.pets.map((p) => p.id);
   if (new Set(ids).size !== ids.length) return false;
   return v.companion === null || (isPetId(v.companion) && ids.includes(v.companion));
 }
 
-/** Aceita também o registro de antes da lojinha (de um backup ou do aparelho). */
-export function isStoredGameRecord(v: unknown): v is GameRecord | LegacyGameRecord {
-  return isGameRecord(v) || (isPlainObject(v) && isLegacy(v) && baseOk(v));
+/** Aceita também os registros de antes da lojinha e de antes dos atributos (de um backup ou do aparelho). */
+export function isStoredGameRecord(v: unknown): v is GameRecord | V10GameRecord | LegacyGameRecord {
+  if (isGameRecord(v)) return true;
+  if (!isPlainObject(v) || "curveFrom" in v) return false;
+  return isGameRecord({ ...v, curveFrom: null }) || (isLegacy(v) && baseOk(v));
 }
 
-/** Completa o registro antigo: sem bichinhos, nenhum acompanhando. */
-export function upgradeGameRecord(v: GameRecord | LegacyGameRecord): GameRecord {
-  return "pets" in v ? v : { ...v, pets: [], companion: null };
+/** Completa o registro antigo: sem bichinhos, nenhum acompanhando, curva nova ainda por começar. */
+export function upgradeGameRecord(v: GameRecord | V10GameRecord | LegacyGameRecord): GameRecord {
+  return "curveFrom" in v ? v : { pets: [], companion: null, curveFrom: null, ...v };
+}
+
+/**
+ * A curva nova começa amanhã: hoje termina na antiga, e o nível e o XP passam iguais. Depois de escolhida, a data não
+ * muda (mudar para trás encareceria níveis já ganhos).
+ */
+export function withCurve(record: GameRecord, today: DayKey, now: Date): GameRecord {
+  if (record.curveFrom !== null) return record;
+  return { ...record, curveFrom: addDays(today, 1), updatedAt: now.toISOString() };
 }
 
 export function withPets(record: GameRecord, pets: PetPurchase[], companion: PetId | null, now: Date): GameRecord {

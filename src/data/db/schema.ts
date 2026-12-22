@@ -30,6 +30,8 @@ export const STORES = {
   routineChecks: "routineChecks",
   /** Jogo (v10): o registro do jogo (dia em que começou e o que a tela já mostrou). Os pontos saem do histórico. */
   game: "game",
+  /** Jogo (v11): os dias que já viraram, com o que cada um valeu e o XP de atributo. Não mudam mais. */
+  gameDays: "gameDays",
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -56,6 +58,7 @@ export const BACKUP_STORES = [
   STORES.routineItems,
   STORES.routineChecks,
   STORES.game,
+  STORES.gameDays,
 ] as const;
 export type BackupStoreName = (typeof BACKUP_STORES)[number];
 

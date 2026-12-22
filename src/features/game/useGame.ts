@@ -1,0 +1,51 @@
+// O jogo carregado para as telas dele: recalcula ao abrir, ao virar o dia (04:00), ao voltar para o app e a pedido.
+import { useCallback, useEffect, useState } from "react";
+import { useNow } from "../../app/hooks.ts";
+import { useServices } from "../../app/services.ts";
+import { settingsStore } from "../../app/state.ts";
+import { attributeStates, type AttributeState } from "../../domain/game/attributes.ts";
+import { deviceTimeZone, logicalDayKey, type DayKey } from "../../domain/time/dates.ts";
+import { useStore } from "../../ui/index.ts";
+import { ensureGameDays, loadGame, type LoadedGame } from "./load.ts";
+
+export type Loaded = { status: "loading" } | { status: "ready"; game: LoadedGame; attributes: AttributeState[] } | { status: "error" };
+
+export function useGame(): { loaded: Loaded; today: DayKey; reload: () => void } {
+  const services = useServices();
+  const settings = useStore(settingsStore);
+  const tz = deviceTimeZone();
+  const today = logicalDayKey(useNow(), tz);
+  const weekStartsOn = settings?.weekStartsOn ?? 1;
+  const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+
+  useEffect(() => {
+    let alive = true;
+    const run = () =>
+      loadGame(services, new Date(), tz, weekStartsOn).then(
+        (game) => alive && setLoaded({ status: "ready", game, attributes: attributeStates(game.days) }),
+        () => alive && setLoaded({ status: "error" }),
+      );
+    void run();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void run();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [services, tz, weekStartsOn, today, version]);
+
+  return { loaded, today, reload };
+}
+
+/** Na virada com o app aberto, em qualquer aba: grava o dia que terminou. */
+export function useGameDaysRollover(): void {
+  const services = useServices();
+  const today = logicalDayKey(useNow(), deviceTimeZone());
+  useEffect(() => {
+    void ensureGameDays(services);
+  }, [services, today]);
+}

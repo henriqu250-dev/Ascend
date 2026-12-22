@@ -162,3 +162,18 @@ Nenhuma dependência nova.
 - Os dias já apagados por exclusões antigas não voltam: o que se preserva é o nível de hoje.
 - Subir de nível fica mais lento, então moedas por nível e chefes (a cada 10 níveis) também.
 - O repositório está público no GitHub; o ramo não será enviado sem confirmação.
+
+## 10. Resultado (21/12/2026)
+
+As cinco decisões da seção 8 foram aprovadas (E1 a E5) e a etapa foi implementada. Diferenças e achados:
+- **Marcação no primeiro minuto depois das 04:00:** o teste no navegador mostrou que desmarcar um semanal antes de o app perceber a virada tirava o XP do dia anterior. A marcação também passou a gravar o dia antes.
+- **Proteção de relógio** com janela de 30 dias (não estava no plano).
+- **Comparação da versão publicada com a nova, no mesmo banco:** nível, XP, vida, moedas, equipamento e registros iguais, em dois casos.
+
+Limitações:
+- Excluir um item pendente de hoje ainda muda o dia de hoje.
+- Excluir um item semanal feito e criar outro igual permite ganhar o XP outra vez (são itens diferentes).
+- Um backup da v11 não abre na versão antiga do app.
+- Níveis mais lentos significam moedas e chefes mais lentos. Vitalidade sobe mais rápido que Força.
+- Importar um backup não atualiza a lista da Rotina até reabrir o app (já era assim).
+- Com o celular deitado, o herói cobre parte do texto da Casa (já era assim).

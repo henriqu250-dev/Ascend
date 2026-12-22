@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useServices } from "../../app/services.ts";
 import { settingsStore } from "../../app/state.ts";
+import { ATTRIBUTE_HINTS, ATTRIBUTE_NAMES, ATTRIBUTES, DEFAULT_ATTRIBUTE, type AttributeId } from "../../domain/game/attributes.ts";
 import { validateItemInput, weekdayName } from "../../domain/routine/routine.ts";
 import { LAST_DAY, NAME_MAX, TIMES_MAX, type RoutineItem, type RoutineKind, type RoutinePeriod } from "../../domain/routine/types.ts";
 import type { FieldErrors } from "../../domain/shared/validation.ts";
@@ -22,6 +23,7 @@ interface Draft {
   time: string;
   once: boolean;
   onceDate: string;
+  attribute: AttributeId | null;
 }
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -33,7 +35,7 @@ const STEP_LAST = 29;
 
 function draftOf(item: RoutineItem | null, period: RoutinePeriod, today: DayKey): Draft {
   if (!item)
-    return { name: "", kind: "habito", period, times: 1, weekdays: ALL_DAYS, dueWeekday: null, dueMonthDay: null, time: "", once: false, onceDate: today };
+    return { name: "", kind: "habito", period, times: 1, weekdays: ALL_DAYS, dueWeekday: null, dueMonthDay: null, time: "", once: false, onceDate: today, attribute: null };
   return {
     name: item.name,
     kind: item.kind,
@@ -45,6 +47,7 @@ function draftOf(item: RoutineItem | null, period: RoutinePeriod, today: DayKey)
     time: item.time ?? "",
     once: item.onceDate !== null,
     onceDate: item.onceDate ?? today,
+    attribute: item.attribute,
   };
 }
 
@@ -60,6 +63,7 @@ function rawOf(d: Draft): Record<string, unknown> {
     dueMonthDay: d.dueMonthDay,
     time: d.time || null,
     onceDate: d.kind === "dever" && d.once ? d.onceDate : null,
+    attribute: d.attribute,
   };
 }
 
@@ -273,6 +277,18 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
           ) : null}
 
           <TimeField label={d.kind === "lembrete" ? "Horário" : "Horário (opcional)"} value={d.time} error={errors.time} onChange={(time) => set({ time })} />
+
+          <fieldset className="field routine-form__days">
+            <legend className="field__label">Evolui</legend>
+            <div className="routine-form__chips">
+              {ATTRIBUTES.map((a) => (
+                <Chip key={a} pressed={(d.attribute ?? DEFAULT_ATTRIBUTE) === a} onClick={() => set({ attribute: a })}>
+                  {ATTRIBUTE_NAMES[a]}
+                </Chip>
+              ))}
+            </div>
+            <p className="field__hint">{`${ATTRIBUTE_HINTS[d.attribute ?? DEFAULT_ATTRIBUTE]}. Os dias que já passaram não mudam.`}</p>
+          </fieldset>
 
           {item ? (
             <div className="routine-form__more">

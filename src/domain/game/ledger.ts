@@ -9,7 +9,9 @@ import { toGrams } from "../training/loads.ts";
 import { personalRecords } from "../training/prs.ts";
 import { isRecordedSet } from "../training/session.ts";
 import type { TrainingProgram, TrainingSession } from "../training/types.ts";
-import { simulate, type DayLedger, type GameState, type TaskStatus } from "./engine.ts";
+import { DEFAULT_ATTRIBUTE, type AttributeId } from "./attributes.ts";
+import { isTrainingKey, mergeFrozen, type FrozenDay, type GameDay } from "./days.ts";
+import { simulate, type GameState, type TaskStatus } from "./engine.ts";
 import { GAME, recordTier } from "./rules.ts";
 
 export interface GameSources {
@@ -28,6 +30,10 @@ export interface GameSources {
   activeDietId: string | null;
   dayMeals: readonly DayMeal[];
   nutritionDays: readonly NutritionDay[];
+  /** Os dias já gravados: valem no lugar do que as abas dizem agora. */
+  frozen?: readonly FrozenDay[];
+  /** O primeiro dia da curva nova de XP (null: ainda a antiga). */
+  curveFrom?: DayKey | null;
 }
 
 /** Os dias do jogo, do início a hoje. */
@@ -38,22 +44,37 @@ export function daysOfGame(startDay: DayKey, today: DayKey): DayKey[] {
   return days;
 }
 
-type Ledger = Map<DayKey, DayLedger>;
+type Ledger = Map<DayKey, GameDay>;
+type Frozen = ReadonlyMap<DayKey, FrozenDay>;
 
-export function buildLedger(src: GameSources): DayLedger[] {
-  const days = daysOfGame(src.startDay, src.today);
-  const ledger: Ledger = new Map(days.map((d) => [d, { dayKey: d, closed: d < src.today, wave: [], bonusXp: 0, bonusLoss: 0, forca: 0, foco: 0, sword: 0 }]));
-  routineInto(ledger, days, src);
-  trainingInto(ledger, src);
-  mealsInto(ledger, days, src);
-  return days.map((d) => ledger.get(d)!);
+/** Soma XP a um atributo no dia; a mesma chave não entra duas vezes. */
+function award(day: GameDay, key: string, attribute: AttributeId, xp: number): void {
+  if (!day.awards.some((a) => a.key === key)) day.awards.push({ key, attribute, xp });
 }
 
-export const gameStateOf = (src: GameSources): GameState => simulate(buildLedger(src));
+export function buildLedger(src: GameSources): GameDay[] {
+  const days = daysOfGame(src.startDay, src.today);
+  const ledger: Ledger = new Map(days.map((d) => [d, { dayKey: d, closed: d < src.today, wave: [], bonusXp: 0, bonusLoss: 0, forca: 0, foco: 0, sword: 0, awards: [] }]));
+  // Só dias que já viraram: se o relógio voltou, o dia de hoje não vale como fechado.
+  const frozen: Frozen = new Map((src.frozen ?? []).filter((f) => f.dayKey < src.today).map((f) => [f.dayKey, f]));
+  routineInto(ledger, days, src, frozen);
+  trainingInto(ledger, src, frozen);
+  mealsInto(ledger, days, src);
+  return days.map((d) => {
+    const fresh = ledger.get(d)!;
+    const f = frozen.get(d);
+    return f ? mergeFrozen(f, fresh) : fresh;
+  });
+}
+
+export const gameStateOf = (src: GameSources): GameState => simulate(buildLedger(src), src.curveFrom ?? null);
 
 // ---------- Rotina ----------
 
-function routineInto(ledger: Ledger, days: readonly DayKey[], src: GameSources): void {
+function routineInto(ledger: Ledger, days: readonly DayKey[], src: GameSources, frozen: Frozen): void {
+  // Um semanal, mensal ou de uma vez só que já deu XP num dia fechado não dá de novo se for desmarcado e refeito.
+  const given = new Set([...frozen.values()].flatMap((f) => f.awards.map((a) => a.key)));
+  const attributeOf = (item: RoutineItem): AttributeId => item.attribute ?? DEFAULT_ATTRIBUTE;
   const createdDay = (item: RoutineItem) => logicalDayKey(new Date(item.createdAt), src.timeZone);
   const checks = new Map(src.routineChecks.map((c) => [c.id, c]));
 
@@ -64,6 +85,7 @@ function routineInto(ledger: Ledger, days: readonly DayKey[], src: GameSources):
     const existing = daily.filter((i) => createdDay(i) <= d);
     for (const row of rowsFor("dia", existing, src.routineChecks, { today: d, weekStartsOn: src.weekStartsOn, minutes: 0 })) {
       day.wave.push({ key: `rotina:${row.item.id}`, area: "rotina", name: row.item.name, status: row.done ? "feito" : day.closed ? "perdido" : "pendente", xp: GAME.rotinaXp.dia });
+      if (row.done) award(day, `rotina:${checkId(row.item.id, d)}`, attributeOf(row.item), GAME.rotinaXp.dia);
     }
   }
 
@@ -71,9 +93,14 @@ function routineInto(ledger: Ledger, days: readonly DayKey[], src: GameSources):
   for (const item of src.routineItems) {
     if (item.period === "dia" && item.onceDate === null) continue;
     const value = GAME.rotinaXp[item.period];
+    const give = (check: RoutineCheck) =>
+      addTo(ledger, check.lastDay, (day) => {
+        day.bonusXp += value;
+        award(day, `rotina:${check.id}`, attributeOf(item), value);
+      });
     if (item.onceDate !== null) {
       const check = checks.get(checkId(item.id, ONCE_KEY));
-      if (check && check.count >= item.times) addTo(ledger, check.lastDay, (day) => (day.bonusXp += value));
+      if (check && check.count >= item.times && !given.has(`rotina:${check.id}`)) give(check);
       continue;
     }
     const seen = new Set<string>();
@@ -81,9 +108,10 @@ function routineInto(ledger: Ledger, days: readonly DayKey[], src: GameSources):
       const key = periodKeyOf(item.period, d, src.weekStartsOn);
       if (seen.has(key)) continue;
       seen.add(key);
+      if (given.has(`rotina:${checkId(item.id, key)}`)) continue;
       const check = checks.get(checkId(item.id, key));
       if (check && check.count >= item.times) {
-        addTo(ledger, check.lastDay, (day) => (day.bonusXp += value));
+        give(check);
         continue;
       }
       const { end } = periodRange(item.period, d, src.weekStartsOn);
@@ -93,7 +121,7 @@ function routineInto(ledger: Ledger, days: readonly DayKey[], src: GameSources):
   }
 }
 
-function addTo(ledger: Ledger, dayKey: DayKey, apply: (day: DayLedger) => void): void {
+function addTo(ledger: Ledger, dayKey: DayKey, apply: (day: GameDay) => void): void {
   const day = ledger.get(dayKey);
   if (day) apply(day);
 }
@@ -115,7 +143,15 @@ export function sessionVolume(s: TrainingSession): number {
   return total;
 }
 
-function trainingInto(ledger: Ledger, src: GameSources): void {
+function trainingInto(ledger: Ledger, src: GameSources, frozen: Frozen): void {
+  // Num dia fechado, vale o treino que estava na ficha naquele dia, e quem já contou continua contando primeiro.
+  const counted = new Set([...frozen.values()].flatMap((f) => f.awards.filter((a) => isTrainingKey(a.key)).map((a) => a.key)));
+  const countedFirst = (a: TrainingSession, b: TrainingSession) => Number(counted.has(`treino:${b.id}`)) - Number(counted.has(`treino:${a.id}`));
+  const plannedName = (d: DayKey): string | null => {
+    const f = frozen.get(d);
+    if (f) return f.ledger.wave.find((t) => t.area === "treino")?.name ?? null;
+    return programDaysOn(d)[0]?.name ?? null;
+  };
   const program = src.program && !src.program.archived ? src.program : null;
   const concluded = src.sessions.filter((s) => s.status === "concluida").sort(chronological);
   const inGame = concluded.filter((s) => ledger.has(s.dayKey));
@@ -126,23 +162,24 @@ function trainingInto(ledger: Ledger, src: GameSources): void {
   for (const ws of weekStarts) {
     // A meta conta os dias de treino da semana a partir do início do jogo (inclusive os que ainda vêm).
     const weekDays = Array.from({ length: 7 }, (_, i) => addDays(ws, i)).filter((d) => d >= src.startDay);
-    const planned = weekDays.filter((d) => programDaysOn(d).length > 0);
+    const planned = weekDays.filter((d) => plannedName(d) !== null);
     const hits = new Map<DayKey, TrainingSession>();
     const others: TrainingSession[] = [];
-    for (const s of inGame.filter((x) => weekStartKey(x.dayKey, src.weekStartsOn) === ws)) {
+    for (const s of inGame.filter((x) => weekStartKey(x.dayKey, src.weekStartsOn) === ws).sort(countedFirst)) {
       if (planned.includes(s.dayKey) && !hits.has(s.dayKey)) hits.set(s.dayKey, s);
       else others.push(s);
     }
     // Treino em outro dia conta até a meta; além dela, não dá nada.
     const compensations = others.slice(0, Math.max(0, planned.length - hits.size));
     credited.push(...hits.values(), ...compensations);
+    for (const s of [...hits.values(), ...compensations]) addTo(ledger, s.dayKey, (day) => award(day, `treino:${s.id}`, "forca", GAME.treinoXp));
     const missed = planned.filter((d) => !hits.has(d) && ledger.get(d)?.closed === true);
     const covered = new Set(missed.slice(0, compensations.length));
     for (const d of planned) {
       const day = ledger.get(d);
       if (!day) continue;
       const status: TaskStatus = hits.has(d) ? "feito" : covered.has(d) ? "coberto" : day.closed ? "perdido" : "pendente";
-      day.wave.push({ key: `treino:${d}`, area: "treino", name: programDaysOn(d)[0]!.name, status, xp: GAME.treinoXp });
+      day.wave.push({ key: `treino:${d}`, area: "treino", name: plannedName(d)!, status, xp: GAME.treinoXp });
       if (status === "feito") day.forca += GAME.treinoForca;
     }
     for (const s of compensations) {
@@ -197,9 +234,14 @@ function mealsInto(ledger: Ledger, days: readonly DayKey[], src: GameSources): v
     }
     for (const meal of meals.sort((a, b) => compareTimes(a.time, b.time))) {
       if (meal.status === "ignorada") continue;
+      // Da curva nova em diante, dois registros da mesma refeição no mesmo dia contam uma vez só.
+      if (src.curveFrom && d >= src.curveFrom && day.wave.some((t) => t.key === `refeicao:${meal.id}`)) continue;
       const status: TaskStatus = meal.status === "consumida" ? "feito" : meal.status === "nao-consumida" || day.closed ? "perdido" : "pendente";
       day.wave.push({ key: `refeicao:${meal.id}`, area: "alimentacao", name: meal.name, status, xp: GAME.refeicaoXp });
-      if (status === "feito") day.foco += GAME.refeicaoFoco;
+      if (status === "feito") {
+        day.foco += GAME.refeicaoFoco;
+        award(day, `refeicao:${meal.id}|${d}`, "vitalidade", GAME.refeicaoXp);
+      }
     }
   }
 }

@@ -1,6 +1,7 @@
 // Casa, Equipamento e Lojinha (16/12/2026): painéis da interface sobre o mesmo cenário do combate, com o herói,
 // os itens e os bichinhos da prancha. Layout puro (testável) e pintura separada.
 import type { DayOutcome, GameState } from "../../../domain/game/engine.ts";
+import { ATTRIBUTE_NAMES, type AttributeState } from "../../../domain/game/attributes.ts";
 import { PETS, type PetId } from "../../../domain/game/pets.ts";
 import { BOSS_NAMES, GAME, MATERIAL_NAMES, MATERIALS, type Equipment, type Material } from "../../../domain/game/rules.ts";
 import { drawText, drawTextCentered, fitText, textWidth, wrapText } from "../pixel/font.ts";
@@ -64,21 +65,26 @@ const OUTCOME: Record<DayOutcome, { label: string; color: "leaf" | "red" | "purp
 export interface HouseModel {
   name: string;
   state: GameState;
+  attributes: readonly AttributeState[];
   pet: PetId | null;
 }
 
-export function houseLayout(s: Stage): RoomLayout & { hero: { x: number; y: number; scale: number }; pet: { sprite: SpriteKey; x: number; y: number; scale: number } | null } {
+export function houseLayout(s: Stage): RoomLayout & { evolution: Rect; hero: { x: number; y: number; scale: number }; pet: { sprite: SpriteKey; x: number; y: number; scale: number } | null } {
   const L = roomLayout(s);
   const scale = s.spr + 1;
   const box = spriteBox(HERO_SHEETS.frente, scale, s);
   // o herói inteiro dentro da moldura, à esquerda dos números
-  return { ...L, hero: { x: L.panel.x + 6 + Math.ceil(box.w / 2), y: L.panel.y + 7 + Math.ceil(box.h), scale }, pet: null };
+  const evolution = { x: L.panel.x + 8, y: L.panel.y + L.panel.h - 30, w: L.panel.w - 16, h: 22 };
+  return { ...L, evolution, hero: { x: L.panel.x + 6 + Math.ceil(box.w / 2), y: L.panel.y + 7 + Math.ceil(box.h), scale }, pet: null };
 }
 
 export function houseUi(s: Stage, m: HouseModel): Pix {
   const p = new Pix(s.W, s.H);
-  const L = roomLayout(s);
+  const L = houseLayout(s);
   const ir = roomFrame(p, L, "Casa");
+  goldButton(p, L.evolution, "Evolução");
+  /** Até onde vai o conteúdo: o botão fica embaixo. */
+  const bottom = L.evolution.y - 3;
   const st = m.state;
   const x0 = ir.x + 66;
   drawText(p, fitText(m.name || "Herói", ir.x + ir.w - x0 - 4), x0, ir.y + 4, C.paper2, C.ink);
@@ -91,19 +97,29 @@ export function houseUi(s: Stage, m: HouseModel): Pix {
   drawText(p, `${st.hp} de ${GAME.hpMax}`, x0, y + 19, C.paper2);
   y += 31;
   drawText(p, "XP", x0, y, C.purp3);
-  bar(p, x0, y + 10, ir.x + ir.w - x0 - 4, st.xp / GAME.xpPerLevel, "sky");
-  drawText(p, fitText(`${st.xp} de ${GAME.xpPerLevel} · faltam ${st.xpToNext}`, ir.x + ir.w - x0 - 4), x0, y + 19, C.paper2);
+  bar(p, x0, y + 10, ir.x + ir.w - x0 - 4, st.xp / st.xpMax, "sky");
+  drawText(p, fitText(`${st.xp} de ${st.xpMax} · faltam ${st.xpToNext}`, ir.x + ir.w - x0 - 4), x0, y + 19, C.paper2);
   y = Math.max(y + 34, ir.y + 108);
+  // os seis atributos em duas colunas: o nome e o nível de cada um
+  const half = Math.floor((ir.w - 12) / 2);
+  for (let i = 0; i < m.attributes.length && y + 10 <= bottom; i += 2) {
+    m.attributes.slice(i, i + 2).forEach((a, col) => {
+      const x = ir.x + 6 + col * (half + 3);
+      const v = String(a.level);
+      drawText(p, fitText(ATTRIBUTE_NAMES[a.id], half - 6 - textWidth(v)), x, y, C.purp3);
+      drawText(p, v, x + half - 3 - textWidth(v), y, C.gold3);
+      p.rect(x, y + 9, half - 3, 1, C.purp1);
+    });
+    y += 12;
+  }
   const rows: [string, string][] = [
-    ["Força", String(st.forca)],
-    ["Foco", String(st.foco)],
     ["Ondas limpas", String(st.cleanWaves)],
     ["Quedas", String(st.knockouts)],
     ["Chefes derrotados", String(st.bossesDefeated)],
     ["Próximo chefe", st.bossesWaiting > 0 ? `${BOSS_NAMES[st.bossKind]} já vem` : `nível ${st.nextBossLevel}`],
   ];
   for (const [k, v] of rows) {
-    if (y + 10 > ir.y + ir.h - 28) break;
+    if (y + 10 > bottom - 24) break;
     drawText(p, k, ir.x + 6, y, C.purp3);
     drawText(p, v, ir.x + ir.w - 6 - textWidth(v), y, C.paper2);
     p.rect(ir.x + 6, y + 9, ir.w - 12, 1, C.purp1);
@@ -111,7 +127,7 @@ export function houseUi(s: Stage, m: HouseModel): Pix {
   }
   // as mesmas 7 últimas ondas que a descrição da tela lê, quebrando a linha quando não cabem
   const last = st.days.slice(-7);
-  if (last.length && y + 24 <= ir.y + ir.h) {
+  if (last.length && y + 24 <= bottom) {
     drawText(p, "Últimas ondas", ir.x + 6, y + 2, C.purp3);
     let cx = ir.x + 6;
     let cy = y + 12;
@@ -121,7 +137,7 @@ export function houseUi(s: Stage, m: HouseModel): Pix {
         cx = ir.x + 6;
         cy += 14;
       }
-      if (cy + 12 > ir.y + ir.h) break;
+      if (cy + 12 > bottom) break;
       cx += chip(p, cx, cy, o.label, o.color) + 3;
     }
   }

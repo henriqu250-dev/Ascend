@@ -131,7 +131,7 @@ describe("v9: descansos abaixo de 2 min sobem para 2 min", () => {
     const r = await readBackupFile(JSON.stringify(file));
     assert.ok(r.ok, r.ok ? "" : (r.problem.detail ?? r.problem.message));
     if (!r.ok) return;
-    assert.equal(r.backup.schemaVersion, 10);
+    assert.equal(r.backup.schemaVersion, 11);
     assert.equal(r.backup.sourceSchemaVersion, 8);
     const d = r.backup.data as unknown as typeof data;
     assert.deepEqual(d.trainingPrograms[0]!.days[0]!.exercises.map((e) => e.restSec), [120, 120, 120, 120, 150, 180]);

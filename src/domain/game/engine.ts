@@ -1,7 +1,7 @@
 // Jogo: a simulação dia a dia, do início do jogo até hoje (docs/jogo.md). Recebe o livro do dia
 // (ledger.ts) e devolve o estado do herói. Pura: os mesmos dias dão sempre o mesmo resultado.
 import type { DayKey } from "../time/dates.ts";
-import { ARMOR_TIERS, armorPointsFor, BOSSES, equipmentFor, GAME, lossCap, SWORD_TIERS, type BossKind, type Equipment } from "./rules.ts";
+import { ARMOR_TIERS, armorPointsFor, BOSSES, equipmentFor, GAME, levelCost, lossCap, SWORD_TIERS, type BossKind, type Equipment } from "./rules.ts";
 
 export type GameArea = "rotina" | "treino" | "alimentacao";
 
@@ -65,6 +65,8 @@ export interface GameState {
   level: number;
   /** XP na barra do nível atual. */
   xp: number;
+  /** XP que o próximo nível pede. */
+  xpMax: number;
   xpToNext: number;
   hp: number;
   forca: number;
@@ -97,8 +99,11 @@ export function isClean(day: DayLedger): boolean {
   return day.wave.length > 0 && day.wave.every((t) => t.status === "feito");
 }
 
-/** Simula os dias em ordem; o último é hoje (aberto). */
-export function simulate(ledger: readonly DayLedger[]): GameState {
+/**
+ * Simula os dias em ordem; o último é hoje (aberto). `curveFrom` é o primeiro dia da curva nova (150 + 10 por nível);
+ * antes dele, ou sem ele, cada nível custa os 150 de sempre. O custo novo nunca é menor, então nada se perde na troca.
+ */
+export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null = null): GameState {
   let level = 1;
   let xp = 0;
   let hp: number = GAME.hpMax;
@@ -114,11 +119,12 @@ export function simulate(ledger: readonly DayLedger[]): GameState {
   let bossToday: BossToday = "nenhum";
   const days: DayResult[] = [];
 
-  const addXp = (amount: number) => {
+  const costOn = (day: DayKey | undefined) => (day !== undefined && curveFrom !== null && day >= curveFrom ? levelCost(level) : GAME.xpPerLevel);
+  const addXp = (amount: number, day: DayKey) => {
     xp += amount;
-    while (xp >= GAME.xpPerLevel) {
+    while (xp >= costOn(day)) {
+      xp -= costOn(day);
       level += 1;
-      xp -= GAME.xpPerLevel;
     }
   };
 
@@ -128,7 +134,7 @@ export function simulate(ledger: readonly DayLedger[]): GameState {
     const done = day.wave.filter((t) => t.status === "feito");
     const missed = day.wave.filter((t) => t.status === "perdido");
     const gained = sum(done.map((t) => t.xp)) + day.bonusXp;
-    addXp(gained);
+    addXp(gained, day.dayKey);
     forca += day.forca;
     foco += day.foco;
     sword += day.sword;
@@ -179,11 +185,13 @@ export function simulate(ledger: readonly DayLedger[]): GameState {
 
   const today = ledger.length > 0 && !ledger[ledger.length - 1]!.closed ? ledger[ledger.length - 1]! : null;
   const armorPoints = armorPointsFor(cleanWaves);
+  const xpMax = costOn(ledger.at(-1)?.dayKey);
   return {
     wave: ledger.length,
     level,
     xp,
-    xpToNext: GAME.xpPerLevel - xp,
+    xpMax,
+    xpToNext: xpMax - xp,
     hp,
     forca: forca + sword,
     foco,

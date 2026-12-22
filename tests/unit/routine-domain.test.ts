@@ -22,7 +22,7 @@ import { LAST_DAY, type RoutineCheck, type RoutineItem, type RoutineItemInput } 
 const NOW = new Date("2026-12-13T12:00:00.000Z");
 let seq = 0;
 function item(p: Partial<RoutineItemInput> & { name?: string; order?: number; paused?: boolean } = {}): RoutineItem {
-  const input: RoutineItemInput = { name: "Item", kind: "habito", period: "dia", times: 1, weekdays: null, dueWeekday: null, dueMonthDay: null, time: null, onceDate: null, ...p };
+  const input: RoutineItemInput = { name: "Item", kind: "habito", period: "dia", times: 1, weekdays: null, dueWeekday: null, dueMonthDay: null, time: null, onceDate: null, attribute: null, ...p };
   const it = itemFromInput(input, { id: `i${++seq}`, order: p.order ?? seq, now: NOW });
   return { ...it, paused: p.paused ?? false };
 }

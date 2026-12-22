@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { attributeStates } from "../../src/domain/game/attributes.ts";
 import { PETS } from "../../src/domain/game/pets.ts";
 import { fitText, SUPPORTED_CHARS, textWidth } from "../../src/features/game/pixel/font.ts";
 import { PALETTE } from "../../src/features/game/pixel/official.ts";
@@ -169,7 +170,7 @@ describe("Casa, Equipamento e Lojinha", () => {
   const state = simulate([]);
   test("painéis só com cores da paleta", () => {
     const pal = new Set(PALETTE);
-    const pix = [houseUi(phone, { name: "Henrique", state, pet: null }), armoryUi(phone, { sword: state.sword, armor: state.armor, cleanToNext: 5, lossCap: 50 }), shopUi(phone, { balance: 4, owned: ["raposa"], companion: "raposa", selected: "gato" })];
+    const pix = [houseUi(phone, { name: "Henrique", state, attributes: attributeStates([]), pet: null }), armoryUi(phone, { sword: state.sword, armor: state.armor, cleanToNext: 5, lossCap: 50 }), shopUi(phone, { balance: 4, owned: ["raposa"], companion: "raposa", selected: "gato" })];
     for (const p of pix) for (const c of colorsOf(p)) assert.ok(pal.has(c), `#${c.toString(16)}`);
   });
 

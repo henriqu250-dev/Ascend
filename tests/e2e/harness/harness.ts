@@ -15,6 +15,7 @@ import { exportBackup } from "../../../src/data/backup/exportBackup.ts";
 import { restoreBackup } from "../../../src/data/backup/restoreBackup.ts";
 import { mountCrash } from "./crash.tsx";
 import { createRoutineRepository } from "../../../src/data/repositories/routineRepository.ts";
+import { createGameDaysRepository } from "../../../src/data/repositories/gameDaysRepository.ts";
 import { createGameRepository } from "../../../src/data/repositories/gameRepository.ts";
 import { newGameRecord } from "../../../src/domain/game/record.ts";
 import { createEncounterRepository } from "../../../src/data/repositories/encounterRepository.ts";
@@ -67,6 +68,7 @@ const harness = {
   createTrainingRepository,
   createRoutineRepository,
   routineDomain,
+  createGameDaysRepository,
   createGameRepository,
   newGameRecord,
   createEncounterRepository,

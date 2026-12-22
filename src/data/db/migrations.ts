@@ -185,6 +185,16 @@ function sessionV8toV9(record: unknown): unknown {
   return { ...record, exercises: record.exercises.map(restConfigV8toV9) };
 }
 
+// ---------- v11: atributos e dias fechados ----------
+
+function routineItemV10toV11(record: unknown): unknown {
+  return isRecord(record) ? { ...record, attribute: null } : record;
+}
+
+function gameV10toV11(record: unknown): unknown {
+  return isRecord(record) ? { pets: [], companion: null, ...record, curveFrom: null } : record;
+}
+
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
@@ -350,6 +360,24 @@ export const MIGRATIONS: readonly Migration[] = [
     },
     // Backups das versões 1–9 não têm o jogo: a store ausente é tratada como vazia e o jogo começa do zero.
     upgradeBackupData: (data) => data,
+  },
+  {
+    version: 11,
+    description:
+      "Jogo: cria a store dos dias fechados; o registro do jogo ganha o início da curva nova de XP (vazio até a próxima abertura) e os itens da Rotina ganham o atributo (nenhum escolhido). Nada é apagado.",
+    upgrade(db, tx) {
+      db.createObjectStore("gameDays", { keyPath: "dayKey" });
+      rewriteStore(tx, "routineItems", routineItemV10toV11);
+      rewriteStore(tx, "game", gameV10toV11);
+    },
+    // Backups das versões 1–10 não têm os dias gravados: eles são gravados na primeira abertura depois de restaurar.
+    upgradeBackupData(data) {
+      return {
+        ...data,
+        ...(data.routineItems ? { routineItems: data.routineItems.map(routineItemV10toV11) } : {}),
+        ...(data.game ? { game: data.game.map(gameV10toV11) } : {}),
+      };
+    },
   },
 ];
 

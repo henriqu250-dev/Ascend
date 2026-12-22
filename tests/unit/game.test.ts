@@ -169,6 +169,7 @@ function item(id: string, over: Partial<RoutineItem> = {}): RoutineItem {
     dueMonthDay: null,
     time: null,
     onceDate: null,
+    attribute: null,
     order: 1,
     paused: false,
     createdAt: "2026-11-20T12:00:00.000Z",
@@ -360,19 +361,19 @@ describe("jogo: registro e backup", () => {
     assert.equal(isGameRecord({ ...r, extra: 1 }), false);
   });
 
-  test("backup v10 leva o registro do jogo; backup da v9 entra sem ele", async () => {
+  test("backup v11 leva o registro do jogo; backup da v9 entra sem ele", async () => {
     const game = newGameRecord("2026-12-15", T0);
-    const file = await createBackupFile({ data: { settings: [defaultSettings(T0)], game: [game] }, schemaVersion: 10, appVersion: "0.6.0-dev.1", now: T0 });
+    const file = await createBackupFile({ data: { settings: [defaultSettings(T0)], game: [game] }, schemaVersion: 11, appVersion: "0.6.0-dev.1", now: T0 });
     const r = await readBackupFile(JSON.stringify(file));
     assert.ok(r.ok, r.ok ? "" : (r.problem.detail ?? r.problem.message));
     if (!r.ok) return;
     assert.deepEqual(r.backup.data.game, [game]);
-    const two = await createBackupFile({ data: { settings: [defaultSettings(T0)], game: [game, { ...game }] }, schemaVersion: 10, appVersion: "0.6.0-dev.1", now: T0 });
+    const two = await createBackupFile({ data: { settings: [defaultSettings(T0)], game: [game, { ...game }] }, schemaVersion: 11, appVersion: "0.6.0-dev.1", now: T0 });
     const bad = await readBackupFile(JSON.stringify(two));
     assert.equal(bad.ok, false);
     const old = await createBackupFile({ data: { settings: [defaultSettings(T0)] }, schemaVersion: 9, appVersion: "0.5.0-dev.3", now: T0 });
     const r9 = await readBackupFile(JSON.stringify(old));
     assert.ok(r9.ok);
-    if (r9.ok) assert.deepEqual([r9.backup.schemaVersion, r9.backup.data.game ?? []], [10, []]);
+    if (r9.ok) assert.deepEqual([r9.backup.schemaVersion, r9.backup.data.game ?? []], [11, []]);
   });
 });
