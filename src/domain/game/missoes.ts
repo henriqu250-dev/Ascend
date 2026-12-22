@@ -39,8 +39,18 @@ export interface Mission {
   repeatAfterDays: number;
   /** Se a Rotina já tem uma tarefa com uma destas palavras, a missão seria repetida: não aparece. */
   similar: readonly string[];
-  /** Falas: a oferta (uma ou mais), ao aceitar, ao recusar e ao concluir. */
-  lines: { offer: readonly string[]; accepted: string; declined: string; done: string };
+  /** As falas desta missão. As listas se alternam a cada vez que ela volta; a recepção do morador fica em vozes.ts. */
+  lines: {
+    /** O pedido, na voz de quem pede. */
+    pitch: readonly string[];
+    /** A resposta a "Por que isso?". */
+    why: string;
+    accepted: readonly string[];
+    declined: readonly string[];
+    done: readonly string[];
+    /** No próximo encontro, se esta foi a última que você fez por ele. */
+    recall: string;
+  };
 }
 
 /** disponivel → apresentada → aceita → concluida, ou recusada. "Expirada" não é gravada: vem do prazo e do dia. */

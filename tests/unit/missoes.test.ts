@@ -21,7 +21,7 @@ test("a lista: ids únicos, personagem com arte, textos, recompensa válida e um
   assert.equal(new Set(MISSIONS.map((m) => m.id)).size, MISSIONS.length);
   for (const m of MISSIONS) {
     assert.ok(NPCS[m.npc] && existsSync(new URL(`../../public/game/missoes/npcs/${m.npc}.png`, import.meta.url)), m.id);
-    assert.ok(m.lines.offer.length > 0 && [...m.lines.offer, m.lines.accepted, m.lines.declined, m.lines.done, m.title, m.objective].every((t) => t.trim().length > 0), m.id);
+    assert.ok([m.lines.pitch, m.lines.accepted, m.lines.declined, m.lines.done].every((l) => l.length >= 2) && [...m.lines.pitch, m.lines.why, ...m.lines.accepted, ...m.lines.declined, ...m.lines.done, m.lines.recall, m.title, m.objective].every((t) => t.trim().length > 0), m.id);
     assert.ok(m.minLevel >= MISSIONS_FROM_LEVEL && m.repeatAfterDays >= 1 && (m.days === null || m.days >= 1), m.id);
     assert.ok(isMissionRecord(draw([], { level: 99 }, () => 0, [m])), m.id);
   }

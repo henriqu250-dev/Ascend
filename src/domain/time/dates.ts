@@ -92,10 +92,14 @@ export function daysBetweenKeys(a: DayKey, b: DayKey): number {
 
 /** Saudação pelo relógio real: 5h–11h59 bom dia, 12h–17h59 boa tarde, demais boa noite. */
 export function greetingFor(date: Date, timeZone: string): string {
+  return { manha: "Bom dia", tarde: "Boa tarde", noite: "Boa noite" }[dayPeriod(date, timeZone)];
+}
+
+export type DayPeriod = "manha" | "tarde" | "noite";
+
+export function dayPeriod(date: Date, timeZone: string): DayPeriod {
   const { hour } = partsIn(date, timeZone);
-  if (hour >= 5 && hour < 12) return "Bom dia";
-  if (hour >= 12 && hour < 18) return "Boa tarde";
-  return "Boa noite";
+  return hour >= 5 && hour < 12 ? "manha" : hour >= 12 && hour < 18 ? "tarde" : "noite";
 }
 
 const longFmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });

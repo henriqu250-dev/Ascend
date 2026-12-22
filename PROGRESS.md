@@ -7,7 +7,8 @@
 **RPG, Etapa 2: missões secundárias, NPCs e diálogos (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Regras, valores e limitações: `docs/rpg-etapa2.md`.
 - **Dez moradores da prancha oficial** oferecem uma missão por dia, a partir do nível 2, numa cena da vila em estilo cartoon. Aceitar, recusar, concluir com confirmação, prazo e histórico.
 - **Recompensa** (XP no nível e em um atributo, e moeda) paga uma vez, também com duas abas.
-- Lista configurável em `src/domain/game/missoes-lista.ts`. Banco v13 (store `missions`, no backup).
+- **Personalidade e memória:** cada morador tem voz própria e lembra do que você fez, recusou ou deixou passar; dá para visitar quem já conheceu.
+- 20 missões configuráveis em `src/domain/game/missoes-lista.ts`; vozes em `vozes.ts`. Banco v13 (store `missions`, no backup).
 - **Para aprovar:** valores das recompensas, início no nível 2, textos das missões.
 - **Próxima etapa** (combate) só com autorização.
 

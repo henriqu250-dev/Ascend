@@ -3,11 +3,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { embeddedText } from "../../../app/embedded.ts";
 import { useServices } from "../../../app/services.ts";
+import { settingsStore } from "../../../app/state.ts";
 import { ATTRIBUTE_NAMES } from "../../../domain/game/attributes.ts";
+import { chatTalk, checkTalk, doneLine, nextBeat, offerTalk, type TalkContext } from "../../../domain/game/dialogos.ts";
 import { isOffer, type MissionRecord, type NpcId } from "../../../domain/game/missoes.ts";
 import { missionById, NPCS } from "../../../domain/game/missoes-lista.ts";
 import { plural } from "../../../domain/shared/format.ts";
-import { formatDayCompact } from "../../../domain/time/dates.ts";
+import { dayPeriod, deviceTimeZone, formatDayCompact, logicalDayKey } from "../../../domain/time/dates.ts";
 import { stepMission } from "./actions.ts";
 import "./Missions.css";
 
@@ -17,14 +19,15 @@ export const npcArt = (id: NpcId) => art(`game/missoes/npcs/${id}.png`);
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** O texto aparecendo aos poucos, depois de `wait` ms; `finish` mostra tudo. */
-function useTyped(text: string, wait: number): { shown: string; done: boolean; finish: () => void } {
+/** O texto aparecendo aos poucos, no ritmo de quem fala, depois de `wait` ms; `finish` mostra tudo. */
+function useTyped(text: string, npc: NpcId, wait: number): { shown: string; done: boolean; finish: () => void } {
   const [n, setN] = useState(() => (calm() ? text.length : 0));
   useEffect(() => {
     if (n >= text.length) return;
-    const id = setTimeout(() => setN(Math.min(text.length, n + 2)), n === 0 ? wait : 28);
+    const beat = nextBeat(text, n, npc);
+    const id = setTimeout(() => setN(beat.to), n === 0 ? wait : beat.wait);
     return () => clearTimeout(id);
-  }, [text, n, wait]);
+  }, [text, n, npc, wait]);
   return { shown: text.slice(0, n), done: n >= text.length, finish: () => setN(text.length) };
 }
 
@@ -61,7 +64,7 @@ function Talk({ npc, label, step, text = "", children, replies, glow = false }: 
 function Balloon({ npc, text, children, replies }: { npc: NpcId; text: string; children?: ReactNode; replies: (typed: boolean) => ReactNode }) {
   // na primeira fala, o personagem aparece antes do balão
   const [wait] = useState(() => (document.querySelector(".talk") ? 120 : 700));
-  const typed = useTyped(text, wait);
+  const typed = useTyped(text, npc, wait);
   const box = useRef<HTMLDivElement | null>(null);
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
   return (
@@ -106,30 +109,53 @@ export function Reward({ record }: { record: Pick<MissionRecord, "xp" | "coins" 
 
 export const deadline = (r: MissionRecord): string => (r.expiresOn === null ? "Sem prazo" : r.expiresOn === r.day ? "Até o fim do dia" : `Até ${formatDayCompact(r.expiresOn)}`);
 
-/** A oferta: as falas, depois o pedido com a recompensa, aceitar ou recusar, e a resposta do personagem. */
-export function MissionTalk({ record, onClose }: { record: MissionRecord; onClose: () => void }) {
+/** O momento da conversa. Lido uma vez, ao começar: a fala não muda no meio se o jogo recarregar por trás. */
+function talkContext(records: readonly MissionRecord[]): TalkContext {
+  const [now, tz] = [new Date(), deviceTimeZone()];
+  return { today: logicalDayKey(now, tz), period: dayPeriod(now, tz), records, name: settingsStore.get()?.displayName ?? "" };
+}
+
+/** Quantas vezes cada morador já foi procurado desde que o app abriu: para não ouvir a mesma fala duas vezes seguidas. */
+const visits = new Map<NpcId, number>();
+function visit(npc: NpcId): number {
+  const n = visits.get(npc) ?? 0;
+  visits.set(npc, n + 1);
+  return n;
+}
+
+const Reply = ({ children, main = false, disabled, onClick }: { children: ReactNode; main?: boolean; disabled?: boolean; onClick: () => void }) => (
+  <button type="button" className={main ? "talk__button talk__button--main" : "talk__button"} disabled={disabled} onClick={onClick}>
+    {children}
+  </button>
+);
+
+interface SceneProps {
+  record: MissionRecord;
+  records: readonly MissionRecord[];
+}
+
+/** A oferta: a recepção, o pedido com as palavras dele, a missão com a recompensa, e a resposta à sua escolha. */
+export function MissionTalk({ record, records, onClose }: SceneProps & { onClose: () => void }) {
   const services = useServices();
   const mission = missionById(record.mission);
-  const lines = mission?.lines.offer ?? [record.objective];
-  const [line, setLine] = useState(0);
-  const [answer, setAnswer] = useState<"aceitar" | "recusar" | "perdida" | null>(null);
+  const [lines] = useState(() => offerTalk(record, talkContext(records)));
+  const [step, setStep] = useState<"chegada" | "pedido" | "motivo" | "missao" | "aceitar" | "recusar" | "perdida">("chegada");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const asking = line >= lines.length;
   const note = useId();
 
   useEffect(() => {
     void stepMission(services, record.id, "apresentar").catch(() => undefined);
   }, [services, record.id]);
 
-  const reply = async (step: "aceitar" | "recusar") => {
+  const reply = async (choice: "aceitar" | "recusar") => {
     if (busy) return;
     setBusy(true);
     setError(false);
     try {
-      const { record: now, changed } = await stepMission(services, record.id, step);
+      const { record: now, changed } = await stepMission(services, record.id, choice);
       // Outra aba já respondeu, ou o prazo passou com a conversa aberta.
-      setAnswer(changed ? step : !isOffer(now) && now.status === (step === "aceitar" ? "aceita" : "recusada") ? step : "perdida");
+      setStep(changed ? choice : !isOffer(now) && now.status === (choice === "aceitar" ? "aceita" : "recusada") ? choice : "perdida");
     } catch {
       setError(true);
     } finally {
@@ -137,39 +163,44 @@ export function MissionTalk({ record, onClose }: { record: MissionRecord; onClos
     }
   };
 
-  const text: string | undefined =
-    answer === "aceitar"
-      ? (mission?.lines.accepted ?? "Combinado!")
-      : answer === "recusar"
-        ? (mission?.lines.declined ?? "Tudo bem, fica para outro dia.")
-        : answer === "perdida"
-          ? "Esta missão não está mais disponível. Amanhã tem outra."
-          : lines[line];
+  const text = {
+    chegada: lines.opening,
+    pedido: lines.pitch,
+    motivo: lines.why ?? "",
+    missao: "",
+    aceitar: lines.accepted,
+    recusar: lines.declined,
+    perdida: "Ih, esse pedido já passou. Amanhã alguém da vila aparece com outro.",
+  }[step];
+  const next = step === "chegada" ? "pedido" : step === "pedido" || step === "motivo" ? "missao" : null;
 
   return (
     <Talk
       npc={record.npc}
       label={`${NPCS[record.npc].name} tem uma missão`}
-      step={answer ?? line}
+      step={step}
       text={text}
       replies={(typed) =>
-        answer || !asking ? (
-          <button type="button" className="talk__button talk__button--main" onClick={answer ? onClose : () => typed && setLine(line + 1)}>
-            Continuar
-          </button>
+        step === "missao" ? (
+          <>
+            <Reply disabled={busy} onClick={() => void reply("recusar")}>
+              Recusar
+            </Reply>
+            <Reply main disabled={busy} onClick={() => void reply("aceitar")}>
+              Aceitar
+            </Reply>
+          </>
         ) : (
           <>
-            <button type="button" className="talk__button" disabled={busy} onClick={() => void reply("recusar")}>
-              Recusar
-            </button>
-            <button type="button" className="talk__button talk__button--main" disabled={busy} onClick={() => void reply("aceitar")}>
-              Aceitar
-            </button>
+            {step === "pedido" && lines.why ? <Reply onClick={() => typed && setStep("motivo")}>Por que isso?</Reply> : null}
+            <Reply main onClick={() => (next ? typed && setStep(next) : onClose())}>
+              Continuar
+            </Reply>
           </>
         )
       }
     >
-      {asking && !answer ? (
+      {step === "missao" ? (
         <div className="talk__offer">
           <h2 className="talk__title">{record.title}</h2>
           <p className="talk__objective" aria-describedby={mission?.note ? note : undefined}>
@@ -195,19 +226,87 @@ export function MissionTalk({ record, onClose }: { record: MissionRecord; onClos
   );
 }
 
+/** Procurar quem está esperando a missão: ele pergunta como vai, e dá para concluir ali mesmo, confirmando. */
+export function MissionCheck({ record, records, busy, onFinish, onClose }: SceneProps & { busy: boolean; onFinish: () => void; onClose: () => void }) {
+  const [lines] = useState(() => checkTalk(record, talkContext(records), visit(record.npc)));
+  const [step, setStep] = useState<"pergunta" | "confirma" | "ainda-nao">("pergunta");
+  return (
+    <Talk
+      npc={record.npc}
+      label={`Conversa com ${NPCS[record.npc].name}`}
+      step={step}
+      text={step === "pergunta" ? lines.asking : step === "confirma" ? lines.confirm : lines.notYet}
+      replies={() =>
+        step === "ainda-nao" ? (
+          <Reply main onClick={onClose}>
+            Até mais
+          </Reply>
+        ) : (
+          <>
+            <Reply disabled={busy} onClick={() => setStep("ainda-nao")}>
+              Ainda não
+            </Reply>
+            <Reply main disabled={busy} onClick={() => (step === "pergunta" ? setStep("confirma") : onFinish())}>
+              {step === "pergunta" ? "Já fiz!" : "Fiz, sim"}
+            </Reply>
+          </>
+        )
+      }
+    >
+      {step !== "ainda-nao" ? (
+        <div className="talk__offer">
+          <p className="talk__objective">{record.objective}</p>
+          <p className="talk__note">{step === "pergunta" ? `${deadline(record)}.` : "A recompensa entra na hora e não pode ser desfeita."}</p>
+        </div>
+      ) : null}
+    </Talk>
+  );
+}
+
+/** Uma visita sem missão: ele recebe você e conta um causo ou dois. Não dá XP. */
+export function VillagerChat({ npc, records, onClose }: { npc: NpcId; records: readonly MissionRecord[]; onClose: () => void }) {
+  const [lines] = useState(() => {
+    const { opening, stories } = chatTalk(npc, talkContext(records), visit(npc));
+    return [opening, ...stories];
+  });
+  const [line, setLine] = useState(0);
+  const more = line < lines.length - 1;
+  return (
+    <Talk
+      npc={npc}
+      label={`Conversa com ${NPCS[npc].name}`}
+      step={line}
+      text={lines[line]!}
+      replies={(typed) => (
+        <>
+          <Reply main={!more} onClick={onClose}>
+            Até mais
+          </Reply>
+          {more ? (
+            <Reply main onClick={() => typed && setLine(line + 1)}>
+              {line === 0 ? "Novidades?" : "Conte mais"}
+            </Reply>
+          ) : null}
+        </>
+      )}
+    />
+  );
+}
+
 /** A recompensa, depois de confirmar: o morador agradece e entrega. */
-export function MissionDone({ record, onClose }: { record: MissionRecord; onClose: () => void }) {
+export function MissionDone({ record, records, onClose }: SceneProps & { onClose: () => void }) {
+  const [text] = useState(() => doneLine(record, records));
   return (
     <Talk
       npc={record.npc}
       label="Missão concluída"
       step="done"
-      text={missionById(record.mission)?.lines.done ?? "Muito bem!"}
+      text={text}
       glow
       replies={() => (
-        <button type="button" className="talk__button talk__button--main" onClick={onClose}>
+        <Reply main onClick={onClose}>
           Voltar ao jogo
-        </button>
+        </Reply>
       )}
     >
       <div className="talk__offer talk__offer--done">

@@ -19,7 +19,7 @@ import { LoadingRegion, useStore } from "../../ui/index.ts";
 import { GameCanvas, type Painter, type Stage } from "./GameCanvas.tsx";
 import type { LoadedGame } from "./load.ts";
 import { useGame } from "./useGame.ts";
-import { MissionBadge, MissionsScreen } from "./missoes/MissionsScreen.tsx";
+import { MissionBadge, MissionsScreen, VillageBadge } from "./missoes/MissionsScreen.tsx";
 import { MissionTalk } from "./missoes/MissionTalk.tsx";
 import { EvolutionScreen } from "./evolucao/EvolutionScreen.tsx";
 import type { Pix } from "./pixel/pix.ts";
@@ -95,6 +95,7 @@ function GameStage({ section }: { section: GameSection }) {
         <MissionTalk
           key={offered.id}
           record={offered}
+          records={loaded.game.missions}
           onClose={() => {
             // os dados na tela ainda são os de antes da resposta: não abrir a mesma conversa de novo
             setClosed(offered.id);
@@ -363,7 +364,7 @@ function BattleView({ game, mission }: { game: LoadedGame; mission: MissionRecor
                 {L.go ? <a className="game-hit" href={AREA_HREF[task.area]} aria-label={`Abrir ${task.name} na aba ${AREA_LABEL[task.area]}`} style={over(L.go, s)} /> : null}
               </>
             ) : null}
-            {mission && !task && !presenting ? <MissionBadge record={mission} /> : null}
+            {task || presenting ? null : mission ? <MissionBadge record={mission} /> : game.missions.length > 0 ? <VillageBadge /> : null}
             {presenting ? <button type="button" className="game-skip" aria-label="Pular apresentação" onClick={() => sceneRef.current?.skip(performance.now())} /> : null}
           </>
         );

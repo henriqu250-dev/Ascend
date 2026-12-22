@@ -65,7 +65,7 @@ async function hud(page: Page) {
 async function levelTwo(run: (page: Page) => Promise<void>, options: BrowserContextOptions = MOBILE) {
   const context = await browser.newContext(options);
   await context.addInitScript(() => {
-    Math.random = () => 0.15;
+    Math.random = () => 0.08;
   });
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
@@ -190,6 +190,47 @@ describe("missões da vila", () => {
       await button(page, "Já fiz").click();
       await page.getByRole("heading", { name: "Missão concluída" }).waitFor();
       await page.context().setOffline(false);
+    }));
+
+  test("o morador explica o pedido, não cobra no meio do caminho e entrega a recompensa na própria conversa", () =>
+    levelTwo(async (page) => {
+      const says = async () => (await page.locator(".talk__text [role=status]").innerText()).trim();
+      await talk(page).waitFor();
+      assert.match(await says(), /^Saudações! Sou o Cavaleiro desta vila/);
+      while (!(await button(page, "Por que isso?").isVisible())) await button(page, "Continuar").click();
+      while (await button(page, "Por que isso?").isVisible()) await button(page, "Por que isso?").click();
+      assert.match(await says(), /^Meu mestre dizia/);
+      await toOffer(page);
+      await button(page, "Aceitar").click();
+      await button(page, "Continuar").click();
+      const before = await hud(page);
+      await page.locator(".mission-badge").click();
+      const visit = button(page, "Falar com Cavaleiro");
+      await visit.click();
+      const first = await says();
+      await button(page, "Ainda não").click();
+      await button(page, "Até mais").click();
+      assert.equal((await missions(page))[0]!.status, "aceita");
+      await visit.click();
+      assert.notEqual(await says(), first, "na segunda visita ele diz outra coisa");
+      await button(page, "Já fiz!").click();
+      assert.equal(await says(), "Palavra de honra?");
+      assert.equal((await missions(page))[0]!.status, "aceita", "só vale depois de confirmar");
+      await button(page, "Fiz, sim").dblclick();
+      await page.getByRole("heading", { name: "Missão concluída" }).waitFor();
+      await button(page, "Voltar ao jogo").click();
+      assert.deepEqual(await hud(page), { level: 2, xp: before.xp + 15, coins: before.coins + 1 });
+
+      // sem missão: a vila continua aberta, e conversar não dá nada
+      await page.getByRole("link", { name: "Ir à vila" }).click();
+      await page.getByText("Você conheceu 1 de 10.").waitFor();
+      await page.locator(".villager").click();
+      assert.match(await says(), /^Saudações! /);
+      while (await button(page, "Novidades?").isVisible()) await button(page, "Novidades?").click();
+      while (await button(page, "Conte mais").isVisible()) await button(page, "Conte mais").click();
+      await button(page, "Até mais").click();
+      await page.locator(".villager").waitFor();
+      assert.deepEqual(await hud(page), { level: 2, xp: before.xp + 15, coins: before.coins + 1 });
     }));
 
   for (const [name, options] of [
