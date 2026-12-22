@@ -43,6 +43,8 @@ export interface BattleModel {
   done: number;
   missed: number;
   clean: boolean;
+  /** As tarefas que saíram de hoje sem serem feitas (o dia não pode ser perfeito), ou null. */
+  leftUndone?: string | null;
   boss: { kind: BossKind; state: "lutando" | "derrotado" } | null;
   pet: PetId | null;
   selected: string | null;
@@ -168,6 +170,11 @@ export function battleUi(s: Stage, L: BattleLayout, m: BattleModel): Pix {
   if (m.boss?.state === "lutando") banner(p, cx, 46, `Chefe: ${BOSS_NAMES[m.boss.kind]}!`, "red");
   else if (m.boss?.state === "derrotado") banner(p, cx, 46, `${BOSS_NAMES[m.boss.kind]} derrotado!`);
   else if (m.clean) banner(p, cx, 46, "Onda limpa!");
+  // tudo feito, mas uma tarefa saiu do dia sem ser feita: diz por que não é perfeito
+  else if (m.leftUndone && m.tasks.length > 0 && m.done === m.tasks.length) {
+    banner(p, cx, 46, "Dia não perfeito", "red");
+    banner(p, cx, 70, fitText(`Saiu: ${m.leftUndone}`, 150), "purp");
+  }
   // dia sem tarefas: a faixa fica no alto, como as outras (embaixo ela cobriria a fogueira)
   if (m.tasks.length === 0) banner(p, cx, m.boss || m.clean ? 70 : 46, "Dia de descanso", "purp");
   if (L.hidden.length > 0) {

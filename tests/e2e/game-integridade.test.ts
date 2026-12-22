@@ -55,13 +55,18 @@ class App {
       await s.getByRole("button", { name: now > n ? /^Diminuir/ : /^Aumentar/ }).first().click();
     }
   }
-  async create(p: Period, name: string, o: { times?: number; attribute?: string } = {}) {
+  /** Responde à pergunta "É a mesma atividade?". */
+  async answer(which: RegExp) {
+    await this.page.getByRole("dialog", { name: "É a mesma atividade?" }).getByRole("button", { name: which }).click();
+  }
+  async create(p: Period, name: string, o: { times?: number; attribute?: string; answer?: RegExp } = {}) {
     await this.tab(p);
     await this.page.getByRole("button", { name: "Novo hábito, dever ou lembrete" }).click();
     await this.sheet().getByLabel("Nome").fill(name);
     if (o.times) await this.times(o.times);
     if (o.attribute) await this.sheet().getByRole("button", { name: o.attribute, exact: true }).click();
     await this.sheet().getByRole("button", { name: "Salvar" }).click();
+    if (o.answer) await this.answer(o.answer);
     await this.sheet().waitFor({ state: "hidden" });
   }
   async edit(p: Period, name: string, o: { times?: number; attribute?: string; period?: Period; name?: string }) {
@@ -170,7 +175,9 @@ describe("falhas da auditoria, reproduzidas pela interface", () => {
       const once = await app.state();
       assert.deepEqual(once.attributes, { disciplina: 25 });
       await app.remove("Semanal", "Faxina geral");
-      await app.create("Semanal", "faxina  GERAL");
+      await app.create("Semanal", "faxina  GERAL", { answer: /^É a mesma/ });
+      assert.deepEqual(await app.state(), once, "volta já feita, sem render de novo");
+      await app.tap("Semanal", "faxina GERAL", "vazio");
       await app.tap("Semanal", "faxina GERAL");
       assert.deepEqual(await app.state(), once);
     }));
@@ -233,6 +240,140 @@ describe("falhas da auditoria, reproduzidas pela interface", () => {
     }));
 });
 
+describe("falhas da auditoria da 1.1 (docs/rpg-etapa1-1-correcoes.md), pela interface", () => {
+  const label = (app: App) => app.page.locator('.game-stage [role="img"]').first().getAttribute("aria-label");
+
+  test("P1: abrir o app em janeiro não dá XP pela semanal que já tinha rendido como mensal", () =>
+    withApp(async (app) => {
+      await app.open("2026-12-16");
+      await app.create("Mensal", "Ler");
+      await app.tap("Mensal", "Ler");
+      await app.open("2026-12-30");
+      await app.edit("Mensal", "Ler", { period: "Semanal" });
+      await app.tap("Semanal", "Ler");
+      const before = await app.state();
+      assert.deepEqual(before.attributes, { disciplina: 50 });
+      for (const day of ["2026-12-31", "2027-01-01", "2027-01-04"]) {
+        await app.open(day);
+        assert.deepEqual(await app.state(), before, day);
+      }
+    }));
+
+  test("P2: Correr renomeada para o nome da excluída continua por fazer", () =>
+    withApp(async (app) => {
+      await app.open("2026-12-14");
+      await app.create("Diário", "Ler");
+      await app.create("Diário", "Correr");
+      await app.open("2026-12-15");
+      await app.tap("Diário", "Ler");
+      const before = await app.state();
+      await app.remove("Diário", "Ler");
+      await app.edit("Diário", "Correr", { name: "Ler" });
+      assert.deepEqual(await app.state(), before);
+    }));
+
+  test("P3 e P4: avó e avô: o app pergunta; Voltar não salva; a nova rende, e a mesma avisa quando volta a render", () =>
+    withApp(async (app) => {
+      await app.open("2026-12-14");
+      await app.create("Semanal", "Visitar avó");
+      await app.tap("Semanal", "Visitar avó");
+      await app.remove("Semanal", "Visitar avó");
+      await app.page.getByRole("button", { name: "Novo hábito, dever ou lembrete" }).click();
+      await app.sheet().getByLabel("Nome").fill("Visitar avô");
+      await app.sheet().getByRole("button", { name: "Salvar" }).click();
+      const question = app.page.getByRole("dialog", { name: "É a mesma atividade?" });
+      await question.getByText(/Já rendeu XP neste período: volta a render em 21 dez/).waitFor();
+      assert.ok(await question.getByRole("button", { name: "É a mesma: Visitar avó" }).isVisible());
+      await question.getByRole("button", { name: "Voltar" }).click();
+      assert.equal(await app.sheet().getByLabel("Nome").inputValue(), "Visitar avô", "volta ao que estava escrito");
+      assert.equal(await app.item("Visitar avô").count(), 0);
+      await app.sheet().getByRole("button", { name: "Salvar" }).click();
+      await app.answer(/^É uma nova/);
+      await app.tap("Semanal", "Visitar avô");
+      assert.deepEqual((await app.state()).attributes, { disciplina: 50 });
+    }));
+
+  test("P4: a tarefa que já rendeu com outro período diz quando volta a render", () =>
+    withApp(async (app) => {
+      await app.open("2026-12-14");
+      await app.create("Mensal", "Conta");
+      await app.tap("Mensal", "Conta");
+      await app.edit("Mensal", "Conta", { period: "Diário" });
+      await app.open("2026-12-15");
+      await app.tab("Diário");
+      await app.item("Conta").locator(".routine__text").click();
+      await app.sheet().getByText("Já rendeu XP com outro período: volta a render em 1 jan.").waitFor();
+    }));
+
+  test("P7: tocar na semanal com a tela ainda na semana anterior marca a semana nova, com aviso", () =>
+    withApp(async (app) => {
+      await app.open("2026-12-14");
+      await app.create("Semanal", "Faxina");
+      await app.tap("Semanal", "Faxina");
+      await app.open("2026-12-21", "03:59:55");
+      await app.tab("Semanal");
+      await app.create("Semanal", "Roupa");
+      await app.page.clock.setFixedTime(new Date("2026-12-21T04:00:05-03:00"));
+      await app.item("Roupa").locator(".ck").click();
+      await app.page.getByText("A semana virou às 04:00: a marcação vale para a semana nova.").waitFor();
+      await app.page.waitForFunction(() => [...document.querySelectorAll(".routine__item")].map((li) => (li.querySelector(".ck") as HTMLElement).dataset.state).join() === "vazio,feito");
+      await app.open("2026-12-22");
+      assert.deepEqual((await app.state()).attributes, { disciplina: 50 });
+    }));
+
+  test("P8: importar um backup troca a Rotina que está aberta, sem recarregar", () =>
+    withApp(async (app) => {
+      await app.open("2026-12-14");
+      await app.create("Diário", "Do backup");
+      await app.go("#/ajustes");
+      const [download] = await Promise.all([app.page.waitForEvent("download"), app.page.getByRole("button", { name: "Exportar backup" }).click()]);
+      const text = readFileSync(await download.path(), "utf8");
+      await app.remove("Diário", "Do backup");
+      await app.create("Diário", "Depois");
+      await app.go("#/ajustes");
+      await app.page.locator('input[type="file"]').first().setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(text) });
+      await app.page.getByRole("button", { name: "Substituir dados" }).click();
+      await app.page.getByText("Backup importado. Seus dados foram restaurados.").waitFor();
+      await app.tap("Diário", "Do backup");
+      assert.equal(await app.item("Depois").count(), 0);
+      assert.deepEqual((await app.state()).attributes, { disciplina: 10 });
+    }));
+
+  test("P9: Jogo e Casa dizem por que o dia não é perfeito", () =>
+    withApp(async (app) => {
+      await app.open("2026-12-14");
+      await app.create("Diário", "Ler");
+      await app.create("Diário", "Correr");
+      await app.open("2026-12-15");
+      await app.tap("Diário", "Ler");
+      await app.remove("Diário", "Correr");
+      await app.go("#/jogo");
+      await app.page.locator('.game-stage [role="img"]').first().waitFor();
+      assert.match((await label(app))!, /Hoje não conta como dia perfeito: Correr saiu do dia sem ser feita\./);
+      await app.open("2026-12-16");
+      await app.go("#/jogo/casa");
+      await app.page.locator('.game-stage[data-section="casa"] [role="img"]').first().waitFor();
+      assert.match((await label(app))!, /15 dez não perfeita \(Correr saiu do dia sem ser feita\)/);
+      assert.match((await label(app))!, /14 dez faltou,/, "o dia em que faltou de verdade continua igual");
+    }));
+
+  test("P10: a mesma tarefa volta feita, e desmarcar devolve o XP", () =>
+    withApp(async (app) => {
+      await app.open("2026-12-14");
+      await app.create("Diário", "Ler");
+      await app.open("2026-12-15");
+      const start = await app.state();
+      await app.tap("Diário", "Ler");
+      const done = await app.state();
+      await app.remove("Diário", "Ler");
+      await app.create("Diário", "Ler", { answer: /^É a mesma/ });
+      assert.equal(await app.item("Ler").locator(".ck").getAttribute("data-state"), "feito");
+      assert.deepEqual(await app.state(), done);
+      await app.tap("Diário", "Ler", "vazio");
+      assert.deepEqual(await app.state(), start);
+    }));
+});
+
 describe("o que não pode mudar em volta delas", () => {
   test("Treino, Alimentação e Rotina no mesmo dia, com edições; fechar, reabrir, exportar e importar noutro aparelho", () =>
     withApp(async (app) => {
@@ -274,7 +415,8 @@ describe("o que não pode mudar em volta delas", () => {
       await app.open("2026-12-15");
       const closed = await app.state();
       assert.deepEqual(closed.attributes, want, "o dia fechou com o que foi concluído");
-      await app.create("Semanal", "Faxina");
+      await app.create("Semanal", "Faxina", { answer: /^É a mesma/ });
+      await app.tap("Semanal", "Faxina", "vazio");
       await app.tap("Semanal", "Faxina");
       assert.deepEqual(await app.state(), closed, "criada de novo na mesma semana: sem XP repetido");
 

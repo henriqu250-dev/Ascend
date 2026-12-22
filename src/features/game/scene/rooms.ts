@@ -60,12 +60,17 @@ const OUTCOME: Record<DayOutcome, { label: string; color: "leaf" | "red" | "purp
   "em-andamento": { label: "hoje", color: "gold" },
 };
 
+/** Nada ficou por fazer, mas uma tarefa saiu do dia sem ser feita. */
+const EDITED = { label: "editada", color: "red" } as const;
+
 // ---------- Casa ----------
 
 export interface HouseModel {
   name: string;
   state: GameState;
   attributes: readonly AttributeState[];
+  /** Dias em que uma tarefa saiu sem ser feita. */
+  edited?: ReadonlySet<string>;
   pet: PetId | null;
 }
 
@@ -132,7 +137,7 @@ export function houseUi(s: Stage, m: HouseModel): Pix {
     let cx = ir.x + 6;
     let cy = y + 12;
     for (const d of last) {
-      const o = OUTCOME[d.outcome];
+      const o = d.outcome === "incompleta" && d.missed === 0 && m.edited?.has(d.dayKey) ? EDITED : OUTCOME[d.outcome];
       if (cx + textWidth(o.label) + 8 > ir.x + ir.w - 4) {
         cx = ir.x + 6;
         cy += 14;

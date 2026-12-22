@@ -95,11 +95,15 @@ const AREAS: readonly unknown[] = ["rotina", "treino", "alimentacao"];
 const isTask = (v: unknown): v is WaveTask => isPlainObject(v) && isText(v.key) && typeof v.name === "string" && AREAS.includes(v.area) && STATUSES.includes(v.status) && isCount(v.xp);
 const isAward = (v: unknown): v is Award => isPlainObject(v) && isText(v.key) && isAttributeId(v.attribute) && isCount(v.xp);
 
-export function isFrozenDay(v: unknown): v is FrozenDay {
-  if (!isPlainObject(v) || !isDayKey(v.dayKey) || !isIsoDateTime(v.closedAt) || !Array.isArray(v.awards) || !isPlainObject(v.ledger)) return false;
-  const l = v.ledger;
-  if (l.dayKey !== v.dayKey || l.closed !== true || !Array.isArray(l.wave) || !l.wave.every(isTask)) return false;
+/** O que um dia fechado valeu, com o XP de atributo dele. */
+export function isDayPart(l: Record<string, unknown>): boolean {
+  if (l.closed !== true || !Array.isArray(l.wave) || !l.wave.every(isTask)) return false;
   if (l.withdrawn !== undefined && !(Array.isArray(l.withdrawn) && l.withdrawn.every((w) => isPlainObject(w) && isText(w.key) && isText(w.name)))) return false;
   if (![l.bonusXp, l.bonusLoss, l.forca, l.foco, l.sword].every(isCount)) return false;
-  return v.awards.every(isAward) && new Set(v.awards.map((a: Award) => a.key)).size === v.awards.length;
+  return Array.isArray(l.awards) && l.awards.every(isAward) && new Set(l.awards.map((a: Award) => a.key)).size === l.awards.length;
+}
+
+export function isFrozenDay(v: unknown): v is FrozenDay {
+  if (!isPlainObject(v) || !isDayKey(v.dayKey) || !isIsoDateTime(v.closedAt) || !isPlainObject(v.ledger)) return false;
+  return v.ledger.dayKey === v.dayKey && isDayPart({ ...v.ledger, awards: v.awards });
 }

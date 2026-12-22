@@ -14,6 +14,9 @@ Object.assign(globalThis, { window: globalThis, location: { protocol: "http:", h
   static bound(a: string, b: string) { return new R(a, b); }
   static upperBound(b: string, open = false) { return new R(null, b, open); }
 };
+// O banco em memória adia cada resposta com setTimeout(0), que espera pelo menos 1 ms; aqui a vez seguinte basta.
+const later = globalThis.setTimeout;
+(globalThis as { setTimeout: unknown }).setTimeout = (f: () => void, ms?: number, ...rest: unknown[]) => (ms ? (later(f, ms, ...rest) as unknown as { unref(): unknown }).unref() : setImmediate(f));
 (0, eval)(readFileSync(new URL("../../../tools/single-html-memoria.js", import.meta.url), "utf8"));
 
 const { openDatabase } = await import("../../../src/data/db/database.ts");
@@ -62,7 +65,7 @@ export const input = (o: Partial<RoutineItemInput> = {}): RoutineItemInput => ({
 export const all = () => S.routineStore.get().items;
 export const named = (name: string) => all().find((i) => i.name === name)!;
 export const inputOf = (i: RoutineItem): RoutineItemInput => ({ name: i.name, kind: i.kind, period: i.period, times: i.times, weekdays: i.weekdays, dueWeekday: i.dueWeekday, dueMonthDay: i.dueMonthDay, time: i.time, onceDate: i.onceDate, attribute: i.attribute });
-export const edit = (sv: AppServices, name: string, o: Partial<RoutineItemInput>) => S.updateItem(sv, named(name), { ...inputOf(named(name)), ...o });
+export const edit = (sv: AppServices, name: string, o: Partial<RoutineItemInput>, identity?: { continues: string | null }) => S.updateItem(sv, named(name), { ...inputOf(named(name)), ...o }, identity);
 export const rowOf = (item: RoutineItem, day = today()) => rowsFor(item.period, all(), S.routineStore.get().checks, { today: day, weekStartsOn: 1, minutes: 600 }).find((r) => r.item.id === item.id);
 export async function mark(sv: AppServices, name: string, count: number): Promise<void> {
   const row = rowOf(named(name));

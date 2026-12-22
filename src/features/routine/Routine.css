@@ -299,3 +299,16 @@
     transition: none;
   }
 }
+
+/* "É a mesma atividade?": cada resposta com a explicação dela embaixo. */
+.routine-same {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.routine-same li {
+  display: grid;
+  gap: var(--space-1);
+}

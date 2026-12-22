@@ -4,21 +4,25 @@ import type { AppServices } from "../../app/services.ts";
 import { buildLedger, type GameSources } from "../../domain/game/ledger.ts";
 import { emptySeen, seenForDay, type EncounterSeen } from "../../domain/game/encontro.ts";
 import { simulate, type DayLedger, type GameState } from "../../domain/game/engine.ts";
-import { daysToFreeze, type GameDay } from "../../domain/game/days.ts";
-import { routineAwardKey, type JournalChange } from "../../domain/game/journal.ts";
+import { CLOCK_GUARD_DAYS, daysToFreeze, type FrozenDay, type GameDay } from "../../domain/game/days.ts";
+import { reopenedChanges, type IdentitySources, type JournalChange, type JournalRecord } from "../../domain/game/journal.ts";
 import { newGameRecord, withCurve, type GameRecord } from "../../domain/game/record.ts";
 import { settingsStore } from "../../app/state.ts";
-import { checkId, checkKeyFor, ONCE_KEY, periodKeyOf } from "../../domain/routine/routine.ts";
-import type { RoutineItem } from "../../domain/routine/types.ts";
+import { currentKeys, ONCE_KEY, periodKeyOf } from "../../domain/routine/routine.ts";
+import type { RoutineCheck, RoutineItem } from "../../domain/routine/types.ts";
 import { addDays, deviceTimeZone, logicalDayKey, type DayKey, type WeekStart } from "../../domain/time/dates.ts";
 
-/** Chaves das marcações da Rotina de todos os períodos do jogo (dias, semanas e meses), mais as de uma vez só. */
-export function routineKeysFor(startDay: DayKey, today: DayKey, weekStartsOn: WeekStart): string[] {
+/**
+ * Chaves das marcações da Rotina de todos os períodos do jogo (dias, semanas e meses), mais as de uma vez só. As semanas
+ * vão com os dois inícios: o que foi marcado antes de trocar o ajuste continua valendo.
+ */
+export function routineKeysFor(startDay: DayKey, today: DayKey): string[] {
   const keys = new Set<string>([ONCE_KEY]);
   for (let d = startDay; d <= today; d = addDays(d, 1)) {
-    keys.add(periodKeyOf("dia", d, weekStartsOn));
-    keys.add(periodKeyOf("semana", d, weekStartsOn));
-    keys.add(periodKeyOf("mes", d, weekStartsOn));
+    keys.add(periodKeyOf("dia", d, 1));
+    keys.add(periodKeyOf("semana", d, 1));
+    keys.add(periodKeyOf("semana", d, 0));
+    keys.add(periodKeyOf("mes", d, 1));
   }
   return [...keys];
 }
@@ -47,29 +51,67 @@ async function loadSeen(services: AppServices, today: DayKey): Promise<Encounter
 /** Primeiro dia possível do histórico de treinos (para os recordes compararem com tudo o que já foi feito). */
 const HISTORY_START = "2000-01-01";
 
+interface RoutineOfGame {
+  start: DayKey;
+  today: DayKey;
+  items: RoutineItem[];
+  checks: RoutineCheck[];
+  frozen: FrozenDay[];
+  journal: JournalRecord[];
+}
+
+/** Só a Rotina e o que o jogo já guardou dela. Se o relógio voltou, os dias que vão ser reabertos passam antes para o diário. */
+async function readRoutine(services: AppServices, record: GameRecord, today: DayKey, weekStartsOn: WeekStart): Promise<RoutineOfGame> {
+  const start = record.startDay <= today ? record.startDay : today;
+  const [{ items, checks }, frozen, journal] = await Promise.all([services.routine.loadAll(routineKeysFor(start, today)), services.gameDays.load(), services.gameJournal.load()]);
+  const reopened = frozen.filter((f) => f.dayKey >= today && f.dayKey <= addDays(today, CLOCK_GUARD_DAYS));
+  if (reopened.length === 0) return { start, today, items, checks, frozen, journal };
+  await services.gameJournal.reopen(reopened.map((f) => ({ dayKey: f.dayKey, changes: reopenedChanges(f, items, checks, journal, weekStartsOn) })));
+  await services.gameDays.save([], today);
+  return { start, today, items, checks, frozen: frozen.filter((f) => !reopened.includes(f)), journal: await services.gameJournal.load() };
+}
+
+/** O jogo visto só pela Rotina: para proteger uma tarefa, sem precisar do Treino nem da Alimentação. */
+const routineOnly = (r: RoutineOfGame, timeZone: string, weekStartsOn: WeekStart): GameDay[] =>
+  buildLedger({
+    startDay: r.start,
+    today: r.today,
+    timeZone,
+    weekStartsOn,
+    routineItems: r.items,
+    routineChecks: r.checks,
+    frozen: r.frozen,
+    journal: r.journal,
+    program: null,
+    sessions: [],
+    planMeals: [],
+    activeDietId: null,
+    dayMeals: [],
+    nutritionDays: [],
+  });
+
 export async function loadGame(services: AppServices, now: Date, timeZone: string, weekStartsOn: WeekStart): Promise<LoadedGame> {
   const today = logicalDayKey(now, timeZone);
   const stored = (await services.game.load()) ?? (await services.game.save(newGameRecord(today, now)));
   const record = withCurve(stored, today, now);
   if (record !== stored) await services.game.save(record);
   const start = record.startDay <= today ? record.startDay : today;
-  const [routine, nutrition, dayMeals, training, sessions, frozen, journal] = await Promise.all([
-    services.routine.loadAll(routineKeysFor(start, today, weekStartsOn)),
+  // As outras abas primeiro: se alguma não puder ser lida, nada do jogo é mudado.
+  const [nutrition, dayMeals, training, sessions] = await Promise.all([
     services.nutrition.loadAll(),
     services.nutrition.rangeRecords(start, today),
     services.training.loadAll(now),
     services.training.sessionsInRange(HISTORY_START, today),
-    services.gameDays.load(),
-    services.gameJournal.load(),
   ]);
+  const { items, checks, frozen, journal } = await readRoutine(services, record, today, weekStartsOn);
   const program = training.programs.find((p) => p.id === training.prefs.activeProgramId && !p.archived) ?? null;
   const sources: GameSources = {
     startDay: start,
     today,
     timeZone,
     weekStartsOn,
-    routineItems: routine.items,
-    routineChecks: routine.checks,
+    routineItems: items,
+    routineChecks: checks,
     program,
     sessions,
     planMeals: nutrition.plan,
@@ -83,10 +125,11 @@ export async function loadGame(services: AppServices, now: Date, timeZone: strin
   const ledger = buildLedger(sources);
   const closing = daysToFreeze(ledger, frozen, now);
   await services.gameDays.save(closing, today);
-  // O diário de um dia só sai depois que o dia está gravado.
+  // O diário de um dia dura o mesmo que a proteção do relógio: enquanto o dia ainda pode ser reaberto, ele fica.
   const written = new Set([...frozen, ...closing.map((c) => c.next)].map((f) => f.dayKey));
-  const spent = journal.flatMap((r) => (r.kind === "dia" && r.dayKey < today && written.has(r.dayKey) ? [r.dayKey] : []));
-  if (spent.length > 0) await services.gameJournal.prune(spent);
+  const oldest = addDays(today, -CLOCK_GUARD_DAYS);
+  const spent = journal.filter((r) => (r.kind === "dia" && r.dayKey < oldest && written.has(r.dayKey)) || (r.kind === "rotina" && (r.dayKey >= today || written.has(r.dayKey))));
+  if (spent.length > 0) await services.gameJournal.prune(spent.map((r) => r.id));
   return { record, sources, state: simulate(ledger, record.curveFrom), days: ledger, yesterday: ledger.at(-2) ?? null, seen: await loadSeen(services, today) };
 }
 
@@ -96,48 +139,86 @@ export async function loadGame(services: AppServices, now: Date, timeZone: strin
  * próxima vez tenta de novo.
  */
 export async function ensureGameDays(services: AppServices, now = new Date()): Promise<void> {
+  ensured = null;
   try {
     if ((await services.game.load()) !== null) await loadGame(services, now, deviceTimeZone(), settingsStore.get()?.weekStartsOn ?? 1);
-    ensuredFor = logicalDayKey(now, deviceTimeZone());
+    ensured = { db: services.db, day: logicalDayKey(now, deviceTimeZone()) };
   } catch {
     // a próxima vez tenta de novo
   }
 }
 
-let ensuredFor: DayKey | null = null;
+let ensured: { db: unknown; day: DayKey } | null = null;
 let closing: Promise<void> | null = null;
 
+const isEnsured = (services: AppServices, now: Date): boolean => ensured !== null && ensured.db === services.db && ensured.day === logicalDayKey(now, deviceTimeZone());
+
 /**
- * Antes de marcar ou desmarcar um item: se o dia virou com o app aberto e ainda não foi gravado, grava primeiro.
+ * Antes de mudar qualquer coisa da Rotina: se o dia virou com o app aberto e ainda não foi gravado, grava primeiro.
  * Fora desse momento não espera nada. Toques seguidos esperam a mesma gravação, na ordem em que vieram.
  */
-export function closePastDays(services: AppServices): Promise<void> | null {
-  if (!closing && ensuredFor === logicalDayKey(new Date(), deviceTimeZone())) return null;
-  closing ??= ensureGameDays(services).finally(() => (closing = null));
+export function closePastDays(services: AppServices, now = new Date()): Promise<void> | null {
+  if (!closing && isEnsured(services, now)) return null;
+  closing ??= ensureGameDays(services, now)
+    .then(() => (isEnsured(services, now) ? undefined : keepPastRoutine(services, now)))
+    .finally(() => (closing = null));
   return closing;
 }
 
-/**
- * Antes de editar, pausar ou excluir uma tarefa: fecha os dias que viraram e guarda no diário o que ela já rendeu hoje e
- * o que o dia pedia dela. Devolve o jogo como estava, ou null se ele ainda não começou.
- */
-export async function keepBeforeChange(services: AppServices, item: RoutineItem, how: { newName?: string; deleted?: boolean } = {}): Promise<LoadedGame | null> {
-  if ((await services.game.load()) === null) return null;
+/** O Treino ou a Alimentação não pôde ser lido: a Rotina dos dias que viraram fica guardada como está, até dar para gravar o dia. */
+async function keepPastRoutine(services: AppServices, now: Date): Promise<void> {
+  const record = await services.game.load();
+  if (record === null) return;
   const tz = deviceTimeZone();
-  const game = await loadGame(services, new Date(), tz, settingsStore.get()?.weekStartsOn ?? 1);
-  const { today, weekStartsOn, routineChecks } = game.sources;
-  const day = game.days.at(-1)!;
-  const periodKey = checkKeyFor(item, today, weekStartsOn);
-  const award = day.awards.find((a) => a.key === routineAwardKey(item, periodKey));
-  const check = routineChecks.find((c) => c.id === checkId(item.id, periodKey));
-  const task = day.wave.find((t) => t.key === `rotina:${item.id}`);
-  const change: JournalChange = {
-    activity: item.activity,
-    // Uma tarefa criada hoje pode sair de hoje sem deixar rastro; a que já existia faz parte do dia.
-    duty: task && logicalDayKey(new Date(item.createdAt), tz) < today ? { itemId: item.id, name: item.name, times: item.times } : null,
-    award: award && check ? { ...award, checkId: check.id, count: Math.min(check.count, item.times), task: task?.status === "feito" ? task : null } : null,
-  };
-  const names = how.deleted ? [item.name] : how.newName !== undefined && how.newName !== item.name ? [item.name] : null;
-  await services.gameJournal.record(today, change, names, how.deleted === true);
-  return game;
+  const weekStartsOn = settingsStore.get()?.weekStartsOn ?? 1;
+  const routine = await readRoutine(services, record, logicalDayKey(now, tz), weekStartsOn);
+  const known = new Set([...routine.frozen, ...routine.journal.filter((r) => r.kind === "rotina")].map((r) => r.dayKey));
+  const days = routineOnly(routine, tz, weekStartsOn).filter((d) => d.closed && !known.has(d.dayKey));
+  if (days.length > 0) await services.gameJournal.keepRoutine(days);
+}
+
+/**
+ * Antes de editar, pausar ou excluir uma tarefa: fecha os dias que viraram e guarda no diário o que ela já rendeu hoje, o
+ * que o dia pedia dela, o nome que ela deixa e, na exclusão, como ela estava. Só lê a Rotina e o que o jogo guardou dela.
+ */
+export async function keepBeforeChange(services: AppServices, item: RoutineItem, how: { newName?: string; deleted?: boolean } = {}, now = new Date()): Promise<void> {
+  await closePastDays(services, now);
+  const tz = deviceTimeZone();
+  const today = logicalDayKey(now, tz);
+  const weekStartsOn = settingsStore.get()?.weekStartsOn ?? 1;
+  const record = await services.game.load();
+  let change: JournalChange | null = null;
+  if (record !== null) {
+    const routine = await readRoutine(services, record, today, weekStartsOn);
+    const day = routineOnly(routine, tz, weekStartsOn).at(-1)!;
+    const checks = routine.checks.filter((c) => c.itemId === item.id);
+    const award = day.awards.find((a) => a.key.startsWith(`rotina:${item.activity}|`));
+    const check = award && checks.find((c) => award.key.endsWith(`|${c.periodKey}`) || award.key.includes(`|${c.periodKey}@`));
+    const task = day.wave.find((t) => t.key === `rotina:${item.id}`);
+    change = {
+      activity: item.activity,
+      // Uma tarefa criada hoje pode sair de hoje sem deixar rastro; a que já existia faz parte do dia.
+      duty: task && logicalDayKey(new Date(item.createdAt), tz) < today ? { itemId: item.id, name: item.name, times: item.times } : null,
+      award: award && check ? { ...award, checkId: check.id, count: Math.min(check.count, item.times), task: task?.status === "feito" && check.periodKey === today ? task : null } : null,
+    };
+  }
+  const deleted = how.deleted
+    ? {
+        itemId: item.id,
+        name: item.name,
+        period: item.period,
+        times: item.times,
+        onceDate: item.onceDate,
+        at: now.toISOString(),
+        checks: (await services.routine.loadAll(currentKeys(today, weekStartsOn))).checks.filter((c) => c.itemId === item.id),
+      }
+    : null;
+  const left = deleted || (how.newName !== undefined && how.newName !== item.name) ? { activity: item.activity, name: item.name, deleted } : null;
+  if (change || left) await services.gameJournal.record(today, change, left);
+}
+
+/** O que diz quem é cada atividade: as tarefas excluídas e o que cada uma já rendeu. */
+export async function identitySources(services: AppServices, items: readonly RoutineItem[], now = new Date()): Promise<IdentitySources> {
+  const [records, closed] = await Promise.all([services.gameJournal.load(), services.gameDays.load()]);
+  return { records, closed, items, today: logicalDayKey(now, deviceTimeZone()), weekStartsOn: settingsStore.get()?.weekStartsOn ?? 1 };
 }

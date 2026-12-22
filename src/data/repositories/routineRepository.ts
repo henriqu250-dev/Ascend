@@ -10,7 +10,8 @@ import { STORES } from "../db/schema.ts";
 export interface RoutineRepository {
   /** Todos os itens e as marcações das chaves pedidas. */
   loadAll(keys: readonly string[]): Promise<{ items: RoutineItem[]; checks: RoutineCheck[] }>;
-  saveItem(item: RoutineItem): Promise<void>;
+  /** Grava o item e, na mesma transação, as marcações que mudam com ele. */
+  saveItem(item: RoutineItem, checks?: readonly RoutineCheck[]): Promise<void>;
   /** Vários itens numa transação só (reordenar). */
   saveItems(items: readonly RoutineItem[]): Promise<void>;
   /** Exclui o item e todas as marcações dele. */
@@ -34,9 +35,13 @@ export function createRoutineRepository(db: Database): RoutineRepository {
         return { items: items.filter(isRoutineItemRecord), checks: checks.filter(isRoutineCheckRecord) };
       });
     },
-    async saveItem(item) {
+    async saveItem(item, checks = []) {
       ensure(item, isRoutineItemRecord, "Item da Rotina");
-      await db.transaction(STORES.routineItems, "readwrite", (tx) => requestToPromise(tx.objectStore(STORES.routineItems).put(item)));
+      for (const c of checks) ensure(c, (v) => isRoutineCheckRecord(v) && v.itemId === item.id, "Marcação da Rotina");
+      await db.transaction([STORES.routineItems, STORES.routineChecks], "readwrite", async (tx) => {
+        await requestToPromise(tx.objectStore(STORES.routineItems).put(item));
+        for (const c of checks) await requestToPromise(tx.objectStore(STORES.routineChecks).put(c));
+      });
     },
     async saveItems(items) {
       for (const i of items) ensure(i, isRoutineItemRecord, "Item da Rotina");

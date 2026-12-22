@@ -105,6 +105,11 @@ export function isClean(day: DayLedger): boolean {
   return day.wave.length > 0 && day.wave.every((t) => t.status === "feito") && !day.withdrawn?.length;
 }
 
+/** Por que o dia não pode ser perfeito, mesmo com o resto feito: as tarefas que saíram dele sem serem feitas (null = pode). */
+export function leftUndone(day: DayLedger | undefined): string | null {
+  return day?.withdrawn?.length ? day.withdrawn.map((w) => w.name).join(", ") : null;
+}
+
 /**
  * Simula os dias em ordem; o último é hoje (aberto). `curveFrom` é o primeiro dia da curva nova (150 + 10 por nível);
  * antes dele, ou sem ele, cada nível custa os 150 de sempre. O custo novo nunca é menor, então nada se perde na troca.

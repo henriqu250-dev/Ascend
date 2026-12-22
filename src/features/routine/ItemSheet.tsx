@@ -5,12 +5,15 @@ import { useServices } from "../../app/services.ts";
 import { settingsStore } from "../../app/state.ts";
 import { ATTRIBUTE_HINTS, ATTRIBUTE_NAMES, ATTRIBUTES, DEFAULT_ATTRIBUTE, type AttributeId } from "../../domain/game/attributes.ts";
 import { validateItemInput, weekdayName } from "../../domain/routine/routine.ts";
-import { LAST_DAY, NAME_MAX, TIMES_MAX, type RoutineItem, type RoutineKind, type RoutinePeriod } from "../../domain/routine/types.ts";
+import { LAST_DAY, NAME_MAX, TIMES_MAX, type RoutineItem, type RoutineItemInput, type RoutineKind, type RoutinePeriod } from "../../domain/routine/types.ts";
 import type { FieldErrors } from "../../domain/shared/validation.ts";
-import { weekdayOfKey, weekdayOrder, weekdayShortLabel, type DayKey } from "../../domain/time/dates.ts";
+import { formatDayCompact, weekdayOfKey, weekdayOrder, weekdayShortLabel, type DayKey } from "../../domain/time/dates.ts";
 import { BottomSheet, Button, Chip, ConfirmSheet, SegmentedControl, Stepper, TextField, TimeField, WeekdayPicker, useStore } from "../../ui/index.ts";
+import { showToast } from "../../ui/toast/toastStore.ts";
 import { IconArchive, IconDelete, IconUnarchive } from "../../ui/icons.ts";
-import { createItem, removeItem, setPaused, updateItem } from "./state.ts";
+import { createItem, pausedXpUntil, removeItem, sameNameCandidates, setPaused, updateItem, type IdentityChoice } from "./state.ts";
+import { SameActivitySheet } from "./SameActivitySheet.tsx";
+import type { IdentityCandidate } from "../../domain/game/journal.ts";
 
 interface Draft {
   name: string;
@@ -84,14 +87,33 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  /** A pergunta "é a mesma atividade?", com o que ia ser salvo. */
+  const [ask, setAsk] = useState<{ input: RoutineItemInput; candidates: IdentityCandidate[] } | null>(null);
+  /** Até quando esta tarefa não rende XP, porque já rendeu com outro período. */
+  const [xpFrom, setXpFrom] = useState<DayKey | null>(null);
 
   useEffect(() => {
     if (open) {
       setD(draftOf(item, period, today));
       setErrors({});
       setConfirm(false);
+      setAsk(null);
     }
   }, [open, item, period, today]);
+
+  useEffect(() => {
+    setXpFrom(null);
+    if (!open || !item) return;
+    let alive = true;
+    // Só um aviso: se não der para ler, a folha segue sem ele.
+    pausedXpUntil(services, item, d.period).then(
+      (day) => alive && setXpFrom(day),
+      () => undefined,
+    );
+    return () => {
+      alive = false;
+    };
+  }, [services, open, item, d.period]);
 
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
 
@@ -117,8 +139,21 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
     }
     setBusy(true);
     try {
-      if (item) await updateItem(services, item, r.value);
-      else await createItem(services, r.value);
+      const candidates = !item || r.value.name !== item.name ? await sameNameCandidates(services, r.value.name, item) : [];
+      if (candidates.length > 0) setAsk({ input: r.value, candidates });
+      else await write(r.value);
+    } catch {
+      showToast({ tone: "error", message: "Não foi possível salvar. Tente de novo." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function write(value: RoutineItemInput, identity?: IdentityChoice) {
+    setBusy(true);
+    try {
+      if (item) await updateItem(services, item, value, identity);
+      else await createItem(services, value, identity);
       onClose();
     } catch {
       // o aviso já apareceu
@@ -162,7 +197,7 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
   return (
     <>
       <BottomSheet
-        open={open && !confirm}
+        open={open && !confirm && !ask}
         onClose={onClose}
         dismissible={!busy}
         title={title}
@@ -197,6 +232,7 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
             onChange={setPeriod}
           />
           {item && d.period !== item.period ? <p className="field__hint">O que esta tarefa já rendeu de XP vale para o período inteiro: ela não rende de novo no mesmo trecho.</p> : null}
+          {xpFrom ? <p className="field__hint">{`Já rendeu XP com outro período: volta a render em ${formatDayCompact(xpFrom)}.`}</p> : null}
 
           {d.kind === "habito" ? (
             <Stepper label="Quantas vezes" value={d.times} min={1} max={TIMES_MAX} format={(v) => `${v}× ${PER[d.period]}`} onChange={(times) => set({ times })} hint={errors.times} />
@@ -303,6 +339,7 @@ export function ItemSheet({ open, item, period, today, onClose }: ItemSheetProps
           ) : null}
         </div>
       </BottomSheet>
+      <SameActivitySheet open={open && ask !== null} ask={ask} today={today} busy={busy} onAnswer={(identity) => ask && void write(ask.input, identity)} onBack={() => setAsk(null)} />
       <ConfirmSheet
         open={open && confirm}
         title={`Excluir "${item?.name ?? ""}"?`}

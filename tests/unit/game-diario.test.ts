@@ -60,7 +60,9 @@ const input = (o: Partial<RoutineItemInput> = {}): RoutineItemInput => ({ name: 
 const all = () => S.routineStore.get().items;
 const named = (name: string) => all().find((i) => i.name === name)!;
 const inputOf = (i: RoutineItem): RoutineItemInput => ({ name: i.name, kind: i.kind, period: i.period, times: i.times, weekdays: i.weekdays, dueWeekday: i.dueWeekday, dueMonthDay: i.dueMonthDay, time: i.time, onceDate: i.onceDate, attribute: i.attribute });
-const edit = (name: string, o: Partial<RoutineItemInput>) => S.updateItem(sv, named(name), { ...inputOf(named(name)), ...o });
+const edit = (name: string, o: Partial<RoutineItemInput>, identity?: { continues: string | null }) => S.updateItem(sv, named(name), { ...inputOf(named(name)), ...o }, identity);
+/** Quem usa o app responde "é a mesma" quando o nome é de uma excluída. */
+async function theSame(name: string) { const [c] = await S.sameNameCandidates(sv, name); return c && { continues: c.activity }; }
 async function mark(item: RoutineItem, count: number) {
   const { rowsFor } = await import("../../src/domain/routine/routine.ts");
   const row = rowsFor(item.period, all(), S.routineStore.get().checks, { today, weekStartsOn: 1, minutes: 600 }).find((r) => r.item.id === item.id);
@@ -143,7 +145,7 @@ describe("diário do jogo", () => {
     await edit("Faxina", { name: "Limpeza" });
     await S.removeItem(sv, named("Limpeza").id);
     for (const [name, same] of [["  FAXINA ", true], ["limpéza", true], ["Lavar roupa", false]] as const) {
-      const item = await S.createItem(sv, input({ name, period: "semana" }));
+      const item = await S.createItem(sv, input({ name, period: "semana" }), same ? { continues: first.activity } : undefined);
       assert.equal(item.activity === first.activity, same, name);
       await mark(item, 1);
       assert.equal((await game()).totals.disciplina, same ? 25 : 50, name);
@@ -156,7 +158,7 @@ describe("diário do jogo", () => {
     await mark(named("Faxina"), 1);
     await S.removeItem(sv, named("Faxina").id);
     await S.createItem(sv, input({ name: "Provisória", period: "semana" }));
-    await edit("Provisória", { name: "Faxina" });
+    await edit("Provisória", { name: "Faxina" }, await theSame("Faxina"));
     await mark(named("Faxina"), 1);
     assert.equal((await game()).totals.disciplina, 25);
   });
@@ -221,7 +223,7 @@ describe("diário do jogo", () => {
         if (op === "criar") {
           const living = new Set(items.map((i) => i.name));
           const name = names.find((x) => !living.has(x));
-          if (name) await S.createItem(sv, input({ name, period: pick(periods), times: 1 + rnd(2), attribute: pick(attributes) }));
+          if (name) await S.createItem(sv, input({ name, period: pick(periods), times: 1 + rnd(2), attribute: pick(attributes) }), await theSame(name));
         } else if (op === "marcar") await mark(item, item.times);
         else if (op === "desmarcar") await mark(item, 0);
         else if (op === "editar") await S.updateItem(sv, item, { ...inputOf(item), period: pick(periods), times: 1 + rnd(3), attribute: pick(attributes) });

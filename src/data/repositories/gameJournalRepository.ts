@@ -1,5 +1,20 @@
 // Jogo: o diário (store `gameJournal`, v12): o que uma edição de hoje apagaria e as atividades excluídas.
-import { isJournalRecord, journalActivityId, journalDayId, withChange, withNames, withoutAward, type JournalActivity, type JournalChange, type JournalDay, type JournalRecord } from "../../domain/game/journal.ts";
+import {
+  continuedBy,
+  isJournalRecord,
+  journalActivityId,
+  journalDayId,
+  journalRoutineId,
+  withChange,
+  withName,
+  withoutAward,
+  type DeletedTask,
+  type JournalActivity,
+  type JournalChange,
+  type JournalDay,
+  type JournalRecord,
+} from "../../domain/game/journal.ts";
+import type { GameDay } from "../../domain/game/days.ts";
 import type { DayKey } from "../../domain/time/dates.ts";
 import type { Database } from "../db/database.ts";
 import { DbError } from "../db/errors.ts";
@@ -8,12 +23,21 @@ import { STORES } from "../db/schema.ts";
 
 export interface GameJournalRepository {
   load(): Promise<JournalRecord[]>;
-  /** Antes de editar ou excluir uma tarefa, numa transação só: o que ela já rendeu e pedia hoje, e os nomes dela. */
-  record(day: DayKey, change: JournalChange, names: readonly string[] | null, deleted: boolean): Promise<void>;
+  /**
+   * Antes de editar ou excluir uma tarefa, numa transação só: o que ela já rendeu e pedia hoje (null se o jogo ainda não
+   * começou), o nome que ela deixa e, na exclusão, como ela estava.
+   */
+  record(day: DayKey, change: JournalChange | null, left: { activity: string; name: string; deleted: DeletedTask | null } | null): Promise<void>;
+  /** A mesma atividade continua noutra tarefa: o que o diário de hoje guardava passa para ela. */
+  continueAs(day: DayKey, activity: string, itemId: string): Promise<void>;
+  /** O relógio voltou: junta ao diário o que um dia reaberto valia. */
+  reopen(days: ReadonlyArray<{ dayKey: DayKey; changes: readonly JournalChange[] }>): Promise<void>;
+  /** Guarda a Rotina de dias que viraram e ainda não puderam ser gravados; um dia já guardado não muda. */
+  keepRoutine(days: readonly GameDay[]): Promise<void>;
   /** Desmarcou: devolve o XP que estava guardado para essa marcação. */
   release(day: DayKey, activity: string, checkId: string, count: number): Promise<void>;
-  /** Apaga os dias que já foram gravados como fechados. */
-  prune(closed: readonly DayKey[]): Promise<void>;
+  /** Apaga registros que não servem mais. */
+  prune(ids: readonly string[]): Promise<void>;
 }
 
 export function createGameJournalRepository(db: Database): GameJournalRepository {
@@ -32,10 +56,34 @@ export function createGameJournalRepository(db: Database): GameJournalRepository
       const all: unknown[] = await db.transaction(STORES.gameJournal, "readonly", (tx) => requestToPromise(store(tx).getAll()));
       return all.filter(isJournalRecord);
     },
-    async record(day, change, names, deleted) {
+    async record(day, change, left) {
       await db.transaction(STORES.gameJournal, "readwrite", async (tx) => {
-        await put(tx, withChange(await read<JournalDay>(tx, journalDayId(day)), day, change));
-        if (names) await put(tx, withNames(await read<JournalActivity>(tx, journalActivityId(change.activity)), change.activity, names, deleted ? day : null));
+        if (change) await put(tx, withChange(await read<JournalDay>(tx, journalDayId(day)), day, change));
+        if (left) await put(tx, withName(await read<JournalActivity>(tx, journalActivityId(left.activity)), left.activity, left.name, left.deleted && { on: day, last: left.deleted }));
+      });
+    },
+    async continueAs(day, activity, itemId) {
+      await db.transaction(STORES.gameJournal, "readwrite", async (tx) => {
+        const record = await read<JournalDay>(tx, journalDayId(day));
+        const next = record && continuedBy(record, activity, itemId);
+        if (next) await put(tx, next);
+      });
+    },
+    async reopen(days) {
+      await db.transaction(STORES.gameJournal, "readwrite", async (tx) => {
+        for (const { dayKey, changes } of days) {
+          let record = await read<JournalDay>(tx, journalDayId(dayKey));
+          for (const c of changes) record = withChange(record, dayKey, c);
+          if (record) await put(tx, record);
+        }
+      });
+    },
+    async keepRoutine(days) {
+      await db.transaction(STORES.gameJournal, "readwrite", async (tx) => {
+        for (const day of days) {
+          const id = journalRoutineId(day.dayKey);
+          if (!(await read(tx, id))) await put(tx, { id, kind: "rotina", dayKey: day.dayKey, day });
+        }
       });
     },
     async release(day, activity, checkId, count) {
@@ -45,9 +93,9 @@ export function createGameJournalRepository(db: Database): GameJournalRepository
         if (next) await put(tx, next);
       });
     },
-    async prune(closed) {
+    async prune(ids) {
       await db.transaction(STORES.gameJournal, "readwrite", async (tx) => {
-        for (const day of closed) await requestToPromise(store(tx).delete(journalDayId(day)));
+        for (const id of ids) await requestToPromise(store(tx).delete(id));
       });
     },
   };

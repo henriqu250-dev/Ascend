@@ -8,7 +8,7 @@ import { gameHref, type GameSection } from "../../app/router.ts";
 import { useServices } from "../../app/services.ts";
 import { settingsStore } from "../../app/state.ts";
 import { ATTRIBUTE_NAMES, type AttributeState } from "../../domain/game/attributes.ts";
-import type { GameArea, GameState, TaskStatus } from "../../domain/game/engine.ts";
+import { leftUndone, type GameArea, type GameState, type TaskStatus } from "../../domain/game/engine.ts";
 import { buyPet, coinsSpent, PETS, type PetId } from "../../domain/game/pets.ts";
 import { withPets, type GameRecord } from "../../domain/game/record.ts";
 import { BOSS_NAMES, GAME, MATERIAL_NAMES } from "../../domain/game/rules.ts";
@@ -74,7 +74,7 @@ function GameStage({ section }: { section: GameSection }) {
       ) : section === "equipamento" ? (
         <ArmoryView state={loaded.game.state} />
       ) : section === "casa" ? (
-        <HouseView state={loaded.game.state} attributes={loaded.attributes} record={loaded.game.record} name={settings?.displayName ?? ""} />
+        <HouseView state={loaded.game.state} days={loaded.game.days} attributes={loaded.attributes} record={loaded.game.record} name={settings?.displayName ?? ""} />
       ) : section === "loja" ? (
         <ShopView state={loaded.game.state} record={loaded.game.record} today={today} save={saveRecord} />
       ) : (
@@ -174,6 +174,7 @@ function BattleView({ game }: { game: LoadedGame }) {
   const done = tasks.filter((t) => t.status === "feito").length;
   const missed = tasks.filter((t) => t.status === "perdido").length;
   const clean = state.days.at(-1)?.outcome === "limpa";
+  const undone = leftUndone(game.days.at(-1));
   const task = tasks.find((t) => t.key === selected);
   const boss = state.boss === "nenhum" ? null : { kind: state.bossKind, state: state.boss };
   const monsters = useMemo(() => monstersForWave(tasks), [tasks]);
@@ -191,6 +192,7 @@ function BattleView({ game }: { game: LoadedGame }) {
       done,
       missed,
       clean,
+      leftUndone: undone,
       boss,
       pet: record.companion,
       selected: task ? task.key : null,
@@ -205,7 +207,7 @@ function BattleView({ game }: { game: LoadedGame }) {
         : null,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, record, tasks, done, missed, clean, task, boss?.kind, boss?.state, monsters],
+    [state, record, tasks, done, missed, clean, undone, task, boss?.kind, boss?.state, monsters],
   );
 
   // O diretor do encontro do dia (o mesmo enquanto o dia não vira, mesmo com a tela recriada): ele decide o que
@@ -295,6 +297,7 @@ function BattleView({ game }: { game: LoadedGame }) {
     `Vida ${state.hp} de ${GAME.hpMax}. XP ${state.xp} de ${state.xpMax}. ${plural(model.coins, "moeda", "moedas")}.`,
     boss ? (boss.state === "lutando" ? `Chefe na onda: ${BOSS_NAMES[boss.kind]}.` : `${BOSS_NAMES[boss.kind]} derrotado hoje.`) : "",
     clean ? "Onda limpa!" : "",
+    undone ? `Hoje não conta como dia perfeito: ${undone} saiu do dia sem ser feita.` : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -347,17 +350,18 @@ function BattleView({ game }: { game: LoadedGame }) {
 
 // ---------- Casa ----------
 
-function HouseView({ state, attributes, record, name }: { state: GameState; attributes: readonly AttributeState[]; record: GameRecord; name: string }) {
+function HouseView({ state, days, attributes, record, name }: { state: GameState; days: LoadedGame["days"]; attributes: readonly AttributeState[]; record: GameRecord; name: string }) {
   const petKey = record.companion ? petSprite(record.companion, true) : null;
   const keys = useMemo<SpriteKey[]>(() => [HERO_SHEETS.frente, ...(petKey ? [petKey] : [])], [petKey]);
   const images = useImages(keys);
+  const edited = useMemo(() => new Map(days.flatMap((d) => (leftUndone(d) ? [[d.dayKey, leftUndone(d)!] as const] : []))), [days]);
   const painter = useMemo<Painter | null>(() => {
     if (!images || images === "erro") return null;
     let cache: { s: Stage; ui: Pix } | null = null;
     const host = new SceneHost();
     return {
       paint(ctx, s, now, motion) {
-        if (!cache || cache.s !== s) cache = { s, ui: houseUi(s, { name, state, attributes, pet: record.companion }) };
+        if (!cache || cache.s !== s) cache = { s, ui: houseUi(s, { name, state, attributes, pet: record.companion, edited: new Set(edited.keys()) }) };
         const L = houseLayout(s);
         const sprites = [{ key: HERO_SHEETS.frente as SpriteKey, x: L.hero.x, y: L.hero.y, scale: L.hero.scale, frame: 0 }];
         if (petKey) sprites.push({ key: petKey, x: L.hero.x + 30, y: L.hero.y, scale: scaleFor(petKey, s.spr), frame: 0 });
@@ -365,7 +369,7 @@ function HouseView({ state, attributes, record, name }: { state: GameState; attr
         return roomFps(host, s, motion);
       },
     };
-  }, [images, name, state, attributes, record.companion, petKey]);
+  }, [images, name, state, attributes, record.companion, petKey, edited]);
   if (images === "erro") return <ImagesError />;
   const outcomes: Record<string, string> = { limpa: "onda limpa", incompleta: "faltou", "sem-onda": "folga", "em-andamento": "hoje" };
   const label = [
@@ -377,7 +381,11 @@ function HouseView({ state, attributes, record, name }: { state: GameState; attr
     state.bossesWaiting > 0 ? `${BOSS_NAMES[state.bossKind]} a caminho.` : `Próximo chefe no nível ${state.nextBossLevel}.`,
     `Últimas ondas: ${state.days
       .slice(-7)
-      .map((d) => `${formatDayCompact(d.dayKey)} ${outcomes[d.outcome]}`)
+      .map((d) => {
+        const left = d.outcome === "incompleta" || d.outcome === "em-andamento" ? edited.get(d.dayKey) : undefined;
+        const word = d.outcome === "incompleta" && d.missed === 0 && left ? "não perfeita" : outcomes[d.outcome];
+        return `${formatDayCompact(d.dayKey)} ${word}${left ? ` (${left} saiu do dia sem ser feita)` : ""}`;
+      })
       .join(", ")}.`,
   ].join(" ");
   return (
