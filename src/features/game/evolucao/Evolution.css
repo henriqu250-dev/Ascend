@@ -100,3 +100,19 @@
     font-size: 14px;
   }
 }
+/* Cartão no Início. */
+.evolution-card__attributes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: var(--space-1) var(--space-5);
+}
+.evolution-card__attribute {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.evolution-card__attribute b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

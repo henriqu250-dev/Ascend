@@ -132,7 +132,7 @@ Seis atributos, cada um com nível e XP próprios. Do nível N para o N+1 custa 
 - **Um atributo por atividade.** Um item da Rotina pode escolher qualquer um dos seis; sem escolha, vale Disciplina.
 - **Sem repetição:** cada atividade tem uma chave única (item e período, treino, refeição e dia).
 - **Força e Foco antigos** continuam no código (a espada depende da Força), mas saíram da Casa.
-- **Tela Evolução** (`#/jogo/evolucao`, botão na Casa): nível, barras, radar e histórico por dia, no visual do app.
+- **Tela Evolução** (`#/jogo/evolucao`, cartão no Início e botão na Casa): nível, barras, radar e histórico por dia, no visual do app.
 
 ### Dia fechado (store `gameDays`, v11)
 

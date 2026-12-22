@@ -177,3 +177,15 @@ Limitações:
 - Níveis mais lentos significam moedas e chefes mais lentos. Vitalidade sobe mais rápido que Força.
 - Importar um backup não atualiza a lista da Rotina até reabrir o app (já era assim).
 - Com o celular deitado, o herói cobre parte do texto da Casa (já era assim).
+
+## 11. Auditoria (21/12/2026, 22:45)
+
+Henrique não conseguiu ver as mudanças na cópia de avaliação. O código estava no ramo certo e o HTML era do commit `ba378dc`. Causas comprovadas:
+- **Tela escondida:** comparadas pixel a pixel com a versão publicada, Início, Alimentação, Treino, Rotina, Jogo e Ajustes estavam idênticas. A única entrada para a Evolução era o botão dentro da Casa.
+- **HTML dependente do armazenamento:** numa moldura isolada (prévia de arquivo), o navegador bloqueia o IndexedDB e o app parava em "Armazenamento indisponível".
+- **Artes fora do HTML:** `tools/single-html.ts` nunca embutiu as artes do jogo.
+
+Correções:
+- cartão Evolução no Início (nível, XP e atributos reais; não começa o jogo sozinho) e o atributo escrito em cada item da Rotina;
+- o arquivo único leva as artes e, só onde o armazenamento é bloqueado, usa um banco na memória com aviso na tela (`tools/single-html-memoria.js`); o app publicado não muda;
+- testes do arquivo em quatro formas de abrir (`tests/e2e/single-html.test.ts`).

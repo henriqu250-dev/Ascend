@@ -12,6 +12,7 @@ import { useDayView, useNutrition, useToday } from "../nutrition/state.ts";
 import { activeProgram, useTraining } from "../training/state.ts";
 import { homeSummary } from "../../domain/routine/routine.ts";
 import { useServices } from "../../app/services.ts";
+import { EvolutionCard } from "../game/evolucao/EvolutionCard.tsx";
 import { useRows } from "../routine/state.ts";
 import { Card, IconLink, ProgressBar, ScreenHeader, useStore } from "../../ui/index.ts";
 import { IconFlame, IconNutrition, IconRoutine, IconSettings, IconTraining } from "../../ui/icons.ts";
@@ -50,6 +51,7 @@ export function HomeScreen() {
       ) : null}
 
       <div className="home__cards">
+        <EvolutionCard />
         <Card
           title="Alimentação de hoje"
           icon={<IconNutrition />}

@@ -5,6 +5,7 @@
 // - A política de segurança continua estrita: script e estilo só entram pela impressão digital exata (sha256),
 //   sem 'unsafe-inline'; fontes e ícone vêm da própria página (data:); nenhuma chamada externa.
 // - Biblioteca e licenças ficam em <script type="text/plain" data-embedded="…">, lidas por src/app/embedded.ts.
+// - As artes do jogo também vão para dentro.
 // - Sem service worker nem instalação (não existem fora de um endereço http/https); os dados ficam no navegador.
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
@@ -53,9 +54,18 @@ export function buildSingleHtml(distDir: string): string {
     }
   }
 
+  // Artes do jogo, embutidas como data: (o endereço fica no mesmo bloco de texto dos outros arquivos).
+  for (const file of (readdirSync(path.join(distDir, "game"), { recursive: true }) as string[]).filter((f) => f.endsWith(".png")).sort()) {
+    embedded.push([`game/${file.split(path.sep).join("/")}`, dataUrl("image/png", readFileSync(path.join(distDir, "game", file)))]);
+  }
+
+  // Onde o navegador bloqueia o banco (prévia de arquivo, moldura isolada), a cópia guarda os dados na memória e avisa.
+  const memory = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "single-html-memoria.js"), "utf8");
+  assertSafeInScript(memory, "memória");
+
   const csp = [
     "default-src 'self'",
-    `script-src ${sha256(js)}`,
+    `script-src ${sha256(js)} ${sha256(memory)}`,
     `style-src ${sha256(css)}`,
     "img-src 'self' data: blob:",
     "font-src data:",
@@ -63,7 +73,7 @@ export function buildSingleHtml(distDir: string): string {
     "manifest-src 'none'",
     "worker-src 'self'",
     "object-src 'none'",
-    "base-uri 'self'",
+    "base-uri 'self' about:",
     "form-action 'none'",
   ].join("; ");
 
@@ -89,6 +99,7 @@ export function buildSingleHtml(distDir: string): string {
     "    <title>ASCEND</title>",
     `    <link rel="icon" href="${favicon}" type="image/svg+xml" />`,
     `    <style>${css}</style>`,
+    `    <script>${memory}</script>`,
     `    <script type="module">${js}</script>`,
     "  </head>",
     "  <body>",

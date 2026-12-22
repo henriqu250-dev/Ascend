@@ -32,14 +32,14 @@ after(async () => {
 });
 
 describe("Inicialização", () => {
-  test("o app abre no Início com saudação, data e um cartão por área, sem nada de RPG", async () => {
+  test("o app abre no Início com saudação, data e a Evolução e um cartão por área, sem nada da Jornada antiga", async () => {
     const page = await newPage();
     await openRoute(page, server.url);
     assert.match(await screenTitle(page), /^(Bom dia|Boa tarde|Boa noite)$/);
     assert.equal(await page.title(), "ASCEND");
     const cards = page.locator(".home__cards .card");
-    assert.deepEqual(await cards.locator(".card__title").allInnerTexts(), ["Alimentação de hoje", "Treino", "Rotina de hoje"]);
-    assert.deepEqual(await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-area"))), ["alimentacao", "treino", "rotina"]);
+    assert.deepEqual(await cards.locator(".card__title").allInnerTexts(), ["Evolução", "Alimentação de hoje", "Treino", "Rotina de hoje"]);
+    assert.deepEqual(await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-area"))), [null, "alimentacao", "treino", "rotina"]);
     const text = await page.locator("body").innerText();
     for (const rpg of ["Valcinza", "Jornada", "Missões", "Nível", "Limiar", "personagem"]) assert.ok(!text.includes(rpg), `sem "${rpg}"`);
     assert.equal(await page.locator(".boot-splash").count(), 0, "a tela de abertura some depois de montar");

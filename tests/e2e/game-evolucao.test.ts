@@ -90,6 +90,18 @@ const waitFrozen = async (n: number) => {
 };
 
 describe("Evolução", () => {
+  test("Início: o cartão da Evolução convida e não começa o jogo sozinho", async () => {
+    await go("#/inicio");
+    const card = page.locator(".home__cards a").filter({ hasText: "Evolução" });
+    await card.getByText("Veja seu nível e os seis atributos.").waitFor();
+    const records = await page.evaluate(() => new Promise<number>((resolve, reject) => {
+      const req = indexedDB.open("ascend");
+      req.onsuccess = () => { const q = req.result.transaction("game").objectStore("game").count(); q.onsuccess = () => { req.result.close(); resolve(q.result); }; };
+      req.onerror = () => reject(req.error);
+    }));
+    assert.equal(records, 0);
+  });
+
   test("a Casa leva à Evolução; sem nada feito: nível 1, seis atributos no nível 1 e o histórico convida", async () => {
     await go("#/jogo/casa");
     await page.locator(".game-stage canvas[role=img]").waitFor();
@@ -125,6 +137,16 @@ describe("Evolução", () => {
     await toggle("Estudar inglês", "feito");
     assert.deepEqual(await evolution(), done);
     assert.deepEqual(await frozen(), [], "o dia de hoje ainda está aberto");
+    await go("#/rotina");
+    assert.match(await text(page.locator(".routine__item").filter({ hasText: "Estudar inglês" })), /Hábito · Inteligência$/);
+    await go("#/inicio");
+    const card = page.locator(".home__cards a").filter({ hasText: "Evolução" });
+    await card.getByText("10 de 150 XP").waitFor();
+    assert.match(await text(card), /^Evolução Nível 1 10 de 150 XP Força 1 Inteligência 1 Sabedoria 1 Disciplina 1 Social 1 Vitalidade 1$/);
+    await card.click();
+    await page.locator(".evolution__level").waitFor();
+    await page.getByRole("link", { name: "Início" }).first().click();
+    await card.waitFor();
   });
 
   test("03:59 ainda é o mesmo dia; às 04:00 o dia fecha, em qualquer aba do app, e reabrir não muda nada", async () => {

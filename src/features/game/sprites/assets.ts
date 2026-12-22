@@ -1,5 +1,6 @@
 // Carrega as imagens do Jogo (personagens e cenário) uma vez por sessão. Tudo vem do próprio app (public/game),
 // fica no cache offline e é desenhado sem suavizar.
+import { embeddedText } from "../../../app/embedded.ts";
 import { sceneFiles, type SceneImages, type SceneMode } from "../anim/scenery.ts";
 import { SPRITES, type SpriteKey } from "./manifest.ts";
 
@@ -13,7 +14,7 @@ export function loadFile(file: string): Promise<HTMLImageElement> {
       img.decoding = "async";
       img.onload = () => resolve(img);
       img.onerror = () => reject(new Error(`não carregou ${file}`));
-      img.src = new URL(file, document.baseURI).href;
+      img.src = embeddedText(file) ?? new URL(file, document.baseURI).href;
     });
     p.catch(() => cache.delete(file));
     cache.set(file, p);

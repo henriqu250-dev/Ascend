@@ -99,10 +99,10 @@ describe("Rotina", () => {
     const list = await rows();
     // O lembrete das 08:00 já passou da hora ou está perto dela? Ele só sobe para o topo a partir de
     // 1 h antes; os outros seguem a ordem de criação.
-    assert.ok(list.includes("Tomar creatina Lembrete · 08:00"), list.join(" | "));
+    assert.ok(list.includes("Tomar creatina Lembrete · 08:00 · Disciplina"), list.join(" | "));
     assert.deepEqual(
       list.filter((r) => !r.startsWith("Tomar creatina")),
-      ["Beber 2 L de água Hábito", "Arrumar a cama Dever"],
+      ["Beber 2 L de água Hábito · Disciplina", "Arrumar a cama Dever · Disciplina"],
     );
     assert.match(await summary(), /^0 de 3 feitos hoje$/);
   });
@@ -161,7 +161,7 @@ describe("Rotina", () => {
       await pick(s, "Dever");
       await s.getByRole("button", { name: "Até sábado" }).click();
     });
-    assert.deepEqual(await rows(), ["Meditar Hábito · 3× na semana · 0 de 3", "Lavar a roupa Dever · até sábado"]);
+    assert.deepEqual(await rows(), ["Meditar Hábito · 3× na semana · 0 de 3 · Disciplina", "Lavar a roupa Dever · até sábado · Disciplina"]);
     const m = check("Meditar");
     assert.equal(await m.locator(".ck__seg").count(), 3, "anel em três partes");
     await m.click();
@@ -170,7 +170,7 @@ describe("Rotina", () => {
     assert.equal(await m.getAttribute("aria-label"), "Marcar Meditar (1 de 3)");
     await m.click();
     await settled(m);
-    assert.match((await rows())[0]!, /2 de 3$/);
+    assert.match((await rows())[0]!, /2 de 3 · Disciplina$/);
     // Segurar o círculo tira uma vez.
     const box = (await m.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -178,7 +178,7 @@ describe("Rotina", () => {
     await page.waitForTimeout(800);
     await page.mouse.up();
     await settled(m);
-    assert.match((await rows())[0]!, /1 de 3$/);
+    assert.match((await rows())[0]!, /1 de 3 · Disciplina$/);
     for (let i = 0; i < 2; i++) {
       await m.click();
       await settled(m);
@@ -199,8 +199,8 @@ describe("Rotina", () => {
       await s.getByLabel("Horário").fill("20:00");
     });
     const list = await rows();
-    assert.ok(list.includes("Pagar o cartão Dever · até dia 10"), list.join(" | "));
-    assert.ok(list.some((r) => /^Fazer backup do ASCEND Lembrete · dia \d+, 20:00$/.test(r)), list.join(" | "));
+    assert.ok(list.includes("Pagar o cartão Dever · até dia 10 · Disciplina"), list.join(" | "));
+    assert.ok(list.some((r) => /^Fazer backup do ASCEND Lembrete · dia \d+, 20:00 · Disciplina$/.test(r)), list.join(" | "));
 
     await tab("Diário");
     await create("Renovar a CNH", async (s) => {
@@ -209,7 +209,7 @@ describe("Rotina", () => {
       // A data já vem com hoje.
       assert.match(await s.getByLabel("Data").inputValue(), /^\d{4}-\d{2}-\d{2}$/);
     });
-    assert.ok((await rows()).some((r) => /^Renovar a CNH Dever · \d{2}\/\d{2}$/.test(r)));
+    assert.ok((await rows()).some((r) => /^Renovar a CNH Dever · \d{2}\/\d{2} · Disciplina$/.test(r)));
   });
 
   test("editar, pausar e retomar, reordenar e excluir", async () => {

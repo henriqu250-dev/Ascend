@@ -1,5 +1,6 @@
 // Rotina (escopo aprovado em 13/12/2026, docs/rotina-escopo.md): hábitos, deveres e lembretes em
 // Diário, Semanal e Mensal. Cada item tem o espaço do check, que carrega e vira check.
+import { ATTRIBUTE_NAMES, DEFAULT_ATTRIBUTE } from "../../domain/game/attributes.ts";
 import { useEffect, useRef, useState } from "react";
 import { useNow } from "../../app/hooks.ts";
 import { useServices } from "../../app/services.ts";
@@ -96,6 +97,7 @@ export function RoutineScreen() {
                   <span className="routine__meta">
                     {row.meta}
                     {row.item.times > 1 ? <span className="num">{` · ${row.count} de ${row.item.times}`}</span> : null}
+                    {` · ${ATTRIBUTE_NAMES[row.item.attribute ?? DEFAULT_ATTRIBUTE]}`}
                   </span>
                 </button>
               </li>

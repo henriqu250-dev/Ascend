@@ -1,7 +1,8 @@
 // Evolução (RPG, Etapa 1): nível geral, os seis atributos com barra e nível, o radar e o histórico por dia. Usa o visual
 // do app (sem pixel art). Só mostra; quem calcula é o domínio.
 import { useEffect, useMemo, useState } from "react";
-import { gameHref } from "../../../app/router.ts";
+import { useAppLocation } from "../../../app/hooks.ts";
+import { gameHref, hrefFor } from "../../../app/router.ts";
 import { ATTRIBUTE_HINTS, ATTRIBUTE_NAMES, evolutionHistory, type AttributeState, type EvolutionEntry } from "../../../domain/game/attributes.ts";
 import { relativeDayLabel, type DayKey } from "../../../domain/time/dates.ts";
 import { Button, EmptyState, GroupedList, ListRow, LoadingRegion, ProgressBar, ScreenHeader, Section, Skeleton, Surface } from "../../../ui/index.ts";
@@ -12,18 +13,20 @@ import { Radar } from "./Radar.tsx";
 import "./Evolution.css";
 
 const PAGE = 14;
-const BACK = { href: gameHref("casa"), label: "Casa" };
+const FROM_HOUSE = { href: gameHref("casa"), label: "Casa" };
+const FROM_HOME = { href: hrefFor("inicio"), label: "Início" };
 
 export function EvolutionScreen() {
   const { loaded, today, reload } = useGame();
+  const back = useAppLocation().params.de === "inicio" ? FROM_HOME : FROM_HOUSE;
   useEffect(() => {
     window.scrollTo({ top: 0 });
     document.querySelector<HTMLElement>("[data-screen-title]")?.focus({ preventScroll: true });
   }, []);
   return (
     <div className="screen-stack evolution">
-      <ScreenHeader title="Evolução" back={BACK} />
-      {loaded.status === "loading" ? (
+      <ScreenHeader title="Evolução" back={back} />
+      {loaded.status === "loading" || loaded.status === "not-started" ? (
         <LoadingRegion label="Carregando a evolução">
           <Skeleton shape="block" />
           <Skeleton shape="block" height="16rem" />

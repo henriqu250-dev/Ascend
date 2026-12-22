@@ -63,7 +63,7 @@ function GameStage({ section }: { section: GameSection }) {
       <h1 className="visually-hidden" tabIndex={-1} data-screen-title="">
         {TITLES[section]}
       </h1>
-      {loaded.status === "loading" ? (
+      {loaded.status === "loading" || loaded.status === "not-started" ? (
         <LoadingRegion label="Montando a onda de hoje">
           <div className="game-stage__loading" />
         </LoadingRegion>

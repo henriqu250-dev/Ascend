@@ -8,9 +8,10 @@ import { deviceTimeZone, logicalDayKey, type DayKey } from "../../domain/time/da
 import { useStore } from "../../ui/index.ts";
 import { ensureGameDays, loadGame, type LoadedGame } from "./load.ts";
 
-export type Loaded = { status: "loading" } | { status: "ready"; game: LoadedGame; attributes: AttributeState[] } | { status: "error" };
+export type Loaded = { status: "loading" } | { status: "not-started" } | { status: "ready"; game: LoadedGame; attributes: AttributeState[] } | { status: "error" };
 
-export function useGame(): { loaded: Loaded; today: DayKey; reload: () => void } {
+/** Com `start: false`, só lê: se o jogo ainda não começou, não cria o registro. */
+export function useGame({ start = true }: { start?: boolean } = {}): { loaded: Loaded; today: DayKey; reload: () => void } {
   const services = useServices();
   const settings = useStore(settingsStore);
   const tz = deviceTimeZone();
@@ -22,9 +23,14 @@ export function useGame(): { loaded: Loaded; today: DayKey; reload: () => void }
 
   useEffect(() => {
     let alive = true;
+    const read = async (): Promise<Loaded> => {
+      if (!start && (await services.game.load()) === null) return { status: "not-started" };
+      const game = await loadGame(services, new Date(), tz, weekStartsOn);
+      return { status: "ready", game, attributes: attributeStates(game.days) };
+    };
     const run = () =>
-      loadGame(services, new Date(), tz, weekStartsOn).then(
-        (game) => alive && setLoaded({ status: "ready", game, attributes: attributeStates(game.days) }),
+      read().then(
+        (next) => alive && setLoaded(next),
         () => alive && setLoaded({ status: "error" }),
       );
     void run();
@@ -36,7 +42,7 @@ export function useGame(): { loaded: Loaded; today: DayKey; reload: () => void }
       alive = false;
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [services, tz, weekStartsOn, today, version]);
+  }, [services, tz, weekStartsOn, today, version, start]);
 
   return { loaded, today, reload };
 }

@@ -9,7 +9,8 @@
 - **Curvas novas:** nível 150 + 10 por nível; atributo 50 + 10 por nível. Quem já jogava mantém nível e XP.
 - **Seis atributos**, um por atividade, com o campo "Evolui" nos itens da Rotina (Disciplina por padrão).
 - **Tela Evolução** (barras, radar, histórico) e a Casa com os atributos no lugar de Força e Foco.
-- **Testes** (`npm test` completo): 650 de unidade e 228 no navegador, todos passando.
+- **Auditoria (21/12, 22:45):** as mudanças ficavam escondidas dentro da Casa e o HTML não abria sem armazenamento. Agora há um cartão Evolução no Início, o atributo aparece em cada item da Rotina e o HTML funciona em qualquer forma de abrir (plano, seção 11).
+- **Testes** (`npm test` completo): 650 de unidade e 233 no navegador, todos passando.
 - **Próxima etapa** (missões secundárias) só com autorização.
 
 **Jogo: monstros vivos — fase 2, piloto (17/12/2026), no ramo `jogo/monstros-vivos`, aguardando a avaliação de Henrique.** Nada publicado (versão continua 0.6.0-dev.5); `main` e site intactos. Plano: `docs/superpowers/plans/2026-12-16-monstros-fase2.md`; medidas, limitações e achados: `docs/monstros-animacao.md`, seção 16.
