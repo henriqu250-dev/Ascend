@@ -131,6 +131,21 @@ export async function createItem(services: AppServices, input: RoutineItemInput,
   }
 }
 
+/** As marcações que mudam com a edição: a que fica concluída por pedir menos vezes, e a do período de onde a tarefa sai. */
+function checksAfterEdit(item: RoutineItem, next: RoutineItem, now: Date): RoutineCheck[] {
+  const find = (i: RoutineItem) => routineStore.get().checks.find((c) => c.id === checkId(item.id, checkKeyFor(i, today(now), weekStart())));
+  const [left, here] = [find(item), find(next)];
+  const moved = checkKeyFor(item, today(now), weekStart()) !== checkKeyFor(next, today(now), weekStart());
+  const out: RoutineCheck[] = [];
+  if (moved && left) out.push({ ...left, asked: item.times });
+  // Vindo de outro período, sem saber o que era pedido, a marcação fica como está.
+  if (here && (!moved || here.asked !== undefined)) {
+    const after = completedByEdit(here, item.times, next.times, today(now), now);
+    if (after !== here) out.push(after);
+  }
+  return out;
+}
+
 export async function updateItem(services: AppServices, item: RoutineItem, input: RoutineItemInput, identity?: IdentityChoice): Promise<RoutineItem> {
   const now = new Date();
   try {
@@ -144,10 +159,7 @@ export async function updateItem(services: AppServices, item: RoutineItem, input
       // Mudou de aba: vai para o fim da lista nova.
       order: input.period !== item.period ? nextOrder(routineStore.get().items.filter((i) => i.period === input.period && i.id !== item.id)) : item.order,
     };
-    const key = checkKeyFor(next, today(now), weekStart());
-    const check = checkKeyFor(item, today(now), weekStart()) === key ? routineStore.get().checks.find((c) => c.id === checkId(item.id, key)) : undefined;
-    const completed = check && completedByEdit(check, item.times, next.times, today(now), now);
-    const checks = same ? returningChecks(same.last, next, today(now), now) : completed && completed !== check ? [completed] : [];
+    const checks = same ? returningChecks(same.last, next, today(now), now) : checksAfterEdit(item, next, now);
     await saveWith(services, next, checks, same, now);
     return next;
   } catch (e) {
@@ -212,6 +224,7 @@ export async function setCount(services: AppServices, seen: RoutineRow, wanted: 
   const { row, count } = at;
   const id = checkId(row.item.id, row.key);
   const before = routineStore.get().checks;
+  if (count === (before.find((c) => c.id === id)?.count ?? 0)) return; // nada mudou
   const next = nextCheck(row.item, row.key, count, today(now), now);
   patch({ checks: [...before.filter((c) => c.id !== id), ...(next ? [next] : [])] });
   try {

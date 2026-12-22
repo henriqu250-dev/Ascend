@@ -227,12 +227,24 @@ export function returningChecks(last: DeletedTask | null, item: RoutineItem, tod
   if (!last) return [];
   return last.checks
     .filter((c) => (c.periodKey === ONCE_KEY ? last.onceDate !== null && last.onceDate === item.onceDate : inside(today, rangeOfKey(c.periodKey) ?? { start: c.periodKey, end: c.periodKey })))
-    .map((c) => completedByEdit({ ...c, id: checkId(item.id, c.periodKey), itemId: item.id }, last.times, item.times, today, now));
+    .map((c) => {
+      const moved = { ...c, id: checkId(item.id, c.periodKey), itemId: item.id };
+      // Só a marcação do período em que a tarefa volta pode ser concluída por ela pedir menos vezes.
+      return keyKind(c.periodKey) === (item.onceDate !== null ? ONCE_KEY : item.period) ? completedByEdit(moved, last.times, item.times, today, now) : moved;
+    });
 }
 
-/** Diminuir as vezes até o que já estava feito conclui a tarefa, e o gesto é o de agora: a marcação passa a ser de hoje. */
+/** De que período é uma chave de marcação. */
+const keyKind = (periodKey: string): RoutinePeriod | typeof ONCE_KEY => (periodKey === ONCE_KEY ? ONCE_KEY : periodKey.startsWith("S") ? "semana" : periodKey.startsWith("M") ? "mes" : "dia");
+
+/**
+ * Diminuir as vezes até o que já estava feito conclui a tarefa, e o gesto é o de agora: a marcação passa a ser de hoje.
+ * `before` é quanto ela pedia; se a tarefa andou por outro período, vale o que pedia quando saiu deste.
+ */
 export function completedByEdit(check: RoutineCheck, before: number, after: number, today: DayKey, now: Date): RoutineCheck {
-  return check.count < before && check.count >= after ? { ...check, lastDay: today, lastAt: now.toISOString() } : check;
+  const { asked, ...rest } = check;
+  if (check.count < (asked ?? before) && check.count >= after) return { ...rest, lastDay: today, lastAt: now.toISOString() };
+  return asked === undefined ? check : rest;
 }
 
 // ---------- Mudanças no diário ----------

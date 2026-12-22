@@ -53,6 +53,47 @@ describe("P1: o XP só nasce de um gesto", () => {
   });
 });
 
+describe("achados do modelo de referência", () => {
+  test("regravar a mesma contagem não é um gesto: nada muda", async () => {
+    const sv = await fresh();
+    await S.createItem(sv, input({ name: "Ler", period: "mes" }));
+    await mark(sv, "Ler", 1);
+    const before = (await stored(sv)).checks;
+    await open(sv, "2026-12-16");
+    await S.setCount(sv, rowOf(named("Ler"))!, 1);
+    assert.deepEqual((await stored(sv)).checks, before);
+  });
+
+  test("L1 por outro caminho: mensal de 2× com uma feita, vira diária e volta de 1×: conclui e rende na edição", async () => {
+    const sv = await fresh();
+    await S.createItem(sv, input({ name: "Ler", period: "mes", times: 2 }));
+    await mark(sv, "Ler", 1);
+    await open(sv, "2026-12-16");
+    await edit(sv, "Ler", { period: "dia", times: 1 });
+    await open(sv, "2026-12-17");
+    await edit(sv, "Ler", { period: "mes", times: 1 });
+    assert.deepEqual((await game(sv)).awards, ["2026-12-17 disciplina 50"]);
+  });
+
+  test("mas a que já estava concluída e não rendeu não ganha nada por ir e voltar", async () => {
+    const sv = await fresh("2026-12-16");
+    await S.createItem(sv, input({ name: "Ler", period: "mes" }));
+    await mark(sv, "Ler", 1);
+    await open(sv, "2026-12-30");
+    await edit(sv, "Ler", { period: "semana" });
+    await mark(sv, "Ler", 1); // coberta pela mensal
+    await open(sv, "2027-01-01");
+    await edit(sv, "Ler", { period: "dia", times: 3 });
+    await edit(sv, "Ler", { period: "semana", times: 1 });
+    assert.deepEqual((await game(sv)).awards, ["2026-12-16 disciplina 50"]);
+    const old = named("Ler");
+    await edit(sv, "Ler", { period: "dia", times: 3 });
+    await S.removeItem(sv, old.id);
+    await S.createItem(sv, input({ name: "Ler", period: "semana" }), same(old.activity));
+    assert.deepEqual((await game(sv)).awards, ["2026-12-16 disciplina 50"], "nem por excluir e recriar");
+  });
+});
+
 describe("P2 e P3: o nome não é a identidade", () => {
   test("P2: concluir Ler, excluir e renomear Correr para Ler não conclui Correr", async () => {
     const sv = await fresh();

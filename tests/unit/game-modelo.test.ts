@@ -18,7 +18,8 @@ const span = (p: P, d: string): [string, string] => {
 const within = (d: string, [a, b]: [string, string]) => d >= a && d <= b;
 
 interface Task { act: string; name: string; period: P; times: number; attr: string; paused: boolean; born: string; order: number }
-interface Mark { n: number; last: string }
+/** `asked`: quanto a tarefa pedia quando saiu deste período. */
+interface Mark { n: number; last: string; asked?: number }
 /** Um XP ganho: a atividade, o dia do gesto, o trecho que ele cobre e a marcação que o sustenta. */
 interface Grant { act: string; day: string; span: [string, string]; xp: number; attr: string; mark: string; n: number }
 interface Gone { task: Task; id: string; marks: Map<string, Mark>; order: number; names: Set<string> }
@@ -118,8 +119,8 @@ test("sequências sorteadas: XP e dias perfeitos iguais aos do modelo de referê
         for (const [k, m] of g.marks) {
           const [, p, start] = /\|(dia|semana|mes)(.+)$/.exec(k)! as unknown as [string, P, string];
           if (span(p, d)[0] !== start) continue;
-          const completed = m.n < g.task.times && m.n >= t.times;
-          M.marks.set(`${id}|${p}${start}`, completed ? { n: m.n, last: d } : m);
+          const completed = p === t.period && m.n < (m.asked ?? g.task.times) && m.n >= t.times;
+          M.marks.set(`${id}|${p}${start}`, p !== t.period ? { ...m } : { n: m.n, last: completed ? d : m.last });
           for (const x of M.grants) if (x.mark === k && x.day === d) x.mark = `${id}|${p}${start}`;
         }
         for (const x of M.grants) if (x.day === d && x.mark.startsWith(`${g.id}|`)) x.mark = x.mark.replace(g.id, id);
@@ -153,7 +154,11 @@ test("sequências sorteadas: XP e dias perfeitos iguais aos do modelo de referê
         await S.updateItem(sv, item!, { ...inputOf(item!), ...o });
         Object.assign(t, { period: o.period, times: o.times, attr: o.attribute ?? "disciplina" });
         const m = M.marks.get(M.key(item!.id, t.period, d));
-        if (m && before.period === t.period && m.n < before.times && m.n >= t.times) m.last = d;
+        const wanted = before.period === t.period ? before.times : m?.asked;
+        if (m && wanted !== undefined && m.n < wanted && m.n >= t.times) m.last = d;
+        if (m) delete m.asked;
+        const left = M.marks.get(M.key(item!.id, before.period, d));
+        if (left && before.period !== t.period) left.asked = before.times;
         M.settle(item!.id, d);
         note += ` ${before.period} ${before.times}× → ${JSON.stringify(o)}`;
       } else if (op === "renomear") {
@@ -166,7 +171,7 @@ test("sequências sorteadas: XP e dias perfeitos iguais aos do modelo de referê
         M.names.set(identity?.continues ?? t.act, (M.names.get(identity?.continues ?? t.act) ?? new Set()).add(name));
         if (identity?.continues) {
           // O que o dia pedia da tarefa renomeada continua sendo dela.
-          if (M.asked.has(t.act)) M.asked.set(identity.continues, M.asked.get(t.act)!);
+          if (!M.asked.get(identity.continues)) M.asked.set(identity.continues, M.asked.get(t.act) ?? 0);
           M.asked.delete(t.act);
           resume(item!.id, identity.continues);
         }

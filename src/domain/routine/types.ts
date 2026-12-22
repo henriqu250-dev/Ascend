@@ -55,6 +55,8 @@ export interface RoutineCheck {
   /** Dia lógico e momento da última marcação. */
   lastDay: DayKey;
   lastAt: string;
+  /** Quantas vezes eram pedidas quando a tarefa mudou de período (some quando ela volta ou é marcada de novo). */
+  asked?: number;
 }
 
 /** O que a folha de criar e editar entrega (já validado). */

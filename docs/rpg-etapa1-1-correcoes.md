@@ -39,3 +39,11 @@ Base: `e49338b`, ramo `jogo/progressao`. Origem: auditoria de 22/12/2026 (veredi
 - Backups e bancos da 1.1 têm registros sem os campos novos.
 - Os testes antigos que esperavam a ligação automática pelo nome (dois no diário, um na interface, e o sorteio) contradizem a regra nova. Ganham a resposta explícita; as verificações de XP continuam iguais.
 - `jogo/combate` mexe em `GameScreen.tsx` e `battle.ts`: a mudança ali é mínima, para não dificultar a junção futura.
+
+## Achados durante a correção
+
+- **Marcação órfã impedia restaurar o backup** (consequência do P8): a exportação deixa de levar marcações de tarefas que não existem.
+- **Trocar o início da semana apagava o XP semanal de hoje:** as marcações da semana contam com os dois inícios.
+- **Depois do toque na tela velha (P7), a lista demorava até 30 segundos para mostrar o período novo:** agora mostra na hora.
+- **Regravar a mesma contagem valia como gesto novo:** não vale mais.
+- **L1 por duas edições** (mensal de 2×, com uma feita, vira diária e volta de 1×) concluía sem render, e **excluir e recriar** uma tarefa já coberta podia render de novo: a marcação guarda quantas vezes eram pedidas quando a tarefa saiu do período. Os dois últimos foram achados pelo modelo de referência.

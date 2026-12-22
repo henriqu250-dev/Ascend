@@ -281,6 +281,7 @@ export function isRoutineCheckRecord(v: unknown): v is RoutineCheck {
     (v.count as number) >= 1 &&
     (v.count as number) <= TIMES_MAX &&
     isDayKey(v.lastDay) &&
-    isIsoDateTime(v.lastAt)
+    isIsoDateTime(v.lastAt) &&
+    (v.asked === undefined || (Number.isInteger(v.asked) && (v.asked as number) >= 1 && (v.asked as number) <= TIMES_MAX))
   );
 }

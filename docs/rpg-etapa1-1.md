@@ -23,6 +23,7 @@ Corrige L1, L2, L3 e L5 da auditoria do commit `b5c71ab`. Curvas de XP, bônus d
 
 - Banco v12: store `gameJournal` (no backup) e o campo `activity` em cada item (o próprio id para os que já existiam).
 - `gameJournal` guarda um registro por dia aberto, que dura 30 dias (enquanto o relógio ainda pode voltar e reabrir o dia), e um por atividade excluída ou renomeada.
+- A marcação de um período de onde a tarefa saiu guarda quantas vezes eram pedidas (`asked`).
 - O dia fechado pode ter `withdrawn`: as tarefas tiradas ou facilitadas nele.
 - Código: `src/domain/game/journal.ts`, `ledger.ts`, `src/features/game/load.ts` (`keepBeforeChange`) e `src/features/routine/state.ts`.
 

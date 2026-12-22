@@ -5,12 +5,13 @@
 ## Estado atual
 
 **RPG, Etapa 1.1: correções da progressão (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Regras, dados e limitações: `docs/rpg-etapa1-1.md`.
+- **Auditoria de 22/12 (P1 a P10) corrigida:** causas e desenho em `docs/rpg-etapa1-1-correcoes.md`. O XP só nasce de um gesto; o app pergunta se uma tarefa recriada é a mesma; a Rotina não depende do Treino; importar um backup atualiza a tela.
 - **L1:** diminuir as vezes de uma tarefa já feita dá o XP dela no dia da edição.
 - **L2:** a tarefa tem identidade própria; trocar o período ou excluir e criar de novo não rende XP no mesmo trecho.
 - **L3:** o histórico mostra conquistado, incompletude, queda e saldo.
 - **L5:** o que foi concluído hoje não muda com edições, e tirar uma tarefa pendente não faz o dia virar perfeito.
 - Banco v12 (store `gameJournal`).
-- **Testes** (`npm test` completo): 662 de unidade e 242 no navegador.
+- **Testes** (`npm test` completo): 692 de unidade e 250 no navegador.
 
 **RPG, Etapa 1: atributos, experiência e progressão (21/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Nada enviado ao GitHub nem publicado (versão continua 0.6.0-dev.5). Plano, resultado e limitações: `docs/rpg-etapa1-plano.md`; regras: `docs/jogo.md`.
 - **Dia fechado:** o que cada dia valeu fica gravado na virada (banco v11, store `gameDays`, no backup). Mexer na Rotina não muda mais o passado.
