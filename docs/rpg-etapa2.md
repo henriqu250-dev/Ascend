@@ -1,6 +1,6 @@
 # RPG, Etapa 2: missões secundárias, NPCs e diálogos
 
-Feita em 22/12/2026 no ramo `jogo/progressao`. Só local.
+Feita em 22/12/2026 no ramo `jogo/progressao`. **Aprovada por Henrique em 22/12/2026; referência: commit `7420bf7`.** Só local.
 
 ## Como funciona
 
@@ -40,3 +40,9 @@ O sorteio tira o que já foi concluído dentro do intervalo, as últimas três o
 - Não há ícones oficiais de XP e moeda no estilo cartoon: a recompensa usa texto.
 - A conclusão é pela palavra do usuário; o app não confere a atividade.
 - O combate continua em pixel art até a etapa dele.
+
+## Ocorrência registrada nos testes (22/12/2026)
+
+Na rodada completa em `7420bf7`, 5 dos 263 testes de navegador falharam, todos em `tests/e2e/game.test.ts`: depois de salvar uma tarefa, a aba Jogo não apareceu em 30 s, e os quatro seguintes dependiam desse. O mesmo arquivo passou nas cinco repetições seguintes.
+
+**Suspeita, não comprovada:** instabilidade do teste. A folha de edição, ao fechar, volta um passo no histórico do navegador, e o teste troca de aba no mesmo instante. Se voltar a acontecer, começar por aí.

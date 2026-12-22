@@ -4,13 +4,18 @@
 
 ## Estado atual
 
-**RPG, Etapa 2: missões secundárias, NPCs e diálogos (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Regras, valores e limitações: `docs/rpg-etapa2.md`.
+**RPG, Etapa 3: combate (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Como funciona, valores e limitações: `docs/rpg-etapa3.md`.
+- **Combate em cartoon 2D**, com o campo, o herói, 20 inimigos e os 3 chefes da prancha oficial, no mesmo diretor de encontros.
+- **Categorias:** hábito (pequeno, um golpe), refeição (comum, dois), treino (forte, golpe especial), missão da vila (conforme a recompensa). Cada atividade luta uma vez só.
+- XP, moedas, níveis, vida e banco não mudaram.
+- **Próxima etapa** (animações do herói) só com autorização.
+
+**RPG, Etapa 2: missões secundárias, NPCs e diálogos (22/12/2026), no ramo `jogo/progressao`, aprovada por Henrique; referência `7420bf7`.** Só local. Regras, valores e limitações: `docs/rpg-etapa2.md`.
 - **Dez moradores da prancha oficial** oferecem uma missão por dia, a partir do nível 2, numa cena da vila em estilo cartoon. Aceitar, recusar, concluir com confirmação, prazo e histórico.
 - **Recompensa** (XP no nível e em um atributo, e moeda) paga uma vez, também com duas abas.
 - **Personalidade e memória:** cada morador tem voz própria e lembra do que você fez, recusou ou deixou passar; dá para visitar quem já conheceu.
 - 20 missões configuráveis em `src/domain/game/missoes-lista.ts`; vozes em `vozes.ts`. Banco v13 (store `missions`, no backup).
-- **Para aprovar:** valores das recompensas, início no nível 2, textos das missões.
-- **Próxima etapa** (combate) só com autorização.
+- Ocorrência de instabilidade nos testes de navegador registrada em `docs/rpg-etapa2.md`.
 
 **RPG, Etapa 1.1: correções da progressão (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Regras, dados e limitações: `docs/rpg-etapa1-1.md`.
 - **Auditoria de 22/12 (P1 a P10) corrigida:** causas e desenho em `docs/rpg-etapa1-1-correcoes.md`. O XP só nasce de um gesto; o app pergunta se uma tarefa recriada é a mesma; a Rotina não depende do Treino; importar um backup atualiza a tela.

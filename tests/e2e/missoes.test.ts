@@ -105,6 +105,8 @@ describe("missões da vila", () => {
       const badge = page.locator(".mission-badge");
       await badge.waitFor();
       const before = await hud(page);
+      await button(page, "Desafio das flexões: Missão, 15 XP, de pé").waitFor();
+      await page.waitForFunction(() => !(globalThis as unknown as { __ascendEncounter: { presenting: boolean } }).__ascendEncounter.presenting);
       assert.deepEqual([before.level, (await missions(page)).map((m) => m.status)], [2, ["aceita"]]);
 
       await badge.click();
@@ -117,6 +119,9 @@ describe("missões da vila", () => {
       assert.match(await talk(page).innerText(), /\+15 XP[\s\S]*Força[\s\S]*\+1 moeda/);
       await button(page, "Voltar ao jogo").click();
       await page.waitForFunction(() => location.hash === "#/jogo");
+      // a missão também estava em campo: agora o inimigo dela cai, sem entrar no placar da onda
+      await page.waitForFunction(() => (globalThis as unknown as { __ascendEncounter: { started: string[] } }).__ascendEncounter.started.includes("golpe:missao:2026-12-15"));
+      assert.match((await page.locator(".game-stage canvas[role=img]").getAttribute("aria-label"))!, /0 de 1 inimigo derrubado\. Placar 0 a 0/);
       await page.locator(".game-stage canvas[role=img]").waitFor();
       assert.equal(await badge.count(), 0);
       const paid = { level: 2, xp: before.xp + 15, coins: before.coins + 1 };

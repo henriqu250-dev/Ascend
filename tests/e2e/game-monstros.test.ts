@@ -1,9 +1,8 @@
-// Monstros vivos, fase 2, no app real: o backup sintético de tests/e2e/support/cobranca.ts (restaurado pela tela de
-// backup) deixa ontem por fazer um hábito, uma refeição e o treino — que viram esqueleto, slime e lobo. Na primeira
-// visita do dia: a cobrança (os três atacam o herói um por vez, o dano sai no golpe, cada um vai embora do seu jeito)
-// e depois as entradas de hoje, com os eventos de cada quadro na ordem; a espera repete em ciclos. Depois: o treino
-// feito derruba o lobo (ganido, as patas cedem, tomba, blocos), e o hábito e a refeição derrubam o esqueleto e o
-// slime. Nenhum erro no console. O relógio da página fica num dia escolhido (o treino daquele dia vira lobo).
+// O combate por categoria no app real (RPG, Etapa 3): o backup sintético de tests/e2e/support/cobranca.ts (restaurado pela
+// tela de backup) deixa ontem por fazer um hábito, uma refeição e o treino. Na primeira visita do dia: a cobrança (os três
+// de ontem atacam um por vez, o dano sai no golpe, cada um vai embora) e as entradas de hoje. Depois: o treino feito cai
+// com o golpe especial, a refeição com dois golpes, o hábito com um, e a missão aceita também vira luta. Cada luta
+// acontece uma vez só. Nenhum erro no console.
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,6 +11,7 @@ import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { addDays } from "../../src/domain/time/dates.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
 import { buildApp, passOffer } from "./support/app.ts";
+import { AREA_STRENGTH, enemyFor } from "../../src/domain/game/bestiario.ts";
 import { cobrancaBackup, wolfDay, type CobrancaFixture } from "./support/cobranca.ts";
 
 type Stats = { dayKey: string; started: string[]; presenting: boolean; cues: string[]; peek: () => { key: string; sprite: string; mode: string; frame: number }[] };
@@ -94,7 +94,7 @@ describe("monstros vivos no app real", () => {
     done = await cobrancaBackup(DAY, version, { trainingDone: true });
   });
 
-  test("cobrança: os três de ontem atacam um por vez, o dano sai no golpe e cada um vai embora; depois as entradas de hoje, na ordem dos quadros, e a espera em ciclos", async () => {
+  test("cobrança: os três de ontem atacam um por vez, o dano sai no golpe e cada um vai embora; depois as entradas de hoje", async () => {
     const { ctx, p, errs } = await openDay();
     try {
       await goOn(p, "#/inicio");
@@ -107,7 +107,12 @@ describe("monstros vivos no app real", () => {
       // durante a cobrança: os três de ontem de pé, cada um com o seu desenho
       const during = await until(p, (s) => s.actors.filter((a) => a.key.startsWith("ontem:")).length === 3, "os monstros de ontem aparecerem");
       assert.equal(during.dayKey, DAY);
-      assert.deepEqual(during.actors.filter((a) => a.key.startsWith("ontem:")).map((a) => a.sprite).sort(), ["monstros/esqueleto", "monstros/lobo", "monstros/slime"]);
+      const foe = (area: keyof typeof AREA_STRENGTH, key: string) => enemyFor(AREA_STRENGTH[area], key, YESTERDAY).id;
+      assert.deepEqual(Object.fromEntries(during.actors.filter((a) => a.key.startsWith("ontem:")).map((a) => [a.key, a.sprite])), {
+        [ontem.habit]: foe("rotina", fixture.keys.habit),
+        [ontem.meal]: foe("alimentacao", fixture.keys.meal),
+        [ontem.wolf]: foe("treino", `treino:${YESTERDAY}`),
+      });
       assert.equal(during.started[0], "cobranca", "a cobrança é o primeiro ato");
 
       const s = await until(p, (x) => [hoje.habit, hoje.meal, hoje.wolf].every((k) => x.started.includes(`entrada:${k}`)) && !x.presenting, "a cobrança e as três entradas");
@@ -121,32 +126,21 @@ describe("monstros vivos no app real", () => {
         const before = cues[h.i - 1]!;
         assert.deepEqual([before.kind, before.key, before.name], ["frame", h.key, "golpe"], `o dano de ${h.key} sai junto com o quadro do golpe`);
       }
-      // cada um vai embora: o lobo foge (evento no 1º quadro da saída)
-      assert.ok(cues.findIndex((c) => c.kind === "frame" && c.key === ontem.wolf && c.name === "foge") > hits.find((h) => h.key === ontem.wolf)!.i);
       // as entradas de hoje só depois da cobrança, e cada uma com os eventos dos quadros na ordem
-      const firstEntrance = cues.findIndex((c) => c.kind === "entrance");
+      const firstEntrance = cues.findIndex((c) => c.name === "surge");
       assert.ok(firstEntrance > Math.max(...hits.map((h) => h.i)), "entradas depois de todos os golpes da cobrança");
-      assert.deepEqual(framesOf(s.cues, hoje.wolf).slice(0, 10), ["corre", "passo", "passo", "passo", "passo", "passo", "trota", "pisa", "derrapa", "rosna"]);
-      assert.deepEqual(framesOf(s.cues, hoje.habit).slice(0, 10), ["flutua", "encaixe_pernas", "encaixe_bacia", "encaixe_tronco", "encaixe_bracos", "encaixe_cranio", "espada", "pega", "estalo", "estalo"]);
-      assert.deepEqual(framesOf(s.cues, hoje.meal).slice(0, 5), ["gota", "gota", "gota", "pouso", "pouso"]);
+      for (const key of Object.values(hoje)) assert.deepEqual(framesOf(s.cues, key), ["surge", "pouso"], "chega e é apresentado");
       // terminou: os de ontem foram embora; os de hoje esperam
       assert.equal(s.actors.filter((a) => a.key.startsWith("ontem:")).length, 0);
       assert.deepEqual(s.actors.map((a) => a.mode).sort(), ["idle", "idle", "idle"]);
 
-      // a espera do lobo repete em ciclos: rosna e arranha a cada volta
-      const rosna0 = framesOf(s.cues, hoje.wolf).filter((n) => n === "rosna").length;
-      await p.waitForTimeout(4600);
-      const later = await stats(p);
-      const wolfLater = framesOf(later.cues, hoje.wolf);
-      assert.ok(wolfLater.filter((n) => n === "rosna").length - rosna0 >= 2, `rosnou ${wolfLater.filter((n) => n === "rosna").length - rosna0} vezes em 4,6 s`);
-      assert.ok(wolfLater.filter((n) => n === "arranha").length >= 2);
       assert.deepEqual(errs, []);
     } finally {
       await ctx.close();
     }
   });
 
-  test("dano e derrota no app: o treino feito derruba o lobo; o hábito e a refeição, o esqueleto e o slime; a cobrança não volta", async () => {
+  test("cada categoria cai do seu jeito, uma vez só: treino com o golpe especial, refeição com dois golpes, hábito com um", async () => {
     const { ctx, p, errs } = await openDay();
     try {
       await goOn(p, "#/inicio");
@@ -157,12 +151,9 @@ describe("monstros vivos no app real", () => {
       await restore(p, done);
       await goOn(p, "#/jogo");
       const wolf = `treino:${DAY}`;
-      const s1 = await until(p, (x) => x.cues.some((c) => c === `defeatEnd:${wolf}:`), "a derrota do lobo terminar");
-      const w = framesOf(s1.cues, wolf);
-      // ganido (1º quadro do dano), as patas cedem (1º quadro da derrota), tomba, e só então os blocos
-      for (const n of ["ganido", "cede", "tomba"]) assert.ok(w.includes(n), `o lobo não teve "${n}" (${w.join(",")})`);
-      const order = s1.cues.map(parse).map((c) => `${c.kind}:${c.name}`);
-      assert.ok(order.lastIndexOf("frame:tomba") < order.lastIndexOf("defeatEnd:"), "os blocos só depois de tombar");
+      const s1 = await until(p, (x) => x.cues.some((c) => c === `defeatEnd:${wolf}:`), "a derrota do treino terminar");
+      const fightOf = (cues: string[], key: string) => cues.map(parse).filter((c) => c.key === key && c.kind !== "frame").map((c) => c.kind);
+      assert.deepEqual(fightOf(s1.cues, wolf), ["windup", "slash", "impact", "defeatEnd"]);
       // o app foi reaberto (o registro de efeitos recomeça): a cobrança, já mostrada, não volta
       assert.equal(s1.cues.filter((c) => c.startsWith("chargeHit:")).length, 0, "a cobrança não volta");
       assert.ok(!s1.started.includes("cobranca"));
@@ -175,12 +166,20 @@ describe("monstros vivos no app real", () => {
       await goOn(p, "#/alimentacao");
       await p.getByRole("button", { name: "Marcar Café da manhã como consumida" }).click();
       await goOn(p, "#/jogo");
-      const s2 = await until(p, (x) => [fixture.keys.habit, fixture.keys.meal].every((k) => x.cues.includes(`defeatEnd:${k}:`)), "as derrotas do esqueleto e do slime");
-      const sk = framesOf(s2.cues, fixture.keys.habit);
-      assert.ok(sk.includes("cai") && sk.includes("desmonta"), `esqueleto: ${sk.slice(-6).join(",")}`);
-      assert.ok(framesOf(s2.cues, fixture.keys.meal).includes("espirro"));
+      const s2 = await until(p, (x) => [fixture.keys.habit, fixture.keys.meal].every((k) => x.cues.includes(`defeatEnd:${k}:`)), "as derrotas do hábito e da refeição");
+      assert.deepEqual(fightOf(s2.cues, fixture.keys.habit), ["slash", "impact", "defeatEnd"]);
+      assert.deepEqual(fightOf(s2.cues, fixture.keys.meal), ["slash", "hurt", "slash", "impact", "defeatEnd"]);
+      // o registro é o da sessão inteira: a luta do treino está lá uma vez só
+      assert.deepEqual(fightOf(s2.cues, wolf), ["windup", "slash", "impact", "defeatEnd"], "o treino já caiu: não luta de novo");
       await p.waitForTimeout(400);
       assert.equal((await stats(p)).actors.length, 0, "os derrotados saíram da cena");
+      // reabrir não repete nenhuma luta nem muda o que foi ganho
+      const label = await p.locator(".game-stage canvas[role=img]").getAttribute("aria-label");
+      await p.reload();
+      await p.locator(".game-stage canvas[role=img]").waitFor();
+      await p.waitForTimeout(1200);
+      assert.deepEqual((await stats(p)).started, []);
+      assert.equal(await p.locator(".game-stage canvas[role=img]").getAttribute("aria-label"), label);
       assert.deepEqual(errs, []);
     } finally {
       await ctx.close();

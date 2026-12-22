@@ -1,0 +1,81 @@
+// Combate cartoon (RPG, Etapa 3): onde cada um fica no campo, em pixels da tela. O chão da arte vai de 61% a 91% da altura.
+// Cada inimigo ganha um lugar e fica nele até cair: quem sobra não troca de posição no meio da luta. Puro.
+import type { Strength } from "../../../domain/game/bestiario.ts";
+import { CREATURES, HERO, type CreatureId } from "./elenco.ts";
+
+export interface Spot {
+  x: number;
+  y: number;
+}
+export interface Field {
+  W: number;
+  H: number;
+  /** Altura do herói na tela: a régua de todos os outros. */
+  tall: number;
+  hero: Spot;
+  boss: Spot;
+  slots: readonly Spot[];
+  /** Com o chefe em campo. */
+  slotsWithBoss: readonly Spot[];
+}
+
+export const SLOTS = 6;
+export const SLOTS_WITH_BOSS = 3;
+
+const STANDING = [[0.55, 0.885], [0.7, 0.795], [0.87, 0.885], [0.5, 0.715], [0.9, 0.735], [0.68, 0.675]] as const;
+const LYING = [[0.5, 0.9], [0.66, 0.815], [0.82, 0.91], [0.52, 0.735], [0.91, 0.765], [0.74, 0.7]] as const;
+const FRONT = [[0.45, 0.9], [0.66, 0.91], [0.88, 0.9]] as const;
+
+export function fieldFor(W: number, H: number): Field {
+  const wide = W > H;
+  const at = ([x, y]: readonly [number, number]): Spot => ({ x: Math.round(x * W), y: Math.round(y * H) });
+  const tall = Math.round(Math.max(76, Math.min(250, wide ? Math.min(H * 0.27, W * 0.2) : Math.min(H * 0.205, W * 0.42))));
+  return {
+    W,
+    H,
+    tall,
+    hero: at(wide ? [0.24, 0.84] : [0.19, 0.81]),
+    boss: at(wide ? [0.72, 0.8] : [0.67, 0.78]),
+    slots: (wide ? LYING : STANDING).map(at),
+    slotsWithBoss: FRONT.map(at),
+  };
+}
+
+/** Os fortes ficam no centro; os pequenos, em volta. */
+const WANTS: Record<Strength, readonly number[]> = { forte: [1, 0, 2, 4, 3, 5], normal: [0, 2, 1, 4, 3, 5], pequeno: [2, 3, 5, 4, 0, 1] };
+
+/** Os lugares de quem está em campo: quem já tinha um continua nele; quem chega pega o melhor livre para a sua força. */
+export function assignSlots(held: ReadonlyMap<string, number>, present: readonly { key: string; strength: Strength }[], count: number): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const p of present) {
+    const slot = held.get(p.key);
+    if (slot !== undefined && slot < count && ![...out.values()].includes(slot)) out.set(p.key, slot);
+  }
+  for (const p of present) {
+    if (out.has(p.key)) continue;
+    const taken = new Set(out.values());
+    const free = WANTS[p.strength].find((i) => i < count && !taken.has(i));
+    if (free !== undefined) out.set(p.key, free);
+  }
+  return out;
+}
+
+/** Tamanho na tela: a proporção do desenho nunca muda; se não couber na largura, diminui inteiro. */
+export function sizeOf(id: CreatureId, f: Field): { w: number; h: number; hover: number } {
+  const c = CREATURES[id];
+  let h = c.tall * f.tall;
+  let w = (h * c.w) / c.h;
+  const max = f.W * (c.tall > 1 ? 0.64 : 0.44);
+  if (w > max) {
+    h *= max / w;
+    w = max;
+  }
+  return { w, h, hover: (c.hover ?? 0) * f.tall };
+}
+
+/** Os pés, com o corpo inteiro dentro da tela. */
+export function placed(spot: Spot, w: number, f: Field): Spot {
+  return { x: Math.round(Math.max(w / 2 + 6, Math.min(f.W - w / 2 - 6, spot.x))), y: spot.y };
+}
+
+export const heroWidth = (f: Field): number => (f.tall * HERO.lado.w) / HERO.lado.h;

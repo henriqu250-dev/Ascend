@@ -196,11 +196,11 @@ export class BattleScene implements ActRunner {
       const spot = this.spotFor(s, P, a);
       if (!spot) continue;
       if (!a.rig.framed) {
-        draws.push({ key: a.sprite, x: spot.x, y: spot.y, scale: spot.scale });
+        draws.push({ key: a.sprite as SpriteKey, x: spot.x, y: spot.y, scale: spot.scale });
         continue;
       }
       const pos = motion ? this.posOf(a, spot, t, L) : standStill(spot);
-      draws.push({ key: a.sprite, x: pos.x, y: pos.y, scale: spot.scale, flip: pos.flip, paint: () => this.drawFramed(ctx, s, a, pos, spot.scale, t, motion) });
+      draws.push({ key: a.sprite as SpriteKey, x: pos.x, y: pos.y, scale: spot.scale, flip: pos.flip, paint: () => this.drawFramed(ctx, s, a, pos, spot.scale, t, motion) });
     }
     draws.sort((a, b) => a.y - b.y);
     for (const dr of draws) {
@@ -258,12 +258,12 @@ export class BattleScene implements ActRunner {
   private drawFramed(ctx: CanvasRenderingContext2D, s: Stage, a: MonsterActor, pos: Pos, scale: number, t: number, motion: boolean): void {
     const data = a.rig.framed!;
     const idx = motion ? a.frame(t) : data.clips.idle.frames[0]!;
-    const place = spritePlace(s, { key: a.sprite, x: pos.x, y: pos.y, scale, flip: pos.flip });
+    const place = spritePlace(s, { key: a.sprite as SpriteKey, x: pos.x, y: pos.y, scale, flip: pos.flip });
     const r = frameRect(data, idx, place, pos.flip);
     const img = this.sheets[data.sheets[r.sheet]!];
     if (!img) {
       // folha ainda não chegou: a pose oficial (o quadro 0 da espera é ela)
-      drawSprite(ctx, s, this.images, { key: a.sprite, x: pos.x, y: pos.y, scale, flip: pos.flip });
+      drawSprite(ctx, s, this.images, { key: a.sprite as SpriteKey, x: pos.x, y: pos.y, scale, flip: pos.flip });
       return;
     }
     drawFrameRect(ctx, img, r, pos.flip);
@@ -281,7 +281,7 @@ export class BattleScene implements ActRunner {
     const spot = this.spotFor(s, this.placedLayout(s, d.standing()), a);
     if (!spot) return;
     const pos = this.posOf(a, spot, t, L);
-    const place = spritePlace(s, { key: a.sprite, x: pos.x, y: pos.y, scale: spot.scale, flip: pos.flip });
+    const place = spritePlace(s, { key: a.sprite as SpriteKey, x: pos.x, y: pos.y, scale: spot.scale, flip: pos.flip });
     const w = a.rig.framed?.size.w ?? 0;
     specs.forEach((f, i) => {
       const seed = Math.floor(t) * 7 + i;

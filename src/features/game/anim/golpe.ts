@@ -4,6 +4,14 @@ import type { HeroState } from "./clips/hero.ts";
 
 export const STRIKE = { walk: 380, wait: 20, back: 380, after: 330, gap: 1300 } as const;
 export const HIT_STOP_MS = 90;
+/** Entre um golpe e o próximo no mesmo inimigo. */
+export const COMBO_GAP = 320;
+
+/** Como o herói bate: quantos golpes e quanto tempo prepara antes do primeiro. */
+export interface StrikeStyle {
+  hits: number;
+  windup: number;
+}
 
 export interface DefeatPlan {
   key: string;
@@ -11,6 +19,8 @@ export interface DefeatPlan {
   go: number;
   arrive: number;
   impact: number;
+  /** Todos os impactos, em ordem (o último é `impact`). */
+  hits?: readonly number[];
   back: number;
   home: number;
   /** Onde o herói para (pixels lógicos): ao lado do monstro, na mesma linha do chão que ele. */

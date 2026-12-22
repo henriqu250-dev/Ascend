@@ -3,7 +3,6 @@
 // derrota vira escondido) vêm do `next` de cada estado no rig.
 import { clipDuration, eventsBetween, frameAt, type Clip } from "../clip.ts";
 import { Animator, type AnimEvent } from "../machine.ts";
-import type { SpriteKey } from "../../sprites/manifest.ts";
 import { MONSTER_STATES, type MonsterRig, type MonsterState } from "./registro.ts";
 
 export { MONSTER_STATES, type MonsterState } from "./registro.ts";
@@ -20,7 +19,7 @@ const ALLOWED: Record<MonsterState, readonly MonsterState[]> = {
 
 export class MonsterActor {
   readonly key: string;
-  readonly sprite: SpriteKey;
+  readonly sprite: string;
   readonly rig: MonsterRig;
   /** A fila de monstros de pé quando ele foi derrubado: continua desenhado naquele lugar durante o dano e a derrota. */
   placedIn: readonly string[] | null = null;
@@ -32,7 +31,7 @@ export class MonsterActor {
   private exitFresh = false;
   private exitDone = false;
 
-  constructor(key: string, sprite: SpriteKey, rig: MonsterRig, t: number) {
+  constructor(key: string, sprite: string, rig: MonsterRig, t: number) {
     for (const s of MONSTER_STATES) if (!rig.states[s]) throw new Error(`rig de ${sprite} sem o estado ${s}`);
     this.key = key;
     this.sprite = sprite;

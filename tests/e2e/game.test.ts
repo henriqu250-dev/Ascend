@@ -292,7 +292,8 @@ describe("Jogo", () => {
     await reset();
     await page.waitForTimeout(2000);
     const calm = await stats();
-    assert.ok(calm.frames >= 25 && calm.frames <= 60, `ambiente: 2 s com ${calm.frames} quadros (pede 24 por segundo, não 60)`);
+    // o combate cartoon espera a 30 quadros por segundo (Etapa 3; antes eram 24): a folga é a da medição
+    assert.ok(calm.frames >= 25 && calm.frames <= 66, `ambiente: 2 s com ${calm.frames} quadros (pede 30 por segundo, não 60)`);
     const shot2 = await canvas.screenshot();
     assert.ok(!shot1.equals(shot2), "o cenário mudou sozinho (vento, chama, vaga-lumes)");
     const cdp = await context.newCDPSession(page);
@@ -347,7 +348,8 @@ describe("Jogo", () => {
       // Cada pixel da arte vira um quadrado inteiro de pixels da tela (sem borrar).
       const px = await canvas.evaluate((c) => ({ w: (c as HTMLCanvasElement).width, cssW: c.getBoundingClientRect().width, dpr: devicePixelRatio, style: getComputedStyle(c).imageRendering }));
       assert.ok(Math.abs(px.w - px.cssW * px.dpr) < 0.5, `${hash}: canvas ${px.w} para ${px.cssW}px × ${px.dpr}`);
-      assert.equal(px.style, "pixelated");
+      // o combate já é cartoon (Etapa 3), com a arte suavizada; as salas ainda são em pixel art
+      assert.equal(px.style, hash === "#/jogo" ? "auto" : "pixelated");
     }
   });
 

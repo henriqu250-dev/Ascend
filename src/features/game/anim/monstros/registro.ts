@@ -121,7 +121,7 @@ export function framedDataFor(sprite: SpriteKey): FramedRigData | undefined {
   return FRAMED[sprite]?.data;
 }
 
-export function rigFor(sprite: SpriteKey): MonsterRig {
-  const f = FRAMED[sprite];
+export function rigFor(sprite: string): MonsterRig {
+  const f = FRAMED[sprite as SpriteKey];
   return f ? framedRig(f.data, f.choreo) : stillRig();
 }

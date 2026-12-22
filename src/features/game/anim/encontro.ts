@@ -5,12 +5,11 @@
 // cada momento ficam com quem pinta (ActRunner); o diretor só decide o que acontece e quando.
 import { finishAll, markStarted, mergeSeen, observe, planVisit, type Act, type EncounterSeen, type VisitInput } from "../../../domain/game/encontro.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
-import type { SpriteKey } from "../sprites/manifest.ts";
 import { Camera } from "./camera.ts";
 import { HERO_STATES } from "./clips/hero.ts";
 import { GameClock } from "./clock.ts";
 import { FxSystem, slashImpactDelay } from "./fx.ts";
-import { STRIKE, type DefeatPlan } from "./golpe.ts";
+import { COMBO_GAP, STRIKE, type DefeatPlan, type StrikeStyle } from "./golpe.ts";
 import { clipDuration } from "./clip.ts";
 import { Animator } from "./machine.ts";
 import { MonsterActor } from "./monstros/actor.ts";
@@ -34,6 +33,10 @@ export type Cue =
   | { kind: "bossIntro" }
   | { kind: "charge"; keys: string[]; amount: number }
   | { kind: "slash"; key: string; order: string[] }
+  /** Golpe especial: o herói prepara por `ms` antes de bater. */
+  | { kind: "windup"; key: string; ms: number }
+  /** Golpe que ainda não derruba (`n` a partir de 1). */
+  | { kind: "hurt"; key: string; n: number }
   | { kind: "impact"; key: string; order: string[] }
   | { kind: "rest"; keys: string[]; order: string[] }
   | { kind: "bossDefeat" }
@@ -46,19 +49,20 @@ export type Cue =
 
 export interface ActRunner {
   /** Onde o herói para para golpear o monstro `key` (pixels lógicos), com a tela como está (`order`). */
-  strikeTarget(key: string, order: readonly string[]): { tx: number; ty: number } | null;
+  strikeTarget(key: string, order: readonly string[]): { tx: number; ty: number; style?: StrikeStyle } | null;
   /** Os efeitos de um momento (montagem, corte, impacto, faíscas, texto...). */
   cue(cue: Cue, t: number, now: number): void;
 }
 
 export interface Cast {
-  spriteOf(key: string): SpriteKey;
+  /** O desenho de cada tarefa (quem pinta sabe o que é). */
+  spriteOf(key: string): string;
   /** O chefe de hoje (se veio). */
-  boss: SpriteKey | null;
+  boss: string | null;
   /** O rig de cada sprite (padrão: o registro; os testes passam um rig próprio). */
-  rig?: (sprite: SpriteKey) => MonsterRig;
+  rig?: (sprite: string) => MonsterRig;
   /** O monstro que cada tarefa perdida ontem tinha (para a cobrança); sem isso, a cobrança é a da fase 1. */
-  chargeSprite?: (key: string) => SpriteKey | null;
+  chargeSprite?: (key: string) => string | null;
 }
 
 /** Medidas para os testes no navegador (não guardam nada). */
@@ -340,9 +344,10 @@ export class EncounterDirector {
         return;
       }
       case "bossIntro": {
-        this.actors.get(BOSS_KEY)?.to("spawn", at);
+        const boss = this.actors.get(BOSS_KEY);
+        boss?.to("spawn", at);
         runner.cue({ kind: "bossIntro" }, at, now);
-        this.finishAt(act, at + ACT_MS.bossIntro);
+        this.finishAt(act, at + Math.max(ACT_MS.bossIntro, boss?.rig.framed ? boss.rig.entranceMs : 0));
         return;
       }
       case "charge": {
@@ -385,17 +390,29 @@ export class EncounterDirector {
     this.strikesInRun += 1;
     const go = at;
     const arrive = go + STRIKE.walk;
-    const impact = arrive + STRIKE.wait + slashImpactDelay();
+    const { hits: count, windup } = target.style ?? { hits: 1, windup: 0 };
+    const first = arrive + STRIKE.wait + windup;
+    const hits = Array.from({ length: count }, (_, i) => first + slashImpactDelay() + i * COMBO_GAP);
+    const impact = hits.at(-1)!;
     const back = impact + STRIKE.after;
-    const plan: DefeatPlan = { key: act.key, go, arrive, impact, back, home: back + STRIKE.back, tx: target.tx, ty: target.ty };
+    const plan: DefeatPlan = { key: act.key, go, arrive, impact, hits, back, home: back + STRIKE.back, tx: target.tx, ty: target.ty };
     this.strikes.push(plan);
-    this.schedule(arrive + STRIKE.wait, (n) => runner.cue({ kind: "slash", key: act.key, order }, arrive + STRIKE.wait, n));
+    if (windup > 0) this.schedule(arrive + STRIKE.wait, (n) => runner.cue({ kind: "windup", key: act.key, ms: windup }, arrive + STRIKE.wait, n));
+    hits.forEach((h, i) => {
+      const slash = h - slashImpactDelay();
+      this.schedule(slash, (n) => runner.cue({ kind: "slash", key: act.key, order }, slash, n));
+      if (h === impact) return;
+      this.schedule(h, (n) => {
+        this.actors.get(act.key)?.to("hit", h);
+        runner.cue({ kind: "hurt", key: act.key, n: i + 1 }, h, n);
+      });
+    });
     this.schedule(impact, (n) => {
       runner.cue({ kind: "impact", key: act.key, order }, impact, n);
       this.knockOut(act.key, impact, order);
     });
     this.busyUntil = Math.max(this.busyUntil, plan.home);
-    this.finishAt(act, go + STRIKE.gap);
+    this.finishAt(act, Math.max(go + STRIKE.gap, plan.home + 80));
   }
 
   /**

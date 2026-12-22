@@ -16,7 +16,7 @@ export interface Painter {
 export const paintStats = { frames: 0, totalMs: 0, maxMs: 0, reset() { this.frames = 0; this.totalMs = 0; this.maxMs = 0; } };
 (globalThis as { __ascendPaint?: typeof paintStats }).__ascendPaint = paintStats;
 
-function prefersMotion(): boolean {
+export function prefersMotion(): boolean {
   return !(typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 
