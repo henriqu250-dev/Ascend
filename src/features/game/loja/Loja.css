@@ -1,0 +1,216 @@
+/* Lojinha, Inventário, Equipamento e Moedas: os mesmos cartões de papel com contorno das missões. */
+.loja {
+  --ink: #2b1d3a;
+  --paper: #fff8ea;
+  --well: #f0dfbf;
+  --soft: #5b4a6b;
+}
+.loja__balance {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-lg);
+}
+.loja__balance strong {
+  color: #ffd84a;
+  font-size: var(--text-hero);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.loja__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+.loja__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.item-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 93px;
+  height: 84px;
+  border-radius: 12px;
+  background: #f0dfbf;
+}
+.item-art img {
+  max-width: 76px;
+  max-height: 76px;
+}
+/* as peças são desenhos de cerca de 64 px: no tamanho delas, cada ponto fica nítido */
+.item-art[data-kind="peca"] img {
+  max-width: none;
+  max-height: none;
+  image-rendering: pixelated;
+}
+.item-art--none {
+  border: 2px dashed #a48f6a;
+  background: transparent;
+}
+
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(109px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  justify-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 7px 6px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.item-card__name {
+  align-self: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.item-card__status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffd84a;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.item-card[data-status="sem-moedas"] .item-card__status {
+  background: var(--well);
+}
+.item-card[data-status="em-uso"] .item-card__status {
+  background: #bfe8a8;
+}
+.item-card:is([data-status="guardado"], [data-status="sem-preco"], [data-status="sem-desenho"]) .item-card__status {
+  background: transparent;
+  color: var(--soft);
+}
+.item-card__count {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+.item-card:active,
+.slot:active {
+  transform: translateY(1px);
+}
+.item-card:focus-visible,
+.slot:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.slots {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.slot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 104px;
+  padding: 8px 14px 8px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.slot--empty {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+}
+.slot__text {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.slot__place {
+  color: var(--soft);
+  font-weight: 600;
+}
+.slot--empty .slot__place {
+  color: inherit;
+}
+.slot__name {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.slot__grow {
+  color: var(--soft);
+}
+.slot .progress-line {
+  background: var(--well);
+}
+.slot .progress-line__fill {
+  background: #7a5cd6;
+}
+
+.item-sheet {
+  display: grid;
+  gap: var(--space-4);
+}
+.item-sheet > .item-art {
+  justify-self: center;
+  width: auto;
+  min-width: 148px;
+  height: 148px;
+  padding: 0 12px;
+}
+.item-sheet > .item-art[data-kind="pet"] img {
+  max-width: 120px;
+  max-height: 120px;
+}
+.item-sheet > .item-art[data-kind="peca"] img {
+  zoom: 2;
+}
+.item-sheet p {
+  margin: 0;
+}
+.item-sheet__facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.item-sheet__facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.item-sheet__facts dt {
+  color: var(--text-muted);
+}
+.item-sheet__facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}

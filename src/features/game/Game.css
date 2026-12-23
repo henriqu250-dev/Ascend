@@ -27,9 +27,6 @@
 .game-stage[data-section="casa"] {
   background: #5a381a;
 }
-.game-stage[data-section="equipamento"] {
-  background: #464652;
-}
 
 .pixel-stage {
   position: absolute;

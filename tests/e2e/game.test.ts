@@ -228,12 +228,15 @@ describe("Jogo", () => {
     // o link troca o endereço na hora; o título troca no "hashchange", um instante depois (com a cena animando,
     // às vezes depois da leitura): espera o título, que continua sendo conferido
     await titleIs("Equipamento");
-    assert.equal(
-      await sceneLabel(),
-      "Espada de madeira: poder 0, +0 de Força. 0 de 10 pontos para Pedra. Armadura de madeira: 0 pontos; um dia ruim tira no máximo 50 XP e 50 de vida. Faltam 4 ondas limpas para Pedra.",
-      "a onda limpa de hoje já conta para a armadura",
-    );
-    await page.getByRole("link", { name: "Voltar ao combate" }).click();
+    const slots = page.getByRole("list", { name: "Em uso" }).locator(":scope > li");
+    await slots.first().waitFor();
+    assert.deepEqual(await slots.evaluateAll((l) => l.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim())), [
+      "Arma Espada de madeira +0 de Força de combate 0 de 10 pontos de recorde para Pedra",
+      "Armadura Armadura de madeira Ainda não protege: um dia ruim tira até 50 Faltam 4 ondas limpas para Pedra",
+      "Acessório Nenhum acessório",
+      "Companheiro Ninguém com você",
+    ], "a onda limpa de hoje já conta para a armadura");
+    await page.getByRole("link", { name: "Jogo", exact: true }).first().click();
     await page.waitForFunction(() => location.hash === "#/jogo");
     assert.match((await sceneLabel()) ?? "", /^Onda 1, nível 2\./);
   });
@@ -260,25 +263,28 @@ describe("Jogo", () => {
     await stage();
     await page.getByRole("link", { name: "Lojinha de bichinhos" }).click();
     await page.waitForFunction(() => location.hash === "#/jogo/loja");
-    assert.match((await sceneLabel()) ?? "", /^Lojinha\. 1 moeda\. Patinho: 2 moedas, Capivara: em breve, Gato: 3 moedas, /);
-    const cells = page.locator(".game-stage button[aria-pressed]");
-    assert.deepEqual(await cells.evaluateAll((b) => b.map((x) => x.getAttribute("aria-label"))), [
-      "Patinho, 2 moedas",
-      "Capivara, 2 moedas",
-      "Gato, 3 moedas",
-      "Raposa, 3 moedas",
-      "Cachorro caramelo, 5 moedas",
-      "Biscoito, 7 moedas",
-      "Dragãozinho, 10 moedas",
-      "Panda, 12 moedas",
-      "Lobo espiritual, 15 moedas",
+    const cards = page.getByRole("list", { name: "À venda" }).getByRole("button");
+    await cards.first().waitFor();
+    assert.deepEqual(await cards.evaluateAll((b) => b.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim())), [
+      "Patinho 2 moedas",
+      "Gato 3 moedas",
+      "Raposa 3 moedas",
+      "Cachorro caramelo 5 moedas",
+      "Dragãozinho 10 moedas",
+      "Lobo espiritual 15 moedas",
     ]);
-    await page.getByRole("button", { name: "Gato, 3 moedas" }).click();
-    const action = page.getByRole("button", { name: "Faltam 2" });
-    assert.equal(await action.getAttribute("aria-disabled"), "true", "1 moeda não compra o gato");
-    await page.getByRole("button", { name: "Capivara, 2 moedas" }).click();
-    assert.equal(await page.getByRole("button", { name: "Em breve" }).getAttribute("aria-disabled"), "true");
-    await page.getByRole("link", { name: "Voltar ao combate" }).click();
+    await page.getByRole("button", { name: "Gato 3 moedas" }).click();
+    const sheet = page.getByRole("dialog", { name: "Gato" });
+    assert.equal(await sheet.getByRole("button", { name: "Faltam 2 moedas" }).isDisabled(), true, "1 moeda não compra o gato");
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    await page.getByRole("list", { name: "Em breve" }).getByRole("button", { name: /^Capivara/ }).click();
+    const soon = page.getByRole("dialog", { name: "Capivara" });
+    await soon.getByText("O desenho ainda não chegou").waitFor();
+    assert.equal(await soon.getByRole("button", { name: /Comprar|Faltam/ }).count(), 0);
+    await page.keyboard.press("Escape");
+    await soon.waitFor({ state: "hidden" });
+    await page.getByRole("link", { name: "Jogo", exact: true }).first().click();
     await page.waitForFunction(() => location.hash === "#/jogo");
   });
 
@@ -337,8 +343,8 @@ describe("Jogo", () => {
     await context.setOffline(false);
   });
 
-  test("as quatro telas cabem no celular: sem rolagem, alvos de toque de 40px, pixels nítidos", async () => {
-    for (const hash of ["#/jogo", "#/jogo/equipamento", "#/jogo/casa", "#/jogo/loja"]) {
+  test("o combate e a Casa cabem no celular: sem rolagem, alvos de toque de 40px, pixels nítidos", async () => {
+    for (const hash of ["#/jogo", "#/jogo/casa"]) {
       await go(hash);
       const canvas = await stage();
       const a = await auditLayout(page);

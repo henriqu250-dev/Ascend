@@ -1,5 +1,7 @@
 # Jogo (aba Jogo, pixel art)
 
+> Desde a Etapa 6 (23/12/2026), Lojinha e Equipamento são as telas de `docs/rpg-etapa6.md`; o que está abaixo sobre os painéis delas em pixel art é histórico.
+
 Escopo aprovado em 15/12/2026. O documento completo, com esboços, está no artefato "ASCEND — Escopo do Jogo". Este arquivo guarda as regras que o código segue e o plano das etapas.
 
 ## Etapas

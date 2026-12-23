@@ -10,7 +10,7 @@ import { PALETTE } from "../../src/features/game/pixel/official.ts";
 import type { Pix } from "../../src/features/game/pixel/pix.ts";
 import { BASE_W, MIN_H, over, stageFor, touchRect, type Stage } from "../../src/features/game/pixel/stage.ts";
 import { battleLayout, battleSprites, battleUi, feetLine, type BattleModel, type BattleTask } from "../../src/features/game/scene/battle.ts";
-import { armoryUi, houseUi, shopAction, shopLayout, shopUi } from "../../src/features/game/scene/rooms.ts";
+import { houseUi } from "../../src/features/game/scene/rooms.ts";
 import { sceneView } from "../../src/features/game/anim/scenery.ts";
 import { SCENE_GEOMETRY } from "../../src/features/game/scene/cenario.manifest.ts";
 import { AREA_MONSTERS, monsterFor, monstersForWave, petSprite } from "../../src/features/game/sprites/cast.ts";
@@ -166,27 +166,12 @@ describe("combate", () => {
   });
 });
 
-describe("Casa, Equipamento e Lojinha", () => {
+describe("Casa", () => {
   const state = simulate([]);
   test("painéis só com cores da paleta", () => {
     const pal = new Set(PALETTE);
-    const pix = [houseUi(phone, { name: "Henrique", state, attributes: attributeStates([]), pet: null }), armoryUi(phone, { sword: state.sword, armor: state.armor, cleanToNext: 5, lossCap: 50 }), shopUi(phone, { balance: 4, owned: ["raposa"], companion: "raposa", selected: "gato" })];
+    const pix = [houseUi(phone, { name: "Henrique", state, attributes: attributeStates([]), pet: null })];
     for (const p of pix) for (const c of colorsOf(p)) assert.ok(pal.has(c), `#${c.toString(16)}`);
-  });
-
-  test("lojinha: 9 bichinhos na grade; quem não tem desenho fica 'em breve'", () => {
-    for (const s of [phone, short]) {
-      const L = shopLayout(s);
-      assert.equal(L.cells.length, 9);
-      for (const c of L.cells) assert.ok(c.rect.y >= L.panel.y && c.rect.y + c.rect.h <= L.detail.y + 1, `${s.H}: ${c.id}`);
-    }
-    assert.deepEqual(PETS.filter((p) => !petSprite(p.id, true)).map((p) => p.id), ["capivara", "biscoito", "panda"]);
-    const base = { balance: 3, owned: [] as never[], companion: null, selected: null };
-    assert.equal(shopAction(base, "gato").kind, "comprar");
-    assert.equal(shopAction(base, "lobo").kind, "sem-moedas");
-    assert.equal(shopAction(base, "panda").kind, "em-breve");
-    assert.equal(shopAction({ ...base, owned: ["gato"], companion: "gato" }, "gato").kind, "deixar");
-    assert.equal(shopAction({ ...base, owned: ["gato"], companion: null }, "gato").kind, "levar");
   });
 });
 

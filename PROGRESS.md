@@ -1,10 +1,12 @@
 # ASCEND — PROGRESS
 
-Última atualização: 22/12/2026
+Última atualização: 23/12/2026
 
 ## Estado atual
 
-**RPG, Etapa 5: cenários (23/12/2026), no ramo local `jogo/cenarios` (sai de `e8ff370`).** Floresta, Masmorra, Vila e Arena, com câmera, camadas e passagens. Concluída, aguardando a avaliação de Henrique. `docs/rpg-etapa5.md`.
+**RPG, Etapa 6: loja, equipamentos e inventário (23/12/2026), no ramo local `jogo/loja` (sai de `00e3c2e`).** Extrato de moedas, Lojinha com descrição, Inventário e Equipamento com trocas salvas. Aguardando a avaliação de Henrique. `docs/rpg-etapa6.md`.
+
+**RPG, Etapa 5: cenários: aprovada em 23/12/2026 e integrada em `jogo/progressao`** (`c41d78a`, `00e3c2e`). `docs/rpg-etapa5.md`.
 
 **RPG, Etapa 4: protagonista e animações (23/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. `docs/rpg-etapa4.md`.
 
