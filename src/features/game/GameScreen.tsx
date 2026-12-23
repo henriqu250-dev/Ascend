@@ -7,9 +7,9 @@ import { settingsStore } from "../../app/state.ts";
 import { ATTRIBUTE_NAMES, type AttributeState } from "../../domain/game/attributes.ts";
 import { leftUndone, type GameState } from "../../domain/game/engine.ts";
 import { activeMission, isOffer } from "../../domain/game/missoes.ts";
-import { gearOf, wornOn } from "../../domain/game/itens.ts";
+import { gearOf, itemById, SLOTS, wornOn } from "../../domain/game/itens.ts";
 import type { GameRecord } from "../../domain/game/record.ts";
-import { BOSS_NAMES, GAME, MATERIAL_NAMES } from "../../domain/game/rules.ts";
+import { BOSS_NAMES, GAME } from "../../domain/game/rules.ts";
 import { plural } from "../../domain/shared/format.ts";
 import { formatDayCompact } from "../../domain/time/dates.ts";
 import { LoadingRegion, useStore } from "../../ui/index.ts";
@@ -22,16 +22,20 @@ import { InventoryScreen } from "./loja/InventoryScreen.tsx";
 import { ShopScreen } from "./loja/ShopScreen.tsx";
 import { MissionsScreen } from "./missoes/MissionsScreen.tsx";
 import { VillageScreen } from "./vila/VillageScreen.tsx";
-import { CombatView } from "./combate/CombatView.tsx";
+import { CombatView, petArt } from "./combate/CombatView.tsx";
+import { petShare } from "./combate/disposicao.ts";
+import { outfitOf } from "./heroi/traje.ts";
+import { HeroPortrait } from "./loja/HeroPortrait.tsx";
+import { gameArt } from "./loja/Shell.tsx";
 import { EvolutionScreen } from "./evolucao/EvolutionScreen.tsx";
 import type { Pix } from "./pixel/pix.ts";
-import { over } from "./pixel/stage.ts";
+import { over, spot } from "./pixel/stage.ts";
 import { preloadScene, SceneHost } from "./anim/scene-host.ts";
 import { sceneMode } from "./anim/scenery.ts";
 import { houseLayout, housePet, houseUi, paintRoom } from "./scene/rooms.ts";
 import type { SpriteDraw } from "./scene/paint.ts";
 import { loadImages, type Images } from "./sprites/assets.ts";
-import { HERO_SHEETS, petSprite } from "./sprites/cast.ts";
+import { petSprite } from "./sprites/cast.ts";
 import type { SpriteKey } from "./sprites/manifest.ts";
 import "./Game.css";
 
@@ -42,7 +46,6 @@ export function GameScreen() {
   if (section === "evolucao") return <EvolutionScreen />;
   if (section === "missoes") return <MissionsScreen />;
   if (section === "vila") return <VillageScreen />;
-  if (section === "loja") return <ShopScreen />;
   if (section === "inventario") return <InventoryScreen />;
   if (section === "equipamento") return <EquipmentScreen />;
   if (section === "moedas") return <CoinsScreen />;
@@ -51,7 +54,9 @@ export function GameScreen() {
 
 function GameStage({ section }: { section: GameSection }) {
   const settings = useStore(settingsStore);
-  const { loaded, today } = useGame({ offer: section === "onda" });
+  // a loja abre por cima da luta, que fica montada e como estava
+  const shop = section === "loja";
+  const { loaded, today, reload } = useGame({ offer: section === "onda" || shop });
   const mission = loaded.status === "ready" ? activeMission(loaded.game.missions, today) : null;
   useEffect(() => {
     // começa a baixar o cenário certo enquanto os dados carregam
@@ -59,10 +64,13 @@ function GameStage({ section }: { section: GameSection }) {
   }, []);
 
   return (
-    <div className="game-stage" data-section={section}>
-      <h1 className="visually-hidden" tabIndex={-1} data-screen-title="">
-        {TITLES[section]}
-      </h1>
+    <>
+    <div className="game-stage" data-section={shop ? "onda" : section} inert={shop}>
+      {shop ? null : (
+        <h1 className="visually-hidden" tabIndex={-1} data-screen-title="">
+          {TITLES[section]}
+        </h1>
+      )}
       {loaded.status === "loading" || loaded.status === "not-started" ? (
         <LoadingRegion label="Montando a onda de hoje">
           <div className="game-stage__loading" />
@@ -74,19 +82,21 @@ function GameStage({ section }: { section: GameSection }) {
       ) : section === "casa" ? (
         <HouseView state={loaded.game.state} days={loaded.game.days} attributes={loaded.attributes} record={loaded.game.record} today={today} name={settings?.displayName ?? ""} />
       ) : (
-        <CombatView game={loaded.game} mission={mission?.status === "aceita" ? mission : null} calling={mission !== null && isOffer(mission)} />
+        <CombatView game={loaded.game} mission={mission?.status === "aceita" ? mission : null} calling={mission !== null && isOffer(mission)} covered={shop} />
       )}
     </div>
+    {shop ? <ShopScreen onChanged={reload} /> : null}
+    </>
   );
 }
 
-/** Carrega as imagens pedidas (uma vez por sessão; depois vem do cache). */
 /** Ritmo das salas: o cenário atrás se mexe devagar (12 quadros/s bastam); parado, só até o cenário carregar. */
 function roomFps(host: SceneHost, s: Stage, motion: boolean): number {
   if (!host.painterFor(s)) return 10;
   return motion ? 12 : 0;
 }
 
+/** Carrega as imagens pedidas (uma vez por sessão; depois vem do cache). */
 function useImages(keys: readonly SpriteKey[]): Images | null | "erro" {
   const sig = [...keys].sort().join("|");
   const [images, setImages] = useState<{ sig: string; images: Images } | "erro" | null>(null);
@@ -115,8 +125,10 @@ function ImagesError() {
 // ---------- Casa ----------
 
 function HouseView({ state, days, attributes, record, today, name }: { state: GameState; days: LoadedGame["days"]; attributes: readonly AttributeState[]; record: GameRecord; today: string; name: string }) {
-  const petKey = record.companion ? petSprite(record.companion, true) : null;
-  const keys = useMemo<SpriteKey[]>(() => [HERO_SHEETS.frente, ...(petKey ? [petKey] : [])], [petKey]);
+  // o herói e o companheiro são os da prancha oficial, por cima do painel; só quem ainda não foi remodelado é pintado nele
+  const pet = petArt(record.companion);
+  const petKey = record.companion && !pet ? petSprite(record.companion, true) : null;
+  const keys = useMemo<SpriteKey[]>(() => (petKey ? [petKey] : []), [petKey]);
   const images = useImages(keys);
   const edited = useMemo(() => new Map(days.flatMap((d) => (leftUndone(d) ? [[d.dayKey, leftUndone(d)!] as const] : []))), [days]);
   const painter = useMemo<Painter | null>(() => {
@@ -126,9 +138,7 @@ function HouseView({ state, days, attributes, record, today, name }: { state: Ga
     return {
       paint(ctx, s, now, motion) {
         if (!cache || cache.s !== s) cache = { s, ui: houseUi(s, { name, state, attributes, pet: record.companion, edited }) };
-        const L = houseLayout(s);
-        const sprites: SpriteDraw[] = [{ key: HERO_SHEETS.frente, x: L.hero.x, y: L.hero.y, scale: L.hero.scale, frame: 0 }];
-        if (petKey) sprites.push(housePet(s, petKey));
+        const sprites: SpriteDraw[] = petKey ? [housePet(s, petKey)] : [];
         paintRoom(ctx, s, images, cache.ui, sprites, host.painterFor(s), now, motion);
         return roomFps(host, s, motion);
       },
@@ -137,7 +147,7 @@ function HouseView({ state, days, attributes, record, today, name }: { state: Ga
   if (images === "erro") return <ImagesError />;
   const outcomes: Record<string, string> = { limpa: "onda limpa", incompleta: "faltou", "sem-onda": "folga", "em-andamento": "hoje" };
   const worn = wornOn(gearOf(record).changes, today);
-  const carries = [worn.arma === "espada" ? `espada de ${MATERIAL_NAMES[state.sword.material].toLowerCase()}` : "", worn.armadura === "armadura" ? `armadura de ${MATERIAL_NAMES[state.armor.material].toLowerCase()}` : ""].filter(Boolean);
+  const carries = SLOTS.flatMap((slot) => (worn[slot] ? [itemById(worn[slot]).name] : []));
   const label = [
     `${name || "Herói"}, nível ${state.level}${carries.length > 0 ? `, com ${carries.join(" e ")}` : ""}.`,
     `Vida ${state.hp} de ${GAME.hpMax}.`,
@@ -158,6 +168,10 @@ function HouseView({ state, days, attributes, record, today, name }: { state: Ga
     <GameCanvas label={label} painter={painter}>
       {(s) => (
         <>
+          <div className="house-hero" style={spot(houseLayout(s).portrait, s)}>
+            <HeroPortrait outfit={outfitOf(worn)} />
+            {pet ? <img src={gameArt(`game/companheiros/${pet}.png`)} alt="" style={{ height: `${petShare(pet) * 100}%` }} /> : null}
+          </div>
           <a className="game-hit" href={gameHref("onda")} aria-label="Voltar ao combate" style={over(houseLayout(s).back, s)} />
           <a className="game-hit" href={gameHref("evolucao")} aria-label="Evolução: atributos e histórico" style={over(houseLayout(s).evolution, s)} />
         </>

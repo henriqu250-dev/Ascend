@@ -18,6 +18,7 @@ const ORIGINAIS: Record<string, string> = {
   "art/referencias/ASCEND_personagens/05_bosses.png": "67a36f1da76e017da60ecda4fd3505333a43c0b7d6b91ba7a0ec7b66cea8b0ff",
   "art/referencias/ASCEND_personagens/06_pets.png": "0302a9774874612cb5e09e7e88174b16d39f386d8d9cb07b4fd56d0b7b6b44c2",
   "art/referencias/ASCEND_personagens/LEIA-ME_NAO_ALTERAR_APARENCIA.txt": "41490351ca0b99b3954d3a9a6c396a376027e9d2bfe331b396e15ad150e7926c",
+  "art/referencias/prancha-itens-2026-12-23.jpg": "a19423b3f2a4c8f066a06b4eaa647f7ee76eecb4278c08b6d3226a0aac2e0cb0",
   "art/referencias/prancha-anterior.png": "540bb81886772dcd4a263c73298a9637ee7e0a11858b1f6b6998007610ac54eb",
 };
 

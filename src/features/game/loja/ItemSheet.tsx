@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from "react";
 import type { GameState } from "../../../domain/game/engine.ts";
 import { CATEGORY_NAMES, gearOf, gearTotals, slotOf, statusOf, wornOn, type Item, type ItemStatus } from "../../../domain/game/itens.ts";
+import { RARITY_NAMES } from "../../../domain/game/precos.ts";
 import { GAME, MATERIAL_NAMES } from "../../../domain/game/rules.ts";
 import { plural } from "../../../domain/shared/format.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
@@ -11,10 +12,13 @@ import type { LoadedGame } from "../load.ts";
 import { Balance, Coin, ItemArt } from "./Shell.tsx";
 import { coins, useItemUse, type ItemUse } from "./uso.ts";
 
-/** O nome com o material, para a espada e a armadura. */
-export function fullName(item: Item, state: GameState): string {
-  if (!item.starting) return item.name;
-  return `${item.name} de ${MATERIAL_NAMES[(item.id === "espada" ? state.sword : state.armor).material].toLowerCase()}`;
+/** A raridade, só quando está definida. */
+export function RarityTag({ item }: { item: Item }) {
+  return item.rarity ? (
+    <span className="rarity" data-rarity={item.rarity}>
+      {RARITY_NAMES[item.rarity]}
+    </span>
+  ) : null;
 }
 
 export function statusText(item: Item, s: ItemStatus): string {
@@ -27,19 +31,20 @@ export function statusText(item: Item, s: ItemStatus): string {
     case "sem-moedas":
       return coins(item.price!);
     case "sem-preco":
-      return "Sem preço";
+      return "Preço a definir";
     default:
       return "A caminho";
   }
 }
 
-/** Quanto a espada e a armadura já cresceram e o que falta para o próximo material. */
+/** Quanto os recordes e as ondas limpas já renderam e o que falta para o próximo material. */
 function growth(item: Item, state: GameState): { text: string; value: number } | null {
+  // a barra é das peças de sempre, que dão nome aos materiais; nas outras valem os mesmos pontos, já ditos na lista
   if (!item.starting) return null;
-  const e = item.id === "espada" ? state.sword : state.armor;
+  const e = item.category === "arma" ? state.sword : state.armor;
   if (e.nextAt === null || e.nextMaterial === null) return { text: "Material mais alto alcançado", value: 1 };
   const next = MATERIAL_NAMES[e.nextMaterial];
-  if (item.id === "espada") return { text: `${e.points} de ${e.nextAt} pontos de recorde para ${next}`, value: e.points / e.nextAt };
+  if (item.category === "arma") return { text: `${e.points} de ${e.nextAt} pontos de recorde para ${next}`, value: e.points / e.nextAt };
   const need = e.nextAt * GAME.cleanWavesPerArmor;
   return { text: `Faltam ${plural(need - state.cleanWaves, "onda limpa", "ondas limpas")} para ${next}`, value: state.cleanWaves / need };
 }
@@ -72,18 +77,19 @@ export function ItemDetails({ item, status, game, today }: { item: Item; status:
   const now = wornOn(gearOf(game.record).changes, today);
   const slot = slotOf(item);
   const owned = status.kind === "em-uso" || status.kind === "guardado";
-  const next = slot && owned && item.starting ? { ...now, [slot]: status.kind === "em-uso" ? null : item.id } : null;
+  const next = slot && owned && (slot === "arma" || slot === "armadura") ? { ...now, [slot]: status.kind === "em-uso" ? null : item.id } : null;
   const [a, b] = next ? [gearTotals(state, now), gearTotals(state, now, next)] : [null, null];
   const locked = status.kind === "sem-preco" || status.kind === "sem-desenho";
   return (
     <div className="ficha__text">
       <p>{item.about}</p>
       <dl className="facts">
-        {item.id === "espada" ? <Fact name="Força de combate">+{state.sword.points}</Fact> : null}
-        {item.id === "armadura" ? <Fact name="Perda num dia ruim">{state.armor.points > 0 ? `até ${gearTotals(state, now, { ...now, armadura: "armadura" }).lossCap}, em vez de ${GAME.dayLossCap}` : `até ${GAME.dayLossCap}, ainda não protege`}</Fact> : null}
+        {item.category === "arma" ? <Fact name="Força de combate">+{state.sword.points}, dos seus recordes</Fact> : null}
+        {item.category === "elmo" || item.category === "botas" ? <Fact name="Efeito">Ainda sem atributo definido</Fact> : null}
+        {item.category === "armadura" ? <Fact name="Perda num dia ruim">{state.armor.points > 0 ? `até ${gearTotals(state, now, { ...now, armadura: "armadura" }).lossCap}, em vez de ${GAME.dayLossCap}` : `até ${GAME.dayLossCap}, ainda não protege`}</Fact> : null}
         {pet ? <Fact name="Efeito">Só companhia, não muda o combate</Fact> : null}
         {a && b ? (
-          item.id === "espada" ? (
+          item.category === "arma" ? (
             <Fact name={status.kind === "em-uso" ? "Se desequipar" : "Se equipar"}>
               <Change from={a.forca} to={b.forca} />
             </Fact>
@@ -111,7 +117,7 @@ export function ItemDetails({ item, status, game, today }: { item: Item; status:
       {locked ? (
         <p className="ficha__lock">
           <IconLock aria-hidden="true" />
-          {status.kind === "sem-desenho" ? "O desenho ainda não chegou. Vai para a venda quando chegar." : "Bloqueado: ainda sem preço e sem efeito definidos."}
+          {status.kind === "sem-desenho" ? "O desenho ainda não chegou. Vai para a venda quando chegar." : "Bloqueado: o preço ainda não foi definido."}
         </p>
       ) : null}
     </div>
@@ -180,7 +186,7 @@ export function ItemSheet({ item, game, today, onClose, onChanged, onBought }: P
       open={item !== null}
       onClose={close}
       dismissible={!use.busy}
-      title={won ? "Compra feita!" : fullName(shown, game.state)}
+      title={won ? "Compra feita!" : shown.name}
       actions={
         won ? (
           <Button variant="primary" onClick={close}>
@@ -201,9 +207,10 @@ export function ItemSheet({ item, game, today, onClose, onChanged, onBought }: P
       }
     >
       <div className="ficha" data-won={won ? "" : undefined} data-status={status.kind}>
-        <p className="ficha__kind">{won ? `${shown.name} agora anda com você` : `${CATEGORY_NAMES[shown.category]}${status.kind === "em-uso" || status.kind === "guardado" ? `, ${statusText(shown, status).toLowerCase()}` : ""}`}</p>
+        <p className="ficha__kind">{won ? (shown.category === "companheiro" ? `${shown.name} agora anda com você` : `${shown.name}, já em uso`) : `${CATEGORY_NAMES[shown.category]}${status.kind === "em-uso" || status.kind === "guardado" ? `, ${statusText(shown, status).toLowerCase()}` : ""}`}</p>
         <div className="ficha__stand">
-          <ItemArt item={shown} />
+          <ItemArt item={shown} owned={status.kind === "em-uso" || status.kind === "guardado"} />
+          {won ? null : <RarityTag item={shown} />}
         </div>
         {won ? (
           <p className="ficha__purse" role="status">

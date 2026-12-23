@@ -2,8 +2,9 @@
 import { useState, type ReactNode } from "react";
 import { gameHref } from "../../../app/router.ts";
 import { CATEGORY_NAMES, ITEMS, owns, statusOf, type Category, type Item } from "../../../domain/game/itens.ts";
-import { IconAll, IconArmor, IconCheck, IconGem, IconPaw, IconPotion, IconStore, IconSword } from "../../../ui/icons.ts";
-import { fullName, ItemSheet, statusText } from "./ItemSheet.tsx";
+import { IconAll, IconArmor, IconCheck, IconBoots, IconPaw, IconStore, IconSword } from "../../../ui/icons.ts";
+import { ItemSheet, RarityTag, statusText } from "./ItemSheet.tsx";
+import { IconHat } from "./IconHat.tsx";
 import { GameShell, ItemArt } from "./Shell.tsx";
 
 type Tab = "tudo" | Category;
@@ -11,11 +12,11 @@ const TABS: readonly (readonly [Tab, string, ReactNode])[] = [
   ["tudo", "Tudo", <IconAll />],
   ["arma", "Armas", <IconSword />],
   ["armadura", "Armaduras", <IconArmor />],
-  ["acessorio", "Acessórios", <IconGem />],
-  ["pocao", "Poções", <IconPotion />],
+  ["elmo", "Elmos", <IconHat />],
+  ["botas", "Botas", <IconBoots />],
   ["companheiro", "Companheiros", <IconPaw />],
 ];
-const ORDER: Record<Category, number> = { arma: 0, armadura: 1, acessorio: 2, pocao: 3, companheiro: 4 };
+const ORDER: Record<Category, number> = { arma: 0, elmo: 1, armadura: 2, botas: 3, companheiro: 4 };
 /** A mochila mostra pelo menos estes lugares, ocupados ou não. */
 const PLACES = 6;
 
@@ -61,9 +62,10 @@ export function InventoryScreen() {
                       <li key={item.id}>
                         <button type="button" className="goods" data-item={item.id} data-status={status.kind} onClick={() => setPicked(item)}>
                           <span className="goods__stand">
-                            <ItemArt item={item} />
+                            <ItemArt item={item} owned />
+                            <RarityTag item={item} />
                           </span>
-                          <span className="goods__name">{fullName(item, game.state)}</span>
+                          <span className="goods__name">{item.name}</span>
                           <span className="goods__kind">{CATEGORY_NAMES[item.category]}</span>
                           <span className="goods__state">
                             {status.kind === "em-uso" ? <IconCheck aria-hidden="true" /> : null}

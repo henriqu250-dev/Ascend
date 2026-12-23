@@ -3,7 +3,7 @@
 
 Uso: python3 tools/arte/npcs.py <prancha.png> [saída]
 
-O mercador vai para public/game/loja/ (os outros são moradores da vila).
+O mercador da loja não sai daqui: é o da prancha de itens (prancha-itens.py).
 
 Só separa cada personagem do fundo claro da prancha: nenhum pixel é redesenhado, recolorido ou redimensionado. Na borda,
 onde a prancha mistura o contorno com o fundo, a mistura vira transparência; por isso o recorte, posto de volta sobre o
@@ -28,7 +28,6 @@ NPCS = {
     "ancia": ((968, 250, 1068, 407), []),
     "viajante": ((1188, 240, 1300, 407), [(11, 90)]),
     "criada": ((1424, 240, 1524, 407), [(6, 62)]),
-    "mercador": ((846, 238, 958, 407), []),  # o dono da Lojinha (Etapa 6); não oferece missões
 }
 
 
@@ -98,7 +97,7 @@ def main() -> None:
     out = Path(sys.argv[2] if len(sys.argv) > 2 else "public/game/missoes/npcs")
     out.mkdir(parents=True, exist_ok=True)
     for name, (box, holes) in NPCS.items():
-        img, err, _ = cut(sheet, box, holes, name == "mercador")
+        img, err, _ = cut(sheet, box, holes)
         Image.fromarray(img, "RGBA").save(out / f"{name}.png", optimize=True)
         print(f"{name}: {img.shape[1]}x{img.shape[0]}, diferença máxima ao recompor {err:.1f}")
         assert err <= 6, name

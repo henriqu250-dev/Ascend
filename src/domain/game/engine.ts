@@ -131,7 +131,7 @@ export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null 
   let bossesDefeated = 0;
   let bossToday: BossToday = "nenhum";
   const days: DayResult[] = [];
-  const capOn = (day: DayKey | undefined, points: number) => lossCap(day === undefined || wornOn(equipped, day).armadura === "armadura" ? points : 0);
+  const capOn = (day: DayKey | undefined, points: number) => lossCap(day === undefined || wornOn(equipped, day).armadura !== null ? points : 0);
 
   const costOn = (day: DayKey | undefined) => (day !== undefined && curveFrom !== null && day >= curveFrom ? levelCost(level) : GAME.xpPerLevel);
   const addXp = (amount: number, day: DayKey) => {
@@ -202,7 +202,7 @@ export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null 
   const today = ledger.length > 0 && !ledger[ledger.length - 1]!.closed ? ledger[ledger.length - 1]! : null;
   const armorPoints = armorPointsFor(cleanWaves);
   const last = ledger.at(-1)?.dayKey;
-  const armed = last === undefined || wornOn(equipped, last).arma === "espada";
+  const armed = last === undefined || wornOn(equipped, last).arma !== null;
   const xpMax = costOn(last);
   return {
     wave: ledger.length,

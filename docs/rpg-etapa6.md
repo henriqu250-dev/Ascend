@@ -1,5 +1,7 @@
 # RPG, Etapa 6: loja, equipamentos e inventário
 
+> Em 23/12/2026 a cabana, as peças em pixel art e as "Encomendas" deram lugar às artes da prancha de itens: `docs/rpg-equipamentos.md`. O registro, a economia e as regras descritos aqui continuam os mesmos.
+
 Feita em 23/12/2026 no ramo local `jogo/loja` (sai de `00e3c2e`).
 
 ## Telas

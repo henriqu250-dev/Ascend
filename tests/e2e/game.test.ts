@@ -230,7 +230,7 @@ describe("Jogo", () => {
     await titleIs("Equipamento");
     const slots = page.locator(".slot");
     await slots.first().waitFor();
-    assert.deepEqual(await slots.evaluateAll((l) => l.map((x) => x.getAttribute("aria-label"))), ["Chapéu: vazio", "Armadura: Armadura de madeira", "Botas: vazio", "Arma: Espada de madeira", "Escudo: vazio", "Acessório: vazio"]);
+    assert.deepEqual(await slots.evaluateAll((l) => l.map((x) => x.getAttribute("aria-label"))), ["Elmo: vazio", "Armadura: Túnica do Herói", "Botas: vazio", "Arma: Espada de Treino", "Escudo: vazio", "Acessório: vazio"]);
     await page.getByRole("button", { name: /^Arma: / }).click();
     await page.locator("dialog[open]").getByText("0 de 10 pontos de recorde para Pedra").waitFor();
     await page.keyboard.press("Escape");
@@ -255,39 +255,39 @@ describe("Jogo", () => {
     await titleIs("Casa");
     assert.match(
       (await sceneLabel()) ?? "",
-      /^Ana, nível 2, com espada de madeira e armadura de madeira\. Vida 100 de 100\. XP 10 de 160, faltam 150 para o nível 3\. Força nível 1, Inteligência nível 1, Sabedoria nível 1, Disciplina nível 1, Social nível 1, Vitalidade nível 1\. 1 onda limpa, 0 quedas, 0 chefes derrotados\. Próximo chefe no nível 10\. Últimas ondas: \d+ [a-z]{3} onda limpa\.$/,
+      /^Ana, nível 2, com Túnica do Herói e Espada de Treino\. Vida 100 de 100\. XP 10 de 160, faltam 150 para o nível 3\. Força nível 1, Inteligência nível 1, Sabedoria nível 1, Disciplina nível 1, Social nível 1, Vitalidade nível 1\. 1 onda limpa, 0 quedas, 0 chefes derrotados\. Próximo chefe no nível 10\. Últimas ondas: \d+ [a-z]{3} onda limpa\.$/,
     );
     await page.getByRole("link", { name: "Voltar ao combate" }).click();
     await page.waitForFunction(() => location.hash === "#/jogo");
   });
 
-  test("o botão da lojinha abre os bichinhos com preço; sem moedas suficientes não compra, e os sem desenho ficam para depois", async () => {
+  test("tocar no mercador abre a loja; sem moedas suficientes não compra, e o que não tem preço só se olha", async () => {
     await go("#/jogo");
     await stage();
-    await page.getByRole("link", { name: "Lojinha de bichinhos" }).click();
+    await page.getByRole("link", { name: "Mercador: ver a loja" }).click();
     await page.waitForFunction(() => location.hash === "#/jogo/loja");
-    const cards = page.getByRole("list", { name: "À venda" }).getByRole("button");
+    await page.getByRole("button", { name: "Companheiros", exact: true }).click();
+    const cards = page.getByRole("list", { name: "Companheiros" }).getByRole("button");
     await cards.first().waitFor();
-    assert.deepEqual(await cards.evaluateAll((b) => b.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim())), [
-      "Patinho Companheiro 2 moedas",
-      "Gato Companheiro 3 moedas",
-      "Raposa Companheiro 3 moedas",
-      "Cachorro caramelo Companheiro 5 moedas",
-      "Dragãozinho Companheiro 10 moedas",
-      "Lobo espiritual Companheiro 15 moedas",
+    assert.deepEqual(await cards.evaluateAll((b) => b.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim())).then((l) => l.slice(0, 5)), [
+      "Gato Místico 3 moedas",
+      "Raposa Mágica 3 moedas",
+      "Pequeno Dragão 10 moedas",
+      "Lobo Companheiro 15 moedas",
+      "Coruja Sábia Preço a definir",
     ]);
-    await page.getByRole("button", { name: /^Gato Companheiro 3 moedas/ }).click();
-    const sheet = page.getByRole("dialog", { name: "Gato" });
+    await page.getByRole("button", { name: /^Gato Místico/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Gato Místico" });
     assert.equal(await sheet.getByRole("button", { name: "Faltam 2 moedas" }).isDisabled(), true, "1 moeda não compra o gato");
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "hidden" });
-    await page.getByRole("list", { name: "Encomendas" }).getByRole("button", { name: /^Capivara/ }).click();
-    const soon = page.getByRole("dialog", { name: "Capivara" });
-    await soon.getByText("O desenho ainda não chegou").waitFor();
+    await cards.filter({ hasText: "Coruja Sábia" }).click();
+    const soon = page.getByRole("dialog", { name: "Coruja Sábia" });
+    await soon.getByText("Bloqueado: o preço ainda não foi definido.").waitFor();
     assert.equal(await soon.getByRole("button", { name: /Comprar|Faltam/ }).count(), 0);
     await page.keyboard.press("Escape");
     await soon.waitFor({ state: "hidden" });
-    await page.getByRole("link", { name: "Jogo", exact: true }).first().click();
+    await page.getByRole("link", { name: "Fechar a loja e voltar à batalha" }).click();
     await page.waitForFunction(() => location.hash === "#/jogo");
   });
 

@@ -37,7 +37,9 @@ export function stageFor(cssW: number, cssH: number, dpr: number): Stage | null 
   return { W, H, S: Math.max(0, Math.floor((W - BASE_W) / 2)), factor, spr: Math.max(1, Math.round(factor * 0.4)), css: factor / dpr, dpr };
 }
 
-/** Estilo para pôr um elemento HTML sobre um retângulo da arte (com a área de toque mínima, ver `touchRect`). */
+/** Estilo para pôr um elemento HTML exatamente sobre um retângulo da arte. */
+export const spot = (r: Rect, s: Stage): CSSProperties => ({ left: `${r.x * s.css}px`, top: `${r.y * s.css}px`, width: `${r.w * s.css}px`, height: `${r.h * s.css}px` });
+/** O mesmo para algo que se toca (com a área de toque mínima, ver `touchRect`). */
 export function over(r: Rect, s: Stage): CSSProperties {
   const t = touchRect(r, s);
   return { left: `${t.x * s.css}px`, top: `${t.y * s.css}px`, width: `${t.w * s.css}px`, height: `${t.h * s.css}px` };

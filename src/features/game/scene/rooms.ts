@@ -61,7 +61,7 @@ const FRAME = 4;
 /** Onde começam os números, a partir da área de dentro do painel, e até onde vai o espaço do herói (os atributos vêm depois). */
 const HOUSE_NUMBERS = { x: 66, bottom: 108 };
 
-export function houseLayout(s: Stage): RoomLayout & { numbers: { x: number; bottom: number }; evolution: Rect; hero: { x: number; y: number; scale: number }; pet: { sprite: SpriteKey; x: number; y: number; scale: number } | null } {
+export function houseLayout(s: Stage): RoomLayout & { numbers: { x: number; bottom: number }; evolution: Rect; portrait: Rect; hero: { x: number; y: number; scale: number }; pet: { sprite: SpriteKey; x: number; y: number; scale: number } | null } {
   const L = roomLayout(s);
   const numbers = { x: L.panel.x + FRAME + HOUSE_NUMBERS.x, bottom: L.panel.y + FRAME + HOUSE_NUMBERS.bottom };
   const at = { x: L.panel.x + 6, y: L.panel.y + 7 };
@@ -74,7 +74,7 @@ export function houseLayout(s: Stage): RoomLayout & { numbers: { x: number; bott
   if (!fits(scale)) scale = 0.5;
   const box = boxAt(scale);
   const evolution = { x: L.panel.x + 8, y: L.panel.y + L.panel.h - 30, w: L.panel.w - 16, h: 22 };
-  return { ...L, numbers, evolution, hero: { x: at.x + Math.ceil(box.w / 2), y: at.y + Math.ceil(box.h), scale }, pet: null };
+  return { ...L, numbers, evolution, portrait: { x: at.x, y: at.y, w: numbers.x - at.x - 2, h: numbers.bottom - at.y - 3 }, hero: { x: at.x + Math.ceil(box.w / 2), y: at.y + Math.ceil(box.h), scale }, pet: null };
 }
 
 /** O bichinho ao lado do herói. Onde não cabe antes dos números, chega para perto dele e, se for largo demais, diminui. */

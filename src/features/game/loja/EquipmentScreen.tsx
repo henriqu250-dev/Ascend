@@ -5,22 +5,16 @@ import { settingsStore } from "../../../app/state.ts";
 import { gearOf, gearTotals, itemById, ITEMS, owns, slotOf, wornOn, type Slot } from "../../../domain/game/itens.ts";
 import { GAME } from "../../../domain/game/rules.ts";
 import { IconAdd, IconArmor, IconBackpack, IconBoots, IconGem, IconPaw, IconShieldPlain, IconStore, IconSword } from "../../../ui/icons.ts";
+import { outfitOf } from "../heroi/traje.ts";
 import { Alcova } from "./Alcova.tsx";
-import { fullName } from "./ItemSheet.tsx";
-import { gameArt, GameShell, ItemArt } from "./Shell.tsx";
+import { HeroPortrait } from "./HeroPortrait.tsx";
+import { IconHat } from "./IconHat.tsx";
+import { GameShell, ItemArt } from "./Shell.tsx";
 import { placeName, SlotSheet, type Place } from "./SlotSheet.tsx";
 
 const LEFT: readonly Slot[] = ["chapeu", "armadura", "botas"];
 const RIGHT: readonly Slot[] = ["arma", "escudo", "acessorio"];
 
-function IconHat() {
-  return (
-    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2.5 17.5c2.6-1.6 5.8-2.4 9.5-2.4s6.9.8 9.5 2.4c-2.6 1.5-5.8 2.2-9.5 2.2s-6.9-.7-9.5-2.2Z" />
-      <path d="M6.5 15.6V11c0-3.6 2.4-6 5.5-6s5.5 2.4 5.5 6v4.6" />
-    </svg>
-  );
-}
 const GLYPH: Record<Slot, ReactNode> = { chapeu: <IconHat />, armadura: <IconArmor />, botas: <IconBoots />, arma: <IconSword />, escudo: <IconShieldPlain />, acessorio: <IconGem /> };
 
 export function EquipmentScreen() {
@@ -49,9 +43,9 @@ export function EquipmentScreen() {
           const spare = !item && ITEMS.some((i) => slotOf(i) === s && owns(record, i));
           return (
             <li key={s}>
-              <button type="button" className="slot" data-slot={s} data-filled={item !== null} data-spare={spare} aria-label={`${placeName(s)}: ${item ? fullName(item, state) : "vazio"}`} onClick={() => setOpen(s)}>
+              <button type="button" className="slot" data-slot={s} data-filled={item !== null} data-spare={spare} aria-label={`${placeName(s)}: ${item ? item.name : "vazio"}`} onClick={() => setOpen(s)}>
                 <span className="slot__tile" key={changed?.place === s ? changed.n : 0} data-changed={changed?.place === s ? "" : undefined}>
-                  {item ? <ItemArt item={item} /> : <span className="slot__glyph">{GLYPH[s]}</span>}
+                  {item ? <ItemArt item={item} owned /> : <span className="slot__glyph">{GLYPH[s]}</span>}
                   {spare ? (
                     <span className="slot__plus">
                       <IconAdd aria-hidden="true" />
@@ -75,7 +69,7 @@ export function EquipmentScreen() {
                 {LEFT.map(slot)}
               </ul>
               <div className="alcova__hero">
-                <img src={gameArt("game/combate/heroi-frente.png")} alt="" />
+                <HeroPortrait outfit={outfitOf(worn)} />
               </div>
               <ul className="alcova__slots" aria-label="Espaços da direita">
                 {RIGHT.map(slot)}
@@ -89,7 +83,7 @@ export function EquipmentScreen() {
                   {total.forca}
                 </p>
                 <p className="total__name">Força de combate</p>
-                <p className="total__from">{worn.arma === "espada" ? `${training} dos treinos, ${state.sword.points} da espada` : `${training} dos treinos, sem espada`}</p>
+                <p className="total__from">{worn.arma ? `${training} dos treinos, ${state.sword.points} dos recordes com a espada` : `${training} dos treinos, sem espada`}</p>
               </div>
               <div className="total" data-kind="perda">
                 <IconShieldPlain aria-hidden="true" />
@@ -97,13 +91,13 @@ export function EquipmentScreen() {
                   {total.lossCap}
                 </p>
                 <p className="total__name">Perda máxima no dia</p>
-                <p className="total__from">{total.lossCap < GAME.dayLossCap ? `XP e vida, a armadura segura ${GAME.dayLossCap - total.lossCap}` : worn.armadura === "armadura" ? "XP e vida, a armadura ainda não segura nada" : "XP e vida, sem armadura"}</p>
+                <p className="total__from">{total.lossCap < GAME.dayLossCap ? `XP e vida, a armadura segura ${GAME.dayLossCap - total.lossCap}` : worn.armadura ? "XP e vida, a armadura ainda não segura nada" : "XP e vida, sem armadura"}</p>
               </div>
             </section>
 
             <section className="nook" aria-labelledby="nook-title">
               <div className="nook__rug" data-changed={changed?.place === "companheiro" ? "" : undefined} key={changed?.place === "companheiro" ? changed.n : 0}>
-                {companion ? <ItemArt item={companion} /> : <IconPaw aria-hidden="true" />}
+                {companion ? <ItemArt item={companion} owned /> : <IconPaw aria-hidden="true" />}
               </div>
               <div className="nook__text">
                 <h2 id="nook-title">Companheiro</h2>

@@ -4,6 +4,8 @@
 
 ## Estado atual
 
+**RPG: equipamentos, companheiros e loja na batalha (23/12/2026), no ramo local `jogo/equipamentos`** (sai de `jogo/loja-visual`). 11 espadas, 33 peças de armadura e 14 companheiros da prancha oficial no inventário, vestidos no herói; mercador e barraca na cena da luta. Bateria completa: 786 testes de unidade e 287 no navegador, todos passando. Aguardando a avaliação de Henrique e os preços. `docs/rpg-equipamentos.md`.
+
 **RPG, Etapa 6: loja, equipamentos e inventário (23/12/2026), no ramo local `jogo/loja` (sai de `00e3c2e`).** Extrato de moedas, Lojinha com descrição, Inventário e Equipamento com trocas salvas. Aguardando a avaliação de Henrique. `docs/rpg-etapa6.md`.
 - **Reformulação visual** (cabana do mercador, menu de equipamentos, mochila) no ramo local `jogo/loja-visual`, aguardando a avaliação.
 

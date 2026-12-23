@@ -5,7 +5,7 @@ import type { DayKey } from "../../../domain/time/dates.ts";
 import { BottomSheet } from "../../../ui/index.ts";
 import { IconCheck, IconLock } from "../../../ui/icons.ts";
 import type { LoadedGame } from "../load.ts";
-import { fullName, ItemAction, ItemDetails } from "./ItemSheet.tsx";
+import { ItemAction, ItemDetails, RarityTag } from "./ItemSheet.tsx";
 import { ItemArt } from "./Shell.tsx";
 import { useItemUse } from "./uso.ts";
 
@@ -40,12 +40,21 @@ export function SlotSheet({ place, game, today, onClose, onChanged, onUsed }: Pr
   if (!shown) return null;
   const status = (i: Item) => statusOf(i, game.record, game.coins, today);
   const fits = ITEMS.filter((i) => (shown === "companheiro" ? i.category === "companheiro" : slotOf(i) === shown)).sort((a, b) => RANK[status(a).kind] - RANK[status(b).kind]);
-  const item = chosen ?? fits[0]!;
-  const s = status(item);
   const close = () => {
     setLast(null);
     onClose();
   };
+  if (fits.length === 0)
+    return (
+      <BottomSheet open={place !== null} onClose={close} title={placeName(shown)}>
+        <p className="ficha__lock">
+          <IconLock aria-hidden="true" />
+          Ainda não existe nenhuma peça para este espaço.
+        </p>
+      </BottomSheet>
+    );
+  const item = chosen ?? fits[0]!;
+  const s = status(item);
   return (
     <BottomSheet
       open={place !== null}
@@ -70,8 +79,8 @@ export function SlotSheet({ place, game, today, onClose, onChanged, onUsed }: Pr
           return (
             <li key={i.id}>
               <button type="button" className="rack__item" data-item={i.id} data-status={st.kind} aria-pressed={i === item} onClick={() => setChosen(i)}>
-                <ItemArt item={i} />
-                <span className="visually-hidden">{fullName(i, game.state)}, </span>
+                <ItemArt item={i} owned={st.kind === "em-uso" || st.kind === "guardado"} />
+                <span className="visually-hidden">{i.name}, </span>
                 <span className="rack__tag">
                   {st.kind === "em-uso" ? <IconCheck aria-hidden="true" /> : RANK[st.kind] === 3 ? <IconLock aria-hidden="true" /> : null}
                   {tag(i, st)}
@@ -82,7 +91,10 @@ export function SlotSheet({ place, game, today, onClose, onChanged, onUsed }: Pr
         })}
       </ul>
       <div className="ficha ficha--short" data-status={s.kind}>
-        <h3 className="ficha__name">{fullName(item, game.state)}</h3>
+        <div className="ficha__head">
+          <h3 className="ficha__name">{item.name}</h3>
+          <RarityTag item={item} />
+        </div>
         <ItemDetails item={item} status={s} game={game} today={today} />
       </div>
     </BottomSheet>

@@ -39,7 +39,7 @@ export function Alcova() {
       <g stroke="#2a1820" strokeWidth="1.4" opacity=".3" fill="none">
         <path d="M111 206H279M111 246H279M111 286H279M111 326H279M150 206V246M236 206V246M130 246V286M196 246V286M258 246V286M156 286V326M230 286V326M196 166V206M112 166H278M150 126V166M240 126V166M111 126H279M196 86V126M124 86H266M160 48V86M232 48V86" />
       </g>
-      <circle className="cabana__glow" cx="195" cy="236" r="150" fill="url(#alc-glow)" />
+      <circle className="alcova__glow" cx="195" cy="236" r="150" fill="url(#alc-glow)" />
       {/* pedras do arco */}
       <g stroke={INK} strokeWidth="2.2" strokeLinejoin="round">
         {blocks.slice(0, -1).map((a, i) => (

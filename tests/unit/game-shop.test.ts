@@ -78,7 +78,9 @@ describe("jogo: moedas e lojinha", () => {
   });
 
   test("preços da lojinha, do mais barato ao mais caro", () => {
-    assert.deepEqual(PETS.map((p) => [p.id, p.price]), [["patinho", 2], ["capivara", 2], ["gato", 3], ["raposa", 3], ["caramelo", 5], ["biscoito", 7], ["dragao", 10], ["panda", 12], ["lobo", 15]]);
+    assert.deepEqual(PETS.filter((p) => p.price !== null).map((p) => [p.id, p.price]).sort((a, b) => (a[1] as number) - (b[1] as number)), [["patinho", 2], ["capivara", 2], ["gato", 3], ["raposa", 3], ["caramelo", 5], ["biscoito", 7], ["dragao", 10], ["panda", 12], ["lobo", 15]]);
+    assert.deepEqual(PETS.filter((p) => p.price === null).map((p) => p.id), ["coruja", "slime", "coelho", "golem", "fenix", "grifo", "ourico", "treant", "pinguim", "tartaruga"], "os dez novos da prancha esperam o preço");
+    assert.deepEqual(buyPet([], "coruja", 99, T0), { ok: false, reason: "sem-moedas", missing: 0 });
   });
 
   test("comprar: precisa de moedas, não compra duas vezes e já leva o bichinho junto", () => {

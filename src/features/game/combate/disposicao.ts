@@ -2,6 +2,7 @@
 // Cada inimigo ganha um lugar e fica nele até cair: quem sobra não troca de posição no meio da luta. Puro.
 import type { Strength } from "../../../domain/game/bestiario.ts";
 import { FLOOR, type Ambiente } from "../cenarios/ambientes.ts";
+import { PRANCHA } from "../itens-arte/prancha.manifest.ts";
 import { CREATURES, HERO, type CreatureId } from "./elenco.ts";
 
 export interface Spot {
@@ -14,16 +15,22 @@ export interface Field {
   /** Altura do herói na tela: a régua de todos os outros. */
   tall: number;
   hero: Spot;
+  /** O companheiro, à frente e um pouco para trás do herói. */
+  pet: Spot;
+  /** O mercador e a barraca dele, no fundo do campo, onde o chão começa. */
+  merchant: Spot & { h: number };
+  stall: Spot & { h: number };
   boss: Spot;
   slots: readonly Spot[];
   /** Com o chefe em campo. */
   slotsWithBoss: readonly Spot[];
 }
 
+const STALL = PRANCHA.barraca;
 export const SLOTS = 6;
 export const SLOTS_WITH_BOSS = 3;
 
-const STANDING = [[0.55, 0.885], [0.7, 0.795], [0.87, 0.885], [0.5, 0.715], [0.9, 0.735], [0.68, 0.675]] as const;
+const STANDING = [[0.55, 0.885], [0.7, 0.795], [0.87, 0.885], [0.5, 0.76], [0.9, 0.735], [0.68, 0.675]] as const;
 const LYING = [[0.5, 0.9], [0.66, 0.815], [0.82, 0.91], [0.52, 0.735], [0.91, 0.765], [0.74, 0.7]] as const;
 const FRONT = [[0.45, 0.9], [0.66, 0.91], [0.88, 0.9]] as const;
 
@@ -31,10 +38,21 @@ export function fieldFor(W: number, H: number, floor: Ambiente["floor"] = FLOOR)
   const wide = W > H;
   const at = ([x, y]: readonly [number, number]): Spot => ({ x: Math.round(x * W), y: Math.round((floor.top + ((y - FLOOR.top) / (FLOOR.bottom - FLOOR.top)) * (floor.bottom - floor.top)) * H) });
   const tall = Math.round(Math.max(76, Math.min(250, wide ? Math.min(H * 0.27, W * 0.2) : Math.min(H * 0.205, W * 0.42))));
+  // o mercador fica à esquerda da barraca: nenhum inimigo nem chefe chega até ele
+  const back = floor.back ? Math.round(floor.back * H) : at([0, 0.622]).y;
+  const petSpot = at(wide ? [0.155, 0.915] : [0.125, 0.912]);
+  if (H > 420) petSpot.y = Math.min(petSpot.y, H - 72);
+  if (petSpot.y < H * 0.9) petSpot.x = 0;
+  const merchantX = Math.round(wide ? W * 0.36 : Math.max(0.135 * W, tall * 0.33));
+  const stallH = tall * 0.84;
   return {
     W,
     H,
     tall,
+    // acima do cartão da Vila, que fica embaixo, à esquerda
+    pet: petSpot,
+    merchant: { x: merchantX, y: back, h: tall * 0.74 },
+    stall: { x: Math.round(merchantX + tall * 0.2 + (stallH * STALL.w) / STALL.h / 2), y: back - 2, h: stallH },
     hero: at(wide ? [0.24, 0.84] : [0.19, 0.81]),
     boss: at(wide ? [0.72, 0.8] : [0.67, 0.78]),
     slots: (wide ? LYING : STANDING).map(at),
@@ -80,3 +98,7 @@ export function placed(spot: Spot, w: number, f: Field): Spot {
 }
 
 export const heroWidth = (f: Field): number => (f.tall * HERO.lado.w) / HERO.lado.h;
+
+/** Quanto o companheiro tem da altura do herói: na prancha eles estão na mesma escala; o maior tem metade. */
+export const petShare = (id: keyof typeof PRANCHA.pets): number => (PRANCHA.pets[id].h / 254) * 0.5;
+export const petHeight = (id: keyof typeof PRANCHA.pets, f: Field): number => f.tall * petShare(id);

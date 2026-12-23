@@ -1,4 +1,4 @@
-// Loja, inventário e equipamentos (RPG, Etapa 6; docs/rpg-etapa6.md): catálogo, compra, uso, extrato e o efeito da armadura.
+// Loja, inventário e equipamentos (docs/rpg-equipamentos.md): catálogo, compra, uso, extrato e o efeito da espada e da armadura.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { simulate, type DayLedger } from "../../src/domain/game/engine.ts";
@@ -6,9 +6,9 @@ import { buyItem, gearOf, gearTotals, isGearRecord, itemById, ITEMS, owns, setIn
 import { missionCoins, type MissionRecord } from "../../src/domain/game/missoes.ts";
 import { coinEntries } from "../../src/domain/game/moedas.ts";
 import { isGameRecord, newGameRecord, type GameRecord } from "../../src/domain/game/record.ts";
-import { petSprite } from "../../src/features/game/sprites/cast.ts";
-import { SPRITES } from "../../src/features/game/sprites/manifest.ts";
-import { isPetId } from "../../src/domain/game/pets.ts";
+import { existsSync } from "node:fs";
+import { artOf } from "../../src/features/game/loja/arte.ts";
+import { outfitFiles, outfitKey, outfitOf, isDressed } from "../../src/features/game/heroi/traje.ts";
 import { addDays } from "../../src/domain/time/dates.ts";
 
 const BARE = { chapeu: null, armadura: null, botas: null, arma: null, escudo: null, acessorio: null };
@@ -20,14 +20,34 @@ const day = (n: number, over: Partial<DayLedger> = {}): DayLedger => ({ dayKey: 
 const clean = (n: number, over: Partial<DayLedger> = {}) => day(n, { wave: [{ key: `t${n}`, area: "rotina", name: "Ler", status: "feito", xp: 10 }], ...over });
 const missed = (n: number, xp: number) => day(n, { wave: [{ key: `t${n}`, area: "rotina", name: "Ler", status: "perdido", xp }] });
 
+/** Uma peça da prancha com um preço de teste: no jogo elas ainda não têm. */
+const priced = (id: Parameters<typeof itemById>[0], price: number): Item => ({ ...itemById(id), price });
+
 describe("catálogo", () => {
-  test("cada item tem desenho oficial, ou está marcado como sem desenho; ids não se repetem", () => {
+  test("11 espadas, 11 conjuntos de três peças, 14 companheiros da prancha: cada um com o seu desenho; ids não se repetem", () => {
     assert.equal(new Set(ITEMS.map((i) => i.id)).size, ITEMS.length);
-    for (const i of ITEMS) assert.equal(isPetId(i.id) ? petSprite(i.id, false) !== null : `equipamentos/${i.id}` in SPRITES, i.drawn, i.id);
+    const count = (c: Item["category"]) => ITEMS.filter((i) => i.category === c && i.drawn).length;
+    assert.deepEqual([count("arma"), count("elmo"), count("armadura"), count("botas"), count("companheiro")], [11, 11, 12, 11, 14]);
+    // quem ainda não foi remodelado continua com o desenho que tinha (só para quem já é dono)
+    for (const i of ITEMS) if (i.drawn || ["patinho", "caramelo"].includes(i.id)) assert.ok(existsSync(`public/${artOf(i)}`), `${i.id}: ${artOf(i)}`);
+    assert.equal(new Set(ITEMS.filter((i) => i.drawn).map(artOf)).size, ITEMS.filter((i) => i.drawn).length, "nenhum desenho repetido");
   });
-  test("só está à venda o que tem o preço de Henrique e desenho", () => {
-    assert.deepEqual(ITEMS.filter((i) => statusOf(i, fresh(), 999, T0).kind === "a-venda").map((i) => [i.id, i.price]), [["patinho", 2], ["gato", 3], ["raposa", 3], ["caramelo", 5], ["dragao", 10], ["lobo", 15]]);
+  test("os quatro remodelados são os mesmos companheiros de antes: mesmo id, mesmo preço, sem duplicata", () => {
+    for (const [id, price] of [["gato", 3], ["raposa", 3], ["dragao", 10], ["lobo", 15]] as const) {
+      assert.equal(itemById(id).price, price);
+      assert.match(artOf(itemById(id)), /^game\/companheiros\//);
+      const old = { ...fresh(), pets: [{ id, price, day: T0 }], companion: id };
+      assert.ok(isGameRecord(old));
+      assert.equal(statusOf(itemById(id), old, 99, T0).kind, "em-uso");
+    }
+    assert.equal(new Set(ITEMS.filter((i) => i.category === "companheiro").map((i) => i.name)).size, 19);
+  });
+  test("só está à venda o que tem o preço de Henrique e desenho; o resto não se compra", () => {
+    assert.deepEqual(ITEMS.filter((i) => statusOf(i, fresh(), 999, T0).kind === "a-venda").map((i) => [i.id, i.price]).sort(), [["dragao", 10], ["gato", 3], ["lobo", 15], ["raposa", 3]]);
     for (const i of ITEMS.filter((x) => x.price === null || !x.drawn)) assert.equal(buyItem(i, fresh(), 999, T0, NOW), null, i.id);
+  });
+  test("raridade só onde a prancha diz qual é", () => {
+    assert.deepEqual([...new Set(ITEMS.filter((i) => i.rarity).map((i) => `${i.set ?? i.id}: ${i.rarity}`))].sort(), ["aco: rara", "cacador: incomum", "celestial: lendaria", "couro: comum", "espada-celestial: lendaria", "magico: epica"]);
   });
 });
 
@@ -44,22 +64,16 @@ describe("compra", () => {
     assert.equal(buyItem(gato, r, 99, T0, NOW), null);
   });
   test("quando uma peça ganhar preço, compra, ocupa o espaço dela e devolve a anterior ao inventário", () => {
-    const arco: Item = { ...itemById("arco"), price: 4 };
-    const r = buyItem(arco, fresh(), 4, T0, NOW)!;
+    const elfica = priced("espada-elfica", 4);
+    const r = buyItem(elfica, fresh(), 4, T0, NOW)!;
     assert.ok(isGameRecord(r));
     assert.equal(spentOf(r), 4);
-    assert.deepEqual(wornOn(gearOf(r).changes, T0), { ...BARE, arma: "arco", armadura: "armadura" });
+    assert.deepEqual(wornOn(gearOf(r).changes, T0), { ...BARE, arma: "espada-elfica", armadura: "armadura" });
     assert.equal(statusOf(itemById("espada"), r, 0, T0).kind, "guardado");
     const back = setInUse(itemById("espada"), r, true, on(1), NOW)!;
     assert.equal(wornOn(gearOf(back).changes, on(1)).arma, "espada");
-    assert.equal(wornOn(gearOf(back).changes, T0).arma, "arco", "ontem continua como foi");
-    assert.ok(isGameRecord(back) && owns(back, arco));
-  });
-  test("poção com preço entra no inventário sem ocupar espaço e sem uso definido", () => {
-    const r = buyItem({ ...itemById("pocao-azul"), price: 1 }, fresh(), 1, T0, NOW)!;
-    assert.ok(isGameRecord(r));
-    assert.deepEqual(gearOf(r).changes, []);
-    assert.equal(setInUse(itemById("pocao-azul"), r, true, T0, NOW), null);
+    assert.equal(wornOn(gearOf(back).changes, T0).arma, "espada-elfica", "ontem continua como foi");
+    assert.ok(isGameRecord(back) && owns(back, elfica));
   });
 });
 
@@ -73,7 +87,7 @@ describe("equipar", () => {
     assert.equal(setInUse(armadura, fresh(), true, T0, NOW)!.gear, undefined, "já estava equipada: nada muda");
   });
   test("não equipa o que não é dele; companheiro só dos comprados", () => {
-    assert.equal(setInUse(itemById("anel"), fresh(), true, T0, NOW), null);
+    assert.equal(setInUse(itemById("elmo-aco"), fresh(), true, T0, NOW), null);
     assert.equal(setInUse(itemById("lobo"), fresh(), true, T0, NOW), null);
   });
   test("relógio que voltou: a escolha de agora vale", () => {
@@ -86,7 +100,7 @@ describe("equipar", () => {
     assert.ok(isGameRecord(fresh()) && !("gear" in fresh()));
     const change = { slot: "arma", item: null, day: T0 };
     assert.ok(isGearRecord({ bought: [], changes: [change] }));
-    for (const bad of [null, {}, { bought: [], changes: [change, change] }, { bought: [], changes: [{ ...change, item: "arco" }] }, { bought: [], changes: [{ ...change, item: "armadura" }] }, { bought: [{ id: "espada", price: 1, day: T0 }], changes: [] }, { bought: [{ id: "arco", price: -1, day: T0 }], changes: [] }, { bought: [], changes: [{ ...change, day: on(2) }, { ...change, slot: "armadura" }] }]) {
+    for (const bad of [null, {}, { bought: [], changes: [change, change] }, { bought: [], changes: [{ ...change, item: "espada-aco" }] }, { bought: [], changes: [{ ...change, item: "armadura" }] }, { bought: [{ id: "espada", price: 1, day: T0 }], changes: [] }, { bought: [{ id: "espada-aco", price: -1, day: T0 }], changes: [] }, { bought: [], changes: [{ ...change, day: on(2) }, { ...change, slot: "armadura" }] }]) {
       assert.equal(isGearRecord(bad), false, JSON.stringify(bad));
       assert.equal(isGameRecord({ ...fresh(), gear: bad }), false);
     }
@@ -94,11 +108,29 @@ describe("equipar", () => {
 });
 
 describe("espaços", () => {
-  test("chapéu, botas e escudo ocupam o próprio espaço: comprar um não tira a armadura", () => {
+  test("elmo, armadura e botas ocupam o próprio espaço e se misturam entre conjuntos", () => {
     let r = fresh();
-    for (const id of ["chapeu", "botas", "escudo", "anel"] as const) r = buyItem({ ...itemById(id), price: 1 }, r, 9, T0, NOW)!;
-    assert.deepEqual(wornOn(gearOf(r).changes, T0), { chapeu: "chapeu", armadura: "armadura", botas: "botas", arma: "espada", escudo: "escudo", acessorio: "anel" });
+    for (const id of ["elmo-ferro", "armadura-cacador", "botas-celestial"] as const) r = buyItem(priced(id, 1), r, 9, T0, NOW)!;
+    assert.deepEqual(wornOn(gearOf(r).changes, T0), { ...BARE, chapeu: "elmo-ferro", armadura: "armadura-cacador", botas: "botas-celestial", arma: "espada" });
     assert.ok(isGameRecord(r));
+    assert.equal(isGameRecord({ ...r, gear: { ...r.gear!, changes: [{ slot: "botas", item: "elmo-ferro", day: T0 }] } }), false, "elmo não entra no lugar das botas");
+    // e é isso que aparece no herói, com cada desenho pedido uma vez
+    const look = outfitOf(wornOn(gearOf(r).changes, T0));
+    assert.equal(outfitKey(look), "madeira|ferro|cacador|celestial");
+    const files = outfitFiles(look).map(([, f]) => f);
+    assert.equal(new Set(files).size, files.length);
+    for (const f of files) assert.ok(existsSync(`public/${f}`), f);
+    assert.deepEqual([isDressed(look), isDressed(outfitOf(wornOn([], T0)))], [true, false]);
+  });
+  test("todo traje possível tem os seus arquivos", () => {
+    const sets = ITEMS.filter((i) => i.category === "elmo").map((i) => i.set!);
+    for (const set of sets) for (const [, f] of outfitFiles({ arma: null, elmo: set, corpo: set, botas: set })) assert.ok(existsSync(`public/${f}`), f);
+    for (const i of ITEMS.filter((x) => x.category === "arma")) assert.equal(outfitFiles(outfitOf({ ...BARE, arma: i.id as "espada" })).length, 1);
+  });
+  test("a força dos recordes e a proteção valem com qualquer espada e qualquer armadura: trocar de peça não tira progresso", () => {
+    const ledger = [0, 1, 2, 3, 4].map((n) => clean(n, { sword: 3, forca: 1 }));
+    const [plain, other] = [simulate(ledger), simulate(ledger, null, [{ slot: "arma", item: "espada-runica", day: T0 }, { slot: "armadura", item: "armadura-aco", day: T0 }])];
+    assert.deepEqual([other.forca, other.lossCap, other.level, other.coinsEarned], [plain.forca, plain.lossCap, plain.level, plain.coinsEarned]);
   });
   test("registro gravado antes dos espaços novos continua valendo", () => {
     const old = { bought: [], changes: [{ slot: "arma", item: null, day: T0 }, { slot: "armadura", item: null, day: T0 }] };
@@ -141,10 +173,10 @@ describe("extrato", () => {
     const mission = (over: Partial<MissionRecord>): MissionRecord => ({ id: "missao:x", day: on(1), mission: "flexoes", npc: "cavaleiro", title: "Dez flexões", objective: "Faça", attribute: "forca", xp: 15, coins: 1, expiresOn: null, status: "concluida", offeredAt: NOW.toISOString(), completedOn: on(2), updatedAt: NOW.toISOString(), ...over });
     const missions = [mission({}), mission({ id: "missao:y", status: "recusada", completedOn: null })];
     let r = buyItem(itemById("raposa"), fresh(), 9, on(2), NOW)!;
-    r = buyItem({ ...itemById("anel"), price: 2 }, r, 9, on(3), NOW)!;
+    r = buyItem(priced("botas-couro", 2), r, 9, on(3), NOW)!;
     const list = coinEntries(state.days, missions, r);
     assert.equal(list.reduce((n, e) => n + e.amount, 0), state.coinsEarned + missionCoins(missions) - spentOf(r));
-    assert.deepEqual(list.map((e) => `${e.day.slice(8)} ${e.amount} ${e.title}`), ["17 -2 Anel", "16 -3 Raposa", "16 1 Dez flexões", "16 1 Nível 13 alcançado", "15 3 Golem derrotado", "15 1 Nível 12 alcançado", "14 10 Do nível 1 ao 11"]);
+    assert.deepEqual(list.map((e) => `${e.day.slice(8)} ${e.amount} ${e.title}`), ["17 -2 Botas de Couro", "16 -3 Raposa Mágica", "16 1 Dez flexões", "16 1 Nível 13 alcançado", "15 3 Golem derrotado", "15 1 Nível 12 alcançado", "14 10 Do nível 1 ao 11"]);
     assert.equal(new Set(list.map((e) => e.key)).size, list.length);
   });
 });

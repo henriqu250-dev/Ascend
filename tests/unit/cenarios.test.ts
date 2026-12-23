@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Lens, lensView } from "../../src/features/game/anim/camera.ts";
 import { AMBIENTES, available, battleOf, type AmbienteId } from "../../src/features/game/cenarios/ambientes.ts";
-import { fieldFor } from "../../src/features/game/combate/disposicao.ts";
+import { waveAt } from "../../src/features/game/combate/cena.ts";
+import { fieldFor, petHeight, placed, sizeOf } from "../../src/features/game/combate/disposicao.ts";
+import { CREATURES, type CreatureId } from "../../src/features/game/combate/elenco.ts";
+import { PRANCHA } from "../../src/features/game/itens-arte/prancha.manifest.ts";
 
 const VIEWS = [[320, 504], [390, 779], [740, 296], [820, 1115], [1135, 768], [1690, 1080]] as const;
 
@@ -47,6 +50,47 @@ describe("onde acontece", () => {
         for (const s of [f.hero, f.boss, ...f.slots, ...f.slotsWithBoss]) assert.ok(s.y >= line && s.y <= H * 0.97, `${id} em ${W}×${H}: ${s.y} (parede até ${line.toFixed(0)})`);
       }
     }
+  });
+
+  test("o mercador está sempre à vista: inteiro na tela, no chão, com nenhum inimigo nem chefe na frente dele", () => {
+    for (const [id, env] of Object.entries(AMBIENTES))
+      for (const [W, H] of VIEWS) {
+        const f = fieldFor(W, H, env.floor);
+        const m = f.merchant;
+        const half = (m.h * PRANCHA.mercador.w) / PRANCHA.mercador.h / 2;
+        // com o braço aberto no aceno ele passa um pouco mais para a esquerda
+        assert.ok(m.x - half * 1.25 >= 0 && m.x + half <= W && m.y - m.h > 0, `${id} ${W}×${H}`);
+        assert.ok(m.y >= env.floor.top * H - 1, `${id} ${W}×${H}: no chão`);
+        assert.ok(f.stall.x > m.x + half, "a barraca fica ao lado");
+        for (const c of Object.keys(CREATURES) as CreatureId[])
+          for (const spot of CREATURES[c].tall > 1 ? [f.boss] : [...f.slots, ...f.slotsWithBoss]) {
+            const s = sizeOf(c, f);
+            const p = placed(spot, s.w, f);
+            const wide = Math.max(0, Math.min(p.x + s.w / 2, m.x + half) - Math.max(p.x - s.w / 2, m.x - half));
+            const tall = Math.max(0, Math.min(p.y - s.hover, m.y) - Math.max(p.y - s.hover - s.h, m.y - m.h));
+            assert.ok((wide * tall) / (half * 2 * m.h) <= 0.15, `${id} ${W}×${H}: ${c} cobre ${((100 * wide * tall) / (half * 2 * m.h)).toFixed(0)}% do mercador`);
+          }
+      }
+  });
+
+  test("o companheiro fica no chão, acima do cartão da Vila e longe dos inimigos", () => {
+    for (const env of Object.values(AMBIENTES))
+      for (const [W, H] of VIEWS) {
+        const f = fieldFor(W, H, env.floor);
+        assert.ok(f.pet.y >= f.hero.y - H * 0.04 && f.pet.y <= H * 0.97 && (H <= 420 || f.pet.y <= H - 72), `${W}×${H}`);
+        for (const id of Object.keys(PRANCHA.pets) as (keyof typeof PRANCHA.pets)[]) {
+          const w = (petHeight(id, f) * PRANCHA.pets[id].w) / PRANCHA.pets[id].h;
+          const right = Math.max(w / 2 + 6, f.pet.x) + w / 2;
+          for (const spot of [f.boss, ...f.slots, ...f.slotsWithBoss]) assert.ok(right <= spot.x, `${id} em ${W}×${H}`);
+        }
+      }
+  });
+
+  test("o aceno: de tempos em tempos, com o braço subindo, balançando e descendo", () => {
+    const at = Array.from({ length: 1300 }, (_, i) => waveAt(i * 10));
+    assert.ok(at.some((w) => w.wave === 1 && Math.abs(w.sway) > 0.9) && at.some((w) => w.wave > 0 && w.wave < 1));
+    assert.ok(at.filter((w) => w.wave === 0).length > at.length / 2, "na maior parte do tempo ele só respira");
+    for (let i = 1; i < at.length; i++) assert.ok(Math.abs(at[i]!.wave - at[i - 1]!.wave) < 0.1, "sem saltos");
   });
 
   test("os lugares seguem o chão de cada arte", () => {

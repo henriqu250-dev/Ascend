@@ -2,12 +2,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { embeddedText } from "../../../app/embedded.ts";
 import type { Item } from "../../../domain/game/itens.ts";
-import { isPetId } from "../../../domain/game/pets.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
 import { Button, LoadingRegion, Skeleton, Surface } from "../../../ui/index.ts";
 import { IconBack } from "../../../ui/icons.ts";
 import type { LoadedGame } from "../load.ts";
 import { useGame } from "../useGame.ts";
+import { artOf } from "./arte.ts";
 import "./Loja.css";
 
 export const gameArt = (file: string): string => embeddedText(file) ?? new URL(file, document.baseURI).href;
@@ -19,7 +19,7 @@ interface ShellProps {
   place: "loja" | "equipamento" | "inventario" | "moedas";
   /** Atalho à direita da barra. */
   aside?: ReactNode;
-  /** No lugar da barra (a cabana). Recebe null enquanto o jogo carrega. */
+  /** No lugar da barra (a frente da loja). Recebe null enquanto o jogo carrega. */
   header?: (game: LoadedGame | null) => ReactNode;
   children: (game: LoadedGame, today: DayKey, reload: () => void) => ReactNode;
 }
@@ -71,18 +71,17 @@ export function BackLink({ href, label }: { href: string; label: string }) {
 }
 
 /** O desenho oficial, sem alteração. Quem ainda não tem desenho é uma caixa fechada. */
-export function ItemArt({ item }: { item: Item }) {
-  if (!item.drawn) {
+export function ItemArt({ item, owned = false }: { item: Item; owned?: boolean }) {
+  if (!item.drawn && !owned) {
     return (
       <span className="item-art" data-kind="caixa" aria-hidden="true">
         <Crate />
       </span>
     );
   }
-  const pet = isPetId(item.id);
   return (
-    <span className="item-art" data-kind={pet ? "pet" : "peca"} aria-hidden="true">
-      <img src={gameArt(pet ? `game/pets/${item.id}.png` : `game/equipamentos/${item.id}.png`)} alt="" />
+    <span className="item-art" data-kind={item.category} aria-hidden="true">
+      <img src={gameArt(artOf(item))} alt="" />
     </span>
   );
 }

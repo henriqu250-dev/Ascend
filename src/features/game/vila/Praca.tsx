@@ -7,6 +7,9 @@ import { artFile, HERO, HERO_ART } from "../combate/elenco.ts";
 import { Mesh, type Figure, type Mark } from "../combate/malha.ts";
 import { prefersMotion } from "../GameCanvas.tsx";
 import { Hero, type HeroAct } from "../heroi/estados.ts";
+import { outfitFiles, outfitKey, Wardrobe, type Outfit } from "../heroi/traje.ts";
+import { PRANCHA } from "../itens-arte/prancha.manifest.ts";
+import type { PetArt } from "../combate/corpos.ts";
 import { npcArt, vilaArt, vilaFrontArt } from "../missoes/arte.ts";
 import { loadFile } from "../sprites/assets.ts";
 import { along, lengthOf, overlap, restNear, route, standBy, type Point } from "./caminho.ts";
@@ -21,6 +24,8 @@ const NOTICE: Record<Exclude<Notice, null>, { mark: string; says: string }> = {
 };
 
 const FADE_MS = 700;
+/** O companheiro anda atrás do herói: a que distância, e em quanto tempo o alcança (ms). */
+const PET = { beside: 74, ms: 260 } as const;
 /** O herói na vila, em pixels da arte por ms: perto ele anda, longe corre; nunca demora mais que `TRIP_MS`. */
 const WALK = 0.24;
 const RUN = 0.62;
@@ -36,12 +41,17 @@ interface Walker {
   hero: Hero;
   at: Point;
   trip: { path: Point[]; length: number; start: number; ms: number } | null;
+  /** Onde está o companheiro, e o passo dele. */
+  pet: { x: number; y: number; step: number; flip: boolean } | null;
   /** Com quem já está. */
   beside: NpcId | null;
   gesture: number;
 }
 
 interface Props {
+  /** O que o herói veste e quem anda com ele. */
+  outfit: Outfit;
+  pet: PetArt | null;
   here: readonly Standing[];
   notices: Readonly<Record<NpcId, Notice>>;
   /** Com quem o jogador está falando, e a altura da caixa de diálogo. */
@@ -56,7 +66,7 @@ interface Props {
   onLeave: () => void;
 }
 
-export function Praca({ here, notices, talking, dialogHeight, start, gesture, onArrive, onPick, onLeave }: Props) {
+export function Praca({ outfit, pet, here, notices, talking, dialogHeight, start, gesture, onArrive, onPick, onLeave }: Props) {
   const scroller = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [world, setWorld] = useState<World | null>(null);
@@ -80,7 +90,8 @@ export function Praca({ here, notices, talking, dialogHeight, start, gesture, on
 
   useEffect(() => {
     let alive = true;
-    const files: [string, string][] = [...NPC_IDS.map((npc): [string, string] => [npc, `game/missoes/npcs/${npc}.png`]), ...HERO_ART.map((id): [string, string] => [id, artFile(id)])];
+    const files: [string, string][] = [...NPC_IDS.map((npc): [string, string] => [npc, `game/missoes/npcs/${npc}.png`]), ...HERO_ART.map((id): [string, string] => [id, artFile(id)]), ...outfitFiles(outfit)];
+    if (pet) files.push([`pet-${pet}`, `game/companheiros/${pet}.png`]);
     Promise.all(files.map(async ([id, file]) => [id, await loadFile(file)] as const)).then(
       (list) => alive && setImages(new Map(list)),
       () => alive && setStill(true),
@@ -88,7 +99,7 @@ export function Praca({ here, notices, talking, dialogHeight, start, gesture, on
     return () => {
       alive = false;
     };
-  }, []);
+  }, [outfitKey(outfit), pet]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edges = useCallback(() => {
     const el = scroller.current;
@@ -150,12 +161,13 @@ export function Praca({ here, notices, talking, dialogHeight, start, gesture, on
       return undefined;
     }
     const motion = prefersMotion();
+    const wardrobe = new Wardrobe(outfit, images);
     const keyOf = (r: Standing) => `${r.npc}:${r.spot}`;
     const now = new Set(here.map(keyOf));
     const stage = (cast.current ??= new Map(here.map((r) => [keyOf(r), { who: r, alpha: 1 }])));
     for (const r of here) if (!stage.has(keyOf(r))) stage.set(keyOf(r), { who: r, alpha: 0 });
     // o herói: ao entrar espera perto de quem interessa (ou já ao lado, se veio falar com alguém)
-    const w = (walker.current ??= { hero: new Hero("frente", performance.now()), at: partner ? standBy(partner, here, restNear(partner, here)) : restNear(first, here), trip: null, beside: null, gesture: live.current.gesture?.id ?? 0 });
+    const w = (walker.current ??= { hero: new Hero("frente", performance.now()), at: partner ? standBy(partner, here, restNear(partner, here)) : restNear(first, here), trip: null, pet: null, beside: null, gesture: live.current.gesture?.id ?? 0 });
     const goTo = (to: Point, time: number) => {
       const path = route(w.at, to);
       const length = lengthOf(path);
@@ -198,13 +210,34 @@ export function Praca({ here, notices, talking, dialogHeight, start, gesture, on
       const size = HERO.lado.h * depth(w.at.y);
       hero.update(time, w.at.x, w.at.y, size);
       const pose = hero.pose(motion ? time : 0);
+      // a armadura só tem vista de frente
+      if (wardrobe.dressed) pose.art = "heroi-frente";
       const native = Object.values(HERO).find((x) => x.file === pose.art)!;
       return { pose, x: w.at.x * world.scale, y: w.at.y * world.scale, height: native.h * depth(w.at.y) * world.scale, width: native.w * depth(w.at.y) * world.scale, unit: size * world.scale };
+    };
+    /** O companheiro: do lado livre do herói, um passo atrás; quando ele anda, corre para alcançar. */
+    const petNow = (time: number, dt: number) => {
+      const side = (dir: number): Point => ({ x: w.at.x + dir * PET.beside * depth(w.at.y), y: w.at.y + 5 });
+      const crowd = (p: Point) => here.reduce((n, r) => n + overlap(p, r), 0) + (p.x < 40 || p.x > VILA.w - 40 ? 999 : 0);
+      const [l, r] = [side(-1), side(1)];
+      const cur = (w.pet ??= { ...(crowd(r) < crowd(l) ? r : l), step: 0, flip: false });
+      const near = Math.abs(cur.x - l.x) <= Math.abs(cur.x - r.x) ? l : r;
+      const far = near === l ? r : l;
+      const to = crowd(far) < crowd(near) ? far : near;
+      const k = motion ? 1 - Math.exp(-dt / PET.ms) : 1;
+      const [dx, dy] = [(to.x - cur.x) * k, (to.y - cur.y) * k];
+      const speed = Math.hypot(to.x - cur.x, to.y - cur.y);
+      cur.x += dx;
+      cur.y += dy;
+      const run = motion ? Math.min(1, speed / 26) : 0;
+      cur.step += dt * 0.017;
+      return { ...cur, run: run < 0.12 ? 0 : run, t: motion ? time : 0 };
     };
     let raf = 0;
     let last = -Infinity;
     const tick = (time: number) => {
       if (time - last >= 31) {
+        const dt = last === -Infinity ? 0 : Math.min(120, time - last);
         const step = motion ? Math.min(1, (time - (last === -Infinity ? time : last)) / FADE_MS) : 1;
         last = time;
         const shown: (Place & { alpha: number })[] = [];
@@ -219,11 +252,21 @@ export function Praca({ here, notices, talking, dialogHeight, start, gesture, on
         const marks: Mark[] = [];
         const hero = heroNow(time);
         let drawn = false;
+        const drawPet = () => {
+          if (!pet) return;
+          const p = petNow(time, dt);
+          const art = PRANCHA.pets[pet];
+          const h = art.h * 0.43 * depth(p.y) * world.scale;
+          const [x, y] = [p.x * world.scale, p.y * world.scale];
+          marks.push({ kind: "sombra", x: x * k, y: (y - top) * k, rx: ((h * art.w) / art.h) * 0.42 * k, ry: h * 0.09 * k, alpha: 0.34 });
+          figures.push({ id: `pet-${pet}`, img: images.get(`pet-${pet}`)!, x: x * k, y: (y - top) * k, height: h * k, flip: false, motion: { t: p.t, run: p.run, step: p.step } });
+        };
         const drawHero = () => {
           drawn = true;
           const { pose, unit } = hero;
           marks.push({ kind: "sombra", x: hero.x * k, y: (hero.y - top) * k, rx: hero.width * 0.44 * (1 - pose.up) * k, ry: hero.width * 0.1 * k, alpha: 0.36 });
-          figures.push({ id: pose.art, img: images.get(pose.art)!, x: (hero.x + pose.dx * unit) * k, y: (hero.y - pose.up * unit - top) * k, height: hero.height * k, flip: pose.flip, motion: pose.motion });
+          figures.push({ id: pose.art, img: images.get(pose.art)!, pieces: wardrobe.pieces(pose.art), x: (hero.x + pose.dx * unit) * k, y: (hero.y - pose.up * unit - top) * k, height: hero.height * k, flip: pose.flip, motion: pose.motion });
+          drawPet();
         };
         for (const p of shown) {
           if (!drawn && p.y > hero.y) drawHero();
@@ -238,7 +281,10 @@ export function Praca({ here, notices, talking, dialogHeight, start, gesture, on
       if (motion) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      m.forget(wardrobe.arts());
+    };
   }, [world, images, talking, here]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lift = partner && world ? liftFor(partner, world, side, dialogHeight) : 0;

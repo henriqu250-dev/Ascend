@@ -1,22 +1,58 @@
-// Itens do jogo (RPG, Etapa 6; docs/rpg-etapa6.md): o catálogo, o que é de quem, compra e equipamento. Puro.
-// Preço e efeito só entram quando Henrique define: item sem preço aparece como "em breve" e não pode ser comprado, e
-// item sem efeito definido não muda nada no jogo. A espada e a armadura são do herói desde o começo e crescem sozinhas.
+// Itens do jogo (RPG, Etapa 6 e docs/rpg-equipamentos.md): o catálogo, o que é de quem, compra e equipamento. Puro.
+// Preço e raridade vêm de precos.ts e só existem quando Henrique define: item sem preço aparece na loja, mas não pode ser
+// comprado. A força dos recordes vale com qualquer espada na mão, e a proteção das ondas limpas, com qualquer armadura.
 import { isDayKey, type DayKey } from "../time/dates.ts";
 import { PETS, coinsSpent, isPetId, type PetId } from "./pets.ts";
 import type { GameState } from "./engine.ts";
 import type { GameRecord } from "./record.ts";
+import { ITEM_RARITY, PRICES, type Rarity } from "./precos.ts";
 import { lossCap } from "./rules.ts";
 
-/** Os espaços do herói. Chapéu, botas e escudo têm o seu (pedido de 23/12): usar um não tira a armadura. */
+/** Os espaços do herói. Elmo (o `chapeu` do registro), botas e escudo têm o seu (pedido de 23/12): usar um não tira a armadura. */
 export const SLOTS = ["chapeu", "armadura", "botas", "arma", "escudo", "acessorio"] as const;
 export type Slot = (typeof SLOTS)[number];
-export const SLOT_NAMES: Record<Slot, string> = { chapeu: "Chapéu", armadura: "Armadura", botas: "Botas", arma: "Arma", escudo: "Escudo", acessorio: "Acessório" };
+export const SLOT_NAMES: Record<Slot, string> = { chapeu: "Elmo", armadura: "Armadura", botas: "Botas", arma: "Arma", escudo: "Escudo", acessorio: "Acessório" };
 
-export const GEAR_IDS = ["espada", "arco", "cajado", "armadura", "escudo", "chapeu", "botas", "amuleto", "anel", "pocao-vermelha", "pocao-azul"] as const;
-export type GearId = (typeof GEAR_IDS)[number];
+/** As espadas da prancha de 23/12/2026. A de treino é a do herói desde o começo (`espada`). */
+const SWORDS = {
+  madeira: ["Espada de Treino", "Madeira de treino, com o cabo enfaixado. É do herói desde o começo."],
+  ferro: ["Espada Curta de Ferro", "Lâmina curta de ferro escuro e cabo de couro."],
+  aco: ["Espada de Aço Medieval", "Lâmina longa de aço polido, com o pomo redondo."],
+  elfica: ["Lâmina Élfica", "Curva como uma folha, com a guarda feita de galhos."],
+  cavaleiro: ["Espada do Cavaleiro", "Filete dourado na lâmina e uma pedra azul na guarda."],
+  runica: ["Lâmina Rúnica Sombria", "Runas roxas acesas ao longo da lâmina escura."],
+  gelida: ["Espada Cristalina Gélida", "Inteira de cristal de gelo."],
+  vulcanica: ["Espada de Fogo Vulcânico", "Rocha vulcânica com o fio em chamas."],
+  relampago: ["Espada do Relâmpago", "Lâmina em zigue-zague, cercada de raios."],
+  elemental: ["Espada Elemental Mágica", "Do azul da água ao dourado do fogo na mesma lâmina."],
+  celestial: ["Espada Lendária Celestial", "Aço celeste e ouro, com uma fenda de luz."],
+} as const;
+export type SwordArt = keyof typeof SWORDS;
+
+/** Os conjuntos de armadura da mesma prancha, cada um em três peças que se combinam com as dos outros. */
+const SETS = {
+  tecido: ["de Aprendiz", "Aprendiz"],
+  couro: ["de Couro", "Couro"],
+  cacador: ["do Caçador", "Caçador"],
+  ferro: ["do Veterano", "Veterano de Ferro"],
+  aco: ["de Aço Medieval", "Aço Medieval"],
+  paladino: ["do Paladino", "Paladino Sagrado"],
+  sombra: ["das Sombras", "Ladino das Sombras"],
+  druida: ["do Druida", "Druida Florestal"],
+  gelido: ["de Cristal Gélido", "Cristal Gélido"],
+  magico: ["do Cavaleiro Mágico", "Cavaleiro Mágico"],
+  celestial: ["Celestial", "Celestial Dracônico"],
+} as const;
+export type ArmorSet = keyof typeof SETS;
+export const ARMOR_SETS = Object.keys(SETS) as ArmorSet[];
+export type ArmorPart = "elmo" | "armadura" | "botas";
+const PARTS: readonly ArmorPart[] = ["elmo", "armadura", "botas"];
+const HOODS: readonly ArmorSet[] = ["tecido", "sombra"];
+
+export type GearId = "espada" | `espada-${Exclude<SwordArt, "madeira">}` | "armadura" | `${ArmorPart}-${ArmorSet}`;
 export type ItemId = PetId | GearId;
-export type Category = "companheiro" | "arma" | "armadura" | "acessorio" | "pocao";
-export const CATEGORY_NAMES: Record<Category, string> = { companheiro: "Companheiro", arma: "Arma", armadura: "Armadura", acessorio: "Acessório", pocao: "Poção" };
+export type Category = "companheiro" | "arma" | ArmorPart;
+export const CATEGORY_NAMES: Record<Category, string> = { companheiro: "Companheiro", arma: "Arma", elmo: "Elmo", armadura: "Armadura", botas: "Botas" };
 
 export interface Item {
   id: ItemId;
@@ -25,47 +61,68 @@ export interface Item {
   about: string;
   /** null = ainda sem preço definido: não está à venda. */
   price: number | null;
-  /** Tem desenho oficial. Sem ele, não está à venda. */
+  /** null = ainda sem raridade definida. */
+  rarity: Rarity | null;
+  /** Tem desenho oficial no estilo do jogo. Sem ele, não está à venda. */
   drawn: boolean;
   /** Do herói desde o começo; nunca está à venda. */
   starting?: true;
+  /** O conjunto da peça. */
+  set?: ArmorSet;
 }
 
 const PET_ABOUT: Record<PetId, string> = {
-  patinho: "Um patinho amarelo de bico laranja. Fica ao lado do herói na Casa.",
-  capivara: "Fica ao lado do herói na Casa.",
-  gato: "Um gato escuro de olhos amarelos. Fica ao lado do herói na Casa.",
-  raposa: "Uma raposa laranja de cauda clara. Fica ao lado do herói na Casa.",
-  caramelo: "Um cachorro caramelo de coleira vermelha. Fica ao lado do herói na Casa.",
-  biscoito: "Fica ao lado do herói na Casa.",
-  dragao: "Um dragão vermelho ainda pequeno. Fica ao lado do herói na Casa.",
-  panda: "Fica ao lado do herói na Casa.",
-  lobo: "Um lobo branco com chamas azuis. Fica ao lado do herói na Casa.",
+  patinho: "Um patinho amarelo de bico laranja.",
+  capivara: "Ainda não chegou à vila.",
+  gato: "Pelo de noite, olhos azuis e um pingente de lua.",
+  raposa: "Azul como o céu claro, com a ponta da cauda dourada.",
+  caramelo: "Um cachorro caramelo de coleira vermelha.",
+  biscoito: "Ainda não chegou à vila.",
+  dragao: "Ainda pequeno, mas já solta fumaça.",
+  panda: "Ainda não chegou à vila.",
+  lobo: "Leva a própria mochila e não reclama do peso.",
+  coruja: "Óculos no bico e bolsa a tiracolo.",
+  slime: "Verde, brilhante e de chapéu.",
+  coelho: "Orelhas compridas, chifres e uma mochila pequena.",
+  golem: "Pedra, musgo e uma folha na cabeça.",
+  fenix: "Penas de fogo que não queimam.",
+  grifo: "Metade águia, metade leão, inteiro filhote.",
+  ourico: "Cristais no lugar dos espinhos.",
+  treant: "Uma árvore que ainda está crescendo.",
+  pinguim: "De cachecol, mesmo sendo de gelo.",
+  tartaruga: "Carrega um cristal nas costas.",
 };
-const UNDRAWN: readonly PetId[] = ["capivara", "biscoito", "panda"];
+/** Sem desenho no estilo cartoon da prancha: quem já tem continua com ele, mas não estão à venda. */
+const UNDRAWN: readonly PetId[] = ["patinho", "capivara", "caramelo", "biscoito", "panda"];
 
-const gear = (id: GearId, name: string, category: Exclude<Category, "companheiro">, about: string): Item => ({ id, name, category, about, price: null, drawn: true });
+const swordItem = (art: SwordArt): Item => {
+  const id: GearId = art === "madeira" ? "espada" : `espada-${art}`;
+  const [name, about] = SWORDS[art];
+  return { id, name, category: "arma", about, price: PRICES[id] ?? null, rarity: ITEM_RARITY[id] ?? null, drawn: true, ...(art === "madeira" ? { starting: true as const } : {}) };
+};
+const armorItem = (part: ArmorPart, set: ArmorSet): Item => {
+  const id: GearId = `${part}-${set}`;
+  const [of, title] = SETS[set];
+  const noun = part === "elmo" ? (HOODS.includes(set) ? "Capuz" : "Elmo") : part === "armadura" ? (set === "tecido" ? "Traje" : "Armadura") : "Botas";
+  return { id, name: `${noun} ${of === "Celestial" && part === "botas" ? "Celestiais" : of}`, category: part, about: `Do conjunto ${title}. Combina com peças de outros conjuntos.`, price: PRICES[id] ?? null, rarity: ITEM_RARITY[set] ?? null, drawn: true, set };
+};
 
 export const ITEMS: readonly Item[] = [
-  ...PETS.map((p): Item => ({ id: p.id, name: p.name, category: "companheiro", about: PET_ABOUT[p.id], price: p.price, drawn: !UNDRAWN.includes(p.id) })),
-  { ...gear("espada", "Espada", "arma", "A espada do herói. Cresce com os recordes do treino."), starting: true },
-  gear("arco", "Arco", "arma", "Um arco de madeira."),
-  gear("cajado", "Cajado", "arma", "Um cajado com uma pedra azul na ponta."),
-  { ...gear("armadura", "Armadura", "armadura", "A armadura do herói. Cresce com as ondas limpas."), starting: true },
-  gear("escudo", "Escudo", "armadura", "Um escudo de metal com uma cruz dourada."),
-  gear("chapeu", "Chapéu", "armadura", "Um chapéu de couro."),
-  gear("botas", "Botas", "armadura", "Um par de botas de couro."),
-  gear("amuleto", "Amuleto", "acessorio", "Um colar com uma pedra roxa."),
-  gear("anel", "Anel", "acessorio", "Um anel dourado com uma pedra clara."),
-  gear("pocao-vermelha", "Poção vermelha", "pocao", "Um frasco com líquido vermelho."),
-  gear("pocao-azul", "Poção azul", "pocao", "Um frasco com líquido azul."),
+  ...(Object.keys(SWORDS) as SwordArt[]).map(swordItem),
+  { id: "armadura", name: "Túnica do Herói", category: "armadura", about: "A roupa de sempre: túnica azul, cachecol e capa vermelha.", price: null, rarity: null, drawn: true, starting: true },
+  ...ARMOR_SETS.flatMap((set) => PARTS.map((part) => armorItem(part, set))),
+  ...PETS.map((p): Item => ({ id: p.id, name: p.name, category: "companheiro", about: PET_ABOUT[p.id], price: p.price, rarity: ITEM_RARITY[p.id] ?? null, drawn: !UNDRAWN.includes(p.id) })),
 ];
+const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
 
 const isSlot = (v: unknown): v is Slot => SLOTS.includes(v as Slot);
-const isGearId = (v: unknown): v is GearId => GEAR_IDS.includes(v as GearId);
-export const itemById = (id: ItemId, items: readonly Item[] = ITEMS): Item => items.find((i) => i.id === id)!;
-/** O espaço que a peça ocupa; null = não se equipa (companheiro, poção). */
-export const slotOf = (item: Item): Slot | null => (isSlot(item.id) ? item.id : isSlot(item.category) ? item.category : null);
+const isGearId = (v: unknown): v is GearId => typeof v === "string" && !isPetId(v) && BY_ID.has(v as GearId);
+export const itemById = (id: ItemId): Item => BY_ID.get(id)!;
+const SLOT_OF: Record<Category, Slot | null> = { companheiro: null, arma: "arma", elmo: "chapeu", armadura: "armadura", botas: "botas" };
+/** O espaço que a peça ocupa; null = não se equipa (companheiro). */
+export const slotOf = (item: Item): Slot | null => SLOT_OF[item.category];
+/** O desenho da espada, a partir do item. */
+export const swordArt = (id: GearId): SwordArt => (id === "espada" ? "madeira" : (id.slice("espada-".length) as SwordArt));
 
 /** Uma compra que não é companheiro (esses ficam em `pets`, como sempre). */
 export interface GearPurchase {
@@ -165,12 +222,12 @@ export function setInUse(item: Item, r: GameRecord, on: boolean, day: DayKey, no
   return { ...r, gear: { ...gear, changes }, updatedAt: at };
 }
 
-/** O que o equipamento dá no total. Só entram efeitos já definidos: a espada na Força de combate e a armadura na perda do dia. */
+/** O que o equipamento dá no total. Só entram efeitos já definidos: a força dos recordes com uma espada na mão, e a proteção das ondas limpas com uma armadura. */
 export interface GearTotals {
   forca: number;
   lossCap: number;
 }
 export function gearTotals(state: Pick<GameState, "forca" | "sword" | "armor">, now: Record<Slot, GearId | null>, worn: Record<Slot, GearId | null> = now): GearTotals {
-  const training = state.forca - (now.arma === "espada" ? state.sword.points : 0);
-  return { forca: training + (worn.arma === "espada" ? state.sword.points : 0), lossCap: lossCap(worn.armadura === "armadura" ? state.armor.points : 0) };
+  const training = state.forca - (now.arma !== null ? state.sword.points : 0);
+  return { forca: training + (worn.arma !== null ? state.sword.points : 0), lossCap: lossCap(worn.armadura !== null ? state.armor.points : 0) };
 }
