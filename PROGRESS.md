@@ -4,7 +4,7 @@
 
 ## Estado atual
 
-**RPG, Etapa 5: cenários (23/12/2026), no ramo local `jogo/cenarios` (sai de `e8ff370`).** Floresta, Vila, câmera, camadas e passagens prontas; Masmorra e Arena esperam a arte de Henrique. `docs/rpg-etapa5.md`.
+**RPG, Etapa 5: cenários (23/12/2026), no ramo local `jogo/cenarios` (sai de `e8ff370`).** Floresta, Masmorra, Vila e Arena, com câmera, camadas e passagens. Concluída, aguardando a avaliação de Henrique. `docs/rpg-etapa5.md`.
 
 **RPG, Etapa 4: protagonista e animações (23/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. `docs/rpg-etapa4.md`.
 

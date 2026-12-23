@@ -233,15 +233,15 @@ export class NameTag extends Fx {
 
 /** A faixa que atravessa a tela: a vitória e a chegada do chefe. */
 export class Ribbon extends Fx {
-  private readonly at: { W: number; y: number; title: string; line: string; dark: boolean };
-  constructor(start: number, ms: number, at: { W: number; y: number; title: string; line: string; dark: boolean }) {
+  private readonly at: { W: number; H: number; y: number; title: string; line: string; dark: boolean };
+  constructor(start: number, ms: number, at: { W: number; H: number; y: number; title: string; line: string; dark: boolean }) {
     super(start, ms);
     this.at = at;
   }
   protected paint(ctx: CanvasRenderingContext2D, k: number, ms: number): void {
-    const { W, y, title, line, dark } = this.at;
+    const { W, H, y, title, line, dark } = this.at;
     const open = easeOut(ms / 240) * (1 - easeIn((k - 0.82) / 0.18));
-    const size = Math.max(24, Math.min(46, W * 0.085));
+    const size = Math.max(24, Math.min(46, W * 0.085, H * 0.08));
     const h = (line ? size * 2.7 : size * 1.9) * open;
     ctx.fillStyle = dark ? "rgb(43 29 58 / 94%)" : "#fff8ea";
     ctx.fillRect(0, y - h / 2, W, h);

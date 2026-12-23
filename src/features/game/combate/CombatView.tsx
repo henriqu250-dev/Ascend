@@ -264,7 +264,7 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
         </div>
       )}
       {presenting ? <button type="button" className="game-skip" aria-label="Pular apresentação" onClick={() => scene?.skip(performance.now())} /> : null}
-      <Passagem key={place} to={place} ready={scene !== null} />
+      <Passagem key={place} to={place} ready={scene?.place === AMBIENTES[place]} />
     </div>
   );
 }

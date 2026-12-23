@@ -33,6 +33,22 @@ describe("onde acontece", () => {
     }
   });
 
+  test("os quatro ambientes têm arte própria, e ninguém pisa na parede", () => {
+    assert.equal(new Set(Object.values(AMBIENTES).map((a) => a.art!.file)).size, 4);
+    for (const id of ["masmorra", "arena"] as const) {
+      const { art, floor } = AMBIENTES[id];
+      // onde a parede encontra o chão, medido na arte
+      const wall = id === "masmorra" ? 355 / 469 : 335 / 469;
+      for (const [W, H] of VIEWS) {
+        // presa pelo chão: numa tela mais larga que a arte, a parede desce
+        const drawn = Math.max(H, (W / art!.w) * art!.h);
+        const line = H - drawn * (1 - wall);
+        const f = fieldFor(W, H, floor);
+        for (const s of [f.hero, f.boss, ...f.slots, ...f.slotsWithBoss]) assert.ok(s.y >= line && s.y <= H * 0.97, `${id} em ${W}×${H}: ${s.y} (parede até ${line.toFixed(0)})`);
+      }
+    }
+  });
+
   test("os lugares seguem o chão de cada arte", () => {
     for (const [W, H] of VIEWS) {
       const floor = { top: 0.5, bottom: 0.8 };

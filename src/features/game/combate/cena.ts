@@ -91,7 +91,7 @@ export class FightScene implements ActRunner {
   model: FightModel;
   readonly director: EncounterDirector;
   private readonly art: Art;
-  private readonly place: Ambiente;
+  readonly place: Ambiente;
   private opened = false;
   private field: Field;
   private view: View = { W: 390, H: 780, dpr: 1 };
@@ -192,6 +192,7 @@ export class FightScene implements ActRunner {
     ctx.translate(cam.x + lens.x * v.dpr, cam.y + lens.y * v.dpr);
     ctx.scale(lens.z, lens.z);
     if (motion && this.place.leaves) this.leaves(ctx, t);
+    if (motion && this.place.torches) this.torchlight(ctx, t);
 
     const cast: { pose: Pose; id: Figure["id"]; h: number; w: number; key: string }[] = [];
     for (const a of d.actorList()) {
@@ -238,18 +239,49 @@ export class FightScene implements ActRunner {
 
   /** O cenário oficial e o seu primeiro plano, cortados para a tela (a arte não é esticada). Só quando a tela muda de tamanho. */
   paintField(layers: Pick<Layers, "campo" | "frente">, v: View): void {
-    const { art, focus } = this.place;
+    const { art } = this.place;
     if (!art) return;
     for (const [canvas, img] of [[layers.campo, this.art.get("cenario")], [layers.frente, this.art.get("frente")]] as const) {
       canvas.width = Math.round((v.W + BLEED * 2) * v.dpr);
       canvas.height = Math.round((v.H + BLEED * 2) * v.dpr);
       const g = canvas.getContext("2d")!;
       g.imageSmoothingQuality = "high";
-      const s = Math.max(canvas.width / art.w, canvas.height / art.h);
-      const [w, h] = [art.w * s, art.h * s];
-      const x = Math.min(0, Math.max(canvas.width - w, canvas.width / 2 - w * (v.W > v.H ? focus.lying : focus.standing)));
-      if (img) g.drawImage(img, x, canvas.height - h, w, h);
+      const { x, y, s } = this.cover(canvas.width, canvas.height);
+      if (img) g.drawImage(img, x, y, art.w * s, art.h * s);
     }
+  }
+
+  /** Como a arte cobre uma tela: a escala e o canto, presa pelo chão. */
+  private cover(W: number, H: number): { x: number; y: number; s: number } {
+    const { art, focus } = this.place;
+    const { w, h } = art!;
+    const s = Math.max(W / w, H / h);
+    return { s, x: Math.min(0, Math.max(W - w * s, W / 2 - w * s * (W > H ? focus.lying : focus.standing))), y: H - h * s };
+  }
+
+  /** A luz das tochas na parede, tremendo de leve. A arte não muda: é um brilho por cima. */
+  private torchlight(ctx: CanvasRenderingContext2D, t: number): void {
+    const k = this.view.dpr;
+    const c = this.cover(this.view.W + BLEED * 2, this.view.H + BLEED * 2);
+    ctx.save();
+    ctx.scale(k, k);
+    ctx.globalCompositeOperation = "lighter";
+    this.place.torches!.forEach((p, i) => {
+      const [x, y] = [p.x * c.s + c.x - BLEED, p.y * c.s + c.y - BLEED];
+      const flicker = 0.5 + 0.22 * Math.sin(t / 130 + i * 2) + 0.16 * Math.sin(t / 57 + i * 5) + 0.12 * Math.sin(t / 310);
+      const r = c.s * (78 + 10 * flicker);
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
+      glow.addColorStop(0, `rgb(255 150 50 / ${0.2 * flicker})`);
+      glow.addColorStop(1, "rgb(255 110 30 / 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+    ctx.restore();
+  }
+
+  /** Onde passam as faixas de texto: abaixo do painel, também no celular deitado. */
+  private get ribbonY(): number {
+    return this.view.H < 420 ? this.view.H * 0.44 : Math.max(215, this.view.H * 0.36);
   }
 
   /** Folhas soltas da árvore, atravessando o campo com o vento. */
@@ -490,7 +522,7 @@ export class FightScene implements ActRunner {
         const boss = this.model.boss;
         const b = this.body(BOSS_KEY);
         if (b) d.lens.aim(t, { x: b.spot.x, y: b.spot.y - b.h * 0.5, z: 1.22 }, { into: 380, hold: 500, out: 520 });
-        if (boss) d.titles.add(new Ribbon(t, 1700, { W, y: this.view.H * 0.36, title: BOSS_NAMES[boss], line: BOSS_TITLES[boss], dark: true }));
+        if (boss) d.titles.add(new Ribbon(t, 1700, { W, y: this.ribbonY, H: this.view.H, title: BOSS_NAMES[boss], line: BOSS_TITLES[boss], dark: true }));
         return;
       }
       case "frame":
@@ -510,7 +542,7 @@ export class FightScene implements ActRunner {
         const { fall } = this.model;
         this.hero(t).play("derrota", t, { restart: true });
         d.lens.aim(t, { x: this.field.hero.x, y: this.field.hero.y - tall * 0.4, z: 1.18 }, { into: 260, hold: 1100, out: 520 });
-        d.titles.add(new Ribbon(t, 1700, { W, y: this.view.H * 0.36, title: "Você caiu", line: fall && fall.xp > 0 ? `A vida zerou: -${fall.xp} XP` : "A vida zerou", dark: true }));
+        d.titles.add(new Ribbon(t, 1700, { W, y: this.ribbonY, H: this.view.H, title: "Você caiu", line: fall && fall.xp > 0 ? `A vida zerou: -${fall.xp} XP` : "A vida zerou", dark: true }));
         return;
       }
       case "windup": {
@@ -615,7 +647,7 @@ export class FightScene implements ActRunner {
     const line = [xp > 0 ? `+${xp} XP` : "", coins > 0 ? `+${plural(coins, "moeda", "moedas")}` : ""].filter(Boolean).join("  ");
     const { x, y } = this.field.hero;
     this.director.lens.aim(t, { x, y: y - this.field.tall * 0.5, z: 1.13 }, { into: 260, hold: 760, out: 520 });
-    this.director.titles.add(new Ribbon(t, 1500, { W: this.view.W, y: this.view.H * 0.36, title: this.model.clean ? "Onda limpa!" : "Vitória!", line, dark: false }));
+    this.director.titles.add(new Ribbon(t, 1500, { W: this.view.W, y: this.ribbonY, H: this.view.H, title: this.model.clean ? "Onda limpa!" : "Vitória!", line, dark: false }));
     const hero = this.hero(t);
     if (hero.play("vitoria", t, { restart: true })) hero.look("frente", t);
   }
