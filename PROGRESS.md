@@ -4,6 +4,8 @@
 
 ## Estado atual
 
+**Vila com os moradores na praça (22/12/2026), no ramo local `jogo/vila-moradores` (sai de `adb655b`), aguardando a avaliação de Henrique antes de entrar em `jogo/progressao`.** Os dez NPCs ficam no cenário, o jogador toca em quem quiser, e a conversa abre numa caixa embaixo. Detalhes: `docs/rpg-etapa2.md`, "A praça".
+
 **RPG, Etapa 3: combate (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Como funciona, valores e limitações: `docs/rpg-etapa3.md`.
 - **Combate em cartoon 2D**, com o campo, o herói, 20 inimigos e os 3 chefes da prancha oficial, no mesmo diretor de encontros.
 - **Categorias:** hábito (pequeno, um golpe), refeição (comum, dois), treino (forte, golpe especial), missão da vila (conforme a recompensa). Cada atividade luta uma vez só.

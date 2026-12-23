@@ -56,7 +56,7 @@ function useArt(ids: readonly CreatureId[]): Art | null | "erro" {
   return state ? state.art : null;
 }
 
-export function CombatView({ game, mission }: { game: LoadedGame; mission: MissionRecord | null }) {
+export function CombatView({ game, mission, calling }: { game: LoadedGame; mission: MissionRecord | null; calling: boolean }) {
   const services = useServices();
   const { state } = game;
   const today = game.seen.dayKey;
@@ -249,7 +249,12 @@ export function CombatView({ game, mission }: { game: LoadedGame; mission: Missi
           </a>
         </div>
       ) : null}
-      {picked || presenting ? null : mission ? <MissionBadge record={mission} /> : game.missions.length > 0 ? <VillageBadge /> : null}
+      {picked || presenting ? null : (
+        <div className="fight__places">
+          <VillageBadge calling={calling} />
+          {mission ? <MissionBadge record={mission} /> : null}
+        </div>
+      )}
       {presenting ? <button type="button" className="game-skip" aria-label="Pular apresentação" onClick={() => scene?.skip(performance.now())} /> : null}
     </div>
   );

@@ -55,5 +55,5 @@ export async function passOffer(page: Page | Frame): Promise<void> {
   while (!(await refuse.isVisible())) await next.click();
   await refuse.click();
   await next.click();
-  await page.locator(".game-stage canvas[role=img]").waitFor();
+  await page.locator(".talk").waitFor({ state: "detached" });
 }

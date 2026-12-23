@@ -4,9 +4,10 @@
 //
 // Coordenadas em alturas do desenho: x a partir do centro (positivo para a direita do arquivo), y a partir dos pés (0) até
 // o topo (1). Puro: sem canvas.
+import { NPC_IDS, type NpcId } from "../../../domain/game/missoes.ts";
 import type { CreatureId } from "./elenco.ts";
 
-export type BodyId = CreatureId | "heroi-lado" | "heroi-frente";
+export type BodyId = CreatureId | NpcId | "heroi-lado" | "heroi-frente";
 
 export interface Motion {
   /** Tempo do jogo (ms), já com a fase de cada um. */
@@ -174,6 +175,15 @@ const lich: Body = (p, m) => {
   breathe(p, m, 2600, 0.012);
 };
 
+/** Morador, de frente e em paz: respira, balança a cabeça de leve, e a barra da roupa acompanha. */
+const villager: Body = (p, m) => {
+  const { x, y } = p;
+  p.x += smooth(0.42, 0.1, y) * smooth(0.02, 0.1, y) * smooth(0.12, 0.3, Math.abs(x)) * wave(m.t, 2300, y * 5 + Math.sign(x)) * 0.014;
+  turn(p, 0, 0.52, wave(m.t, 3200) * 0.024, smooth(0.5, 0.62, y));
+  p.x += smooth(0.1, 0.9, y) * wave(m.t, 3200, 0.9) * 0.006;
+  breathe(p, m, 2500, 0.012);
+};
+
 const goblin = walker(-0.2, 0.5, 0.5);
 const skeleton = walker(-0.2, 0.46, 0.48);
 const imp = walker(-0.2, 0.48, 0.48);
@@ -206,6 +216,7 @@ const BODIES: Record<BodyId, Body> = {
   golem,
   dragao: dragon,
   lich,
+  ...(Object.fromEntries(NPC_IDS.map((id) => [id, villager])) as Record<NpcId, Body>),
 };
 
 /** Onde vai parar o ponto (x, y) do desenho neste instante. */

@@ -8,6 +8,8 @@ import { EncounterDirector, type ActRunner, type Cue } from "../../src/features/
 import { COMBO_GAP, STRIKE, type StrikeStyle } from "../../src/features/game/anim/golpe.ts";
 import { deform, type BodyId } from "../../src/features/game/combate/corpos.ts";
 import { assignSlots, fieldFor, placed, sizeOf, SLOTS } from "../../src/features/game/combate/disposicao.ts";
+import { NPC_IDS } from "../../src/domain/game/missoes.ts";
+import { VILLAGERS } from "../../src/features/game/vila/lugares.ts";
 import { artFile, CREATURES, creatureRig, HERO, TIMES, type CreatureId } from "../../src/features/game/combate/elenco.ts";
 
 const pngSize = (file: string) => {
@@ -77,9 +79,9 @@ describe("onde cada um fica", () => {
 });
 
 test("o corpo se mexe por dentro sem sair do lugar: pés no chão, partes por perto, nada parado", () => {
-  const all: BodyId[] = [...IDS, "heroi-lado", "heroi-frente"];
+  const all: BodyId[] = [...IDS, ...NPC_IDS, "heroi-lado", "heroi-frente"];
   for (const id of all) {
-    const size = id === "heroi-lado" ? HERO.lado : id === "heroi-frente" ? HERO.frente : CREATURES[id];
+    const size = id === "heroi-lado" ? HERO.lado : id === "heroi-frente" ? HERO.frente : { ...CREATURES, ...VILLAGERS }[id];
     const aspect = size.w / size.h;
     let moved = 0;
     for (let t = 0; t < 6000; t += 170)

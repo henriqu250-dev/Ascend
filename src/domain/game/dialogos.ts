@@ -105,7 +105,8 @@ export function chatTalk(npc: NpcId, ctx: TalkContext, visit: number): { opening
   const todays = ctx.records.find((r) => r.npc === npc && (r.completedOn === ctx.today || (r.day === ctx.today && r.status === "recusada")));
   const past = ctx.records.filter((r) => r.npc === npc && r.status !== "disponivel");
   const day = daysBetweenKeys("2026-01-01", ctx.today);
-  const body = todays && visit === 0 ? (todays.status === "recusada" ? voice.declinedToday : voice.doneToday) : nth(doneCount(past) >= FRIEND_AFTER ? voice.friend : voice.again, day + visit);
+  // na praça dá para puxar conversa com quem ainda não trouxe pedido: ele se apresenta
+  const body = past.length === 0 && visit === 0 ? voice.meet : todays && visit === 0 ? (todays.status === "recusada" ? voice.declinedToday : voice.doneToday) : nth(doneCount(past) >= FRIEND_AFTER ? voice.friend : voice.again, day + visit);
   const from = (((day + visit * STORIES_PER_VISIT) % voice.chat.length) + voice.chat.length) % voice.chat.length;
   return { opening: hello(npc, ctx, body), stories: Array.from({ length: STORIES_PER_VISIT }, (_, i) => nth(voice.chat, from + i)) };
 }

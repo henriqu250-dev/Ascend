@@ -31,9 +31,19 @@ async function reopen(page: Page, day: string, hash = "#/jogo") {
 }
 const talk = (page: Page) => page.locator(".talk");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const npc = (page: Page, id: string) => page.locator(`.square__npc[data-npc="${id}"]`);
+/** Vai à vila e toca em quem tem o pedido. Nada abre sozinho. */
+async function meet(page: Page) {
+  await go(page, "#/jogo/vila");
+  const caller = page.locator('.square__npc[data-notice="pedido"]');
+  await caller.waitFor();
+  assert.equal(await talk(page).count(), 0, "ninguém fala antes do toque");
+  await caller.click();
+  await talk(page).waitFor();
+}
 /** Passa as falas até o pedido. Tocar completa a fala; tocar de novo segue. */
 async function toOffer(page: Page) {
-  await talk(page).waitFor();
+  if ((await talk(page).count()) === 0) await meet(page);
   for (let i = 0; i < 12 && !(await button(page, "Aceitar").isVisible()); i++) await button(page, "Continuar").click();
   await button(page, "Aceitar").waitFor();
 }
@@ -91,8 +101,9 @@ async function levelTwo(run: (page: Page) => Promise<void>, options: BrowserCont
 describe("missões da vila", () => {
   test("receber, aceitar, concluir e ser recompensado uma vez; tudo continua depois de recarregar", () =>
     levelTwo(async (page) => {
-      await talk(page).waitFor();
-      assert.equal(await page.locator(".game-stage canvas").count(), 0, "o combate espera a conversa");
+      await page.locator(".game-stage canvas[role=img]").waitFor();
+      assert.equal(await talk(page).count(), 0, "o combate abre sem conversa");
+      await page.getByRole("link", { name: "Ir à vila: há um pedido novo" }).click();
       await toOffer(page);
       const text = (await talk(page).innerText()).replace(/\s+/g, " ");
       for (const part of ["Cavaleiro", "Desafio das flexões", "Fazer 10 flexões.", "Pare se sentir dor", "+15 XP", "Força", "+1 moeda", "Até o fim do dia"]) assert.ok(text.includes(part), part);
@@ -102,6 +113,8 @@ describe("missões da vila", () => {
       await button(page, "Aceitar").click();
       await page.getByRole("status").getByText("Assim que se fala!").waitFor();
       await button(page, "Continuar").click();
+      assert.equal(await npc(page, "cavaleiro").getAttribute("data-notice"), "andamento");
+      await page.getByRole("link", { name: "‹ Jogo" }).click();
       const badge = page.locator(".mission-badge");
       await badge.waitFor();
       const before = await hud(page);
@@ -142,7 +155,8 @@ describe("missões da vila", () => {
       await button(page, "Recusar").click();
       await page.getByRole("status").getByText("Entendo.").waitFor();
       await button(page, "Continuar").click();
-      await page.locator(".game-stage canvas[role=img]").waitFor();
+      await talk(page).waitFor({ state: "detached" });
+      assert.equal(await page.locator('.square__npc[data-notice="pedido"]').count(), 0, "hoje não insiste");
       const before = await hud(page);
       await reopen(page, "2026-12-16");
       await toOffer(page);
@@ -182,15 +196,15 @@ describe("missões da vila", () => {
     levelTwo(async (page) => {
       await waitForServiceWorkerControl(page);
       await page.reload();
-      await talk(page).waitFor();
+      await meet(page);
       await page.context().setOffline(true);
       await page.reload();
       await toOffer(page);
-      const sizes = await talk(page).locator("img").evaluateAll((l) => Promise.all(l.map(async (i) => (await (i as HTMLImageElement).decode(), (i as HTMLImageElement).naturalWidth))));
-      assert.ok(sizes.length === 2 && sizes.every((w) => w > 0), JSON.stringify(sizes));
+      const sizes = await page.locator(".square img").evaluateAll((l) => Promise.all(l.map(async (i) => (await (i as HTMLImageElement).decode(), (i as HTMLImageElement).naturalWidth))));
+      assert.ok(sizes.length >= 1 && sizes.every((w) => w > 0), JSON.stringify(sizes));
       await button(page, "Aceitar").click();
       await button(page, "Continuar").click();
-      await page.locator(".mission-badge").click();
+      await page.getByRole("link", { name: "Missões" }).click();
       await button(page, "Concluir missão").click();
       await button(page, "Já fiz").click();
       await page.getByRole("heading", { name: "Missão concluída" }).waitFor();
@@ -200,7 +214,7 @@ describe("missões da vila", () => {
   test("o morador explica o pedido, não cobra no meio do caminho e entrega a recompensa na própria conversa", () =>
     levelTwo(async (page) => {
       const says = async () => (await page.locator(".talk__text [role=status]").innerText()).trim();
-      await talk(page).waitFor();
+      await meet(page);
       assert.match(await says(), /^Saudações! Sou o Cavaleiro desta vila/);
       while (!(await button(page, "Por que isso?").isVisible())) await button(page, "Continuar").click();
       while (await button(page, "Por que isso?").isVisible()) await button(page, "Por que isso?").click();
@@ -216,7 +230,7 @@ describe("missões da vila", () => {
       await button(page, "Ainda não").click();
       await button(page, "Até mais").click();
       assert.equal((await missions(page))[0]!.status, "aceita");
-      await visit.click();
+      await npc(page, "cavaleiro").click();
       assert.notEqual(await says(), first, "na segunda visita ele diz outra coisa");
       await button(page, "Já fiz!").click();
       assert.equal(await says(), "Palavra de honra?");
@@ -228,13 +242,14 @@ describe("missões da vila", () => {
 
       // sem missão: a vila continua aberta, e conversar não dá nada
       await page.getByRole("link", { name: "Ir à vila" }).click();
+      await page.getByRole("link", { name: "Missões" }).click();
       await page.getByText("Você conheceu 1 de 10.").waitFor();
       await page.locator(".villager").click();
       assert.match(await says(), /^Saudações! /);
       while (await button(page, "Novidades?").isVisible()) await button(page, "Novidades?").click();
       while (await button(page, "Conte mais").isVisible()) await button(page, "Conte mais").click();
       await button(page, "Até mais").click();
-      await page.locator(".villager").waitFor();
+      await talk(page).waitFor({ state: "detached" });
       assert.deepEqual(await hud(page), { level: 2, xp: before.xp + 15, coins: before.coins + 1 });
     }));
 
@@ -246,49 +261,52 @@ describe("missões da vila", () => {
   ] as const)
     test(`cabe na tela: ${name}`, () =>
       levelTwo(async (page) => {
-        await toOffer(page);
-        await page.waitForTimeout(500);
-        const view = page.viewportSize()!;
+        await go(page, "#/jogo/vila");
+        await npc(page, "mago").waitFor();
+        await page.waitForTimeout(300);
+        assert.equal(await talk(page).count(), 0, "ninguém fala sozinho");
         const stage = (await page.locator(".game-stage").boundingBox())!;
         const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
-        const parts = [".talk__balloon", ".talk__npc", ".talk__replies", ".talk__name"];
-        for (const sel of parts) {
-          const b = await box(sel);
-          assert.ok(b.x >= 0 && b.y >= stage.y - 1 && b.x + b.width <= view.width + 1 && b.y + b.height <= stage.y + stage.height + 1, `${sel} ${JSON.stringify(b)} em ${JSON.stringify(stage)}`);
+        const inside = (b: { x: number; y: number; width: number; height: number }) => b.x >= stage.x - 1 && b.y >= stage.y - 1 && b.x + b.width <= stage.x + stage.width + 1 && b.y + b.height <= stage.y + stage.height + 1;
+        /** O morador com quem se fala está inteiro na tela e fora da caixa. */
+        const seen = async (id: string, when: string) => {
+          await page.waitForTimeout(900);
+          const [n, d] = [(await npc(page, id).boundingBox())!, await box(".talk")];
+          assert.ok(inside(n), `${id} fora da tela (${when}): ${JSON.stringify(n)}`);
+          assert.ok(inside(d), `caixa fora da tela (${when}): ${JSON.stringify(d)}`);
+          assert.ok(n.y + n.height <= d.y + 1 || n.x + n.width <= d.x + 1 || d.x + d.width <= n.x + 1, `${id} atrás da caixa (${when}): ${JSON.stringify([n, d])}`);
+          assert.ok(d.height < stage.height * 0.65 || d.width < stage.width * 0.55, "a vila continua à vista");
+        };
+        // cada um dos dez é um personagem à parte, e o toque nele abre a conversa dele
+        const people = await page.locator(".square__npc").evaluateAll((l) => l.map((b) => (b as HTMLElement).dataset.npc!));
+        assert.equal(new Set(people).size, 10);
+        for (const id of people) {
+          await npc(page, id).click();
+          const name = (await npc(page, id).getAttribute("aria-label"))!;
+          await page.locator(".talk__name").getByText(name, { exact: true }).waitFor();
+          assert.equal(await page.locator('.square__npc[aria-pressed="true"]').count(), 1);
+          await seen(id, "ao abrir");
+          await button(page, "Fechar conversa").click();
+          await talk(page).waitFor({ state: "detached" });
         }
-        const [balloon, npc, replies, tail] = [await box(".talk__balloon"), await box(".talk__npc"), await box(".talk__replies"), await box(".talk__tail")];
-        const apart = (a: typeof npc, b: typeof npc) => a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
-        assert.ok(apart(balloon, npc) && apart(replies, npc) && apart(balloon, replies), "nada cobre o personagem");
-        assert.ok(npc.height >= 110, `personagem com ${npc.height}px`);
-        // a ponta fica entre o balão e a cabeça de quem fala
-        if (balloon.y + balloon.height <= npc.y) assert.ok(tail.x >= npc.x && tail.x + tail.width <= npc.x + npc.width && npc.y - tail.y - tail.height < 12, `ponta ${JSON.stringify(tail)} npc ${JSON.stringify(npc)}`);
-        else assert.ok(tail.x >= npc.x + npc.width - 12 && tail.x < balloon.x && tail.y >= npc.y - 40 && tail.y + tail.height <= npc.y + npc.height * 0.6, `ponta ${JSON.stringify(tail)} npc ${JSON.stringify(npc)}`);
+        assert.deepEqual((await missions(page)).map((m) => m.status), ["apresentada"], "fechar no X não responde o pedido");
+        await toOffer(page);
+        await seen("cavaleiro", "no pedido");
         assert.ok(await page.locator(".talk__body").evaluate((b) => b.scrollHeight <= b.clientHeight + 1), "o pedido cabe sem rolar");
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        if (process.env.ASCEND_SHOTS) await page.waitForTimeout(1200), await page.screenshot({ path: `${process.env.ASCEND_SHOTS}/oferta-${name.replaceAll(" ", "-")}.png` });
         await button(page, "Aceitar").click();
-        await button(page, "Continuar").waitFor();
-        await page.waitForTimeout(500);
-        assert.deepEqual(await box(".talk__npc"), npc, "o personagem não sai do lugar entre as falas");
-        if (process.env.ASCEND_SHOTS) await page.waitForTimeout(900), await page.screenshot({ path: `${process.env.ASCEND_SHOTS}/aceita-${name.replaceAll(" ", "-")}.png` });
         await button(page, "Continuar").click();
-        await page.locator(".mission-badge").waitFor();
-        if (process.env.ASCEND_SHOTS) {
-          await page.waitForTimeout(900);
-          await page.screenshot({ path: `${process.env.ASCEND_SHOTS}/combate-${name.replaceAll(" ", "-")}.png` });
-        }
-        await page.locator(".mission-badge").click();
-        await button(page, "Concluir missão").waitFor();
-        if (process.env.ASCEND_SHOTS) await page.screenshot({ path: `${process.env.ASCEND_SHOTS}/tela-${name.replaceAll(" ", "-")}.png` });
-        await button(page, "Concluir missão").click();
-        await button(page, "Já fiz").click();
+        // teclado: Enter no morador abre, Esc fecha e devolve o foco a ele
+        await npc(page, "cavaleiro").press("Enter");
+        await talk(page).waitFor();
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(() => (document.activeElement as HTMLElement)?.dataset.npc === "cavaleiro");
+        await npc(page, "cavaleiro").click();
+        await button(page, "Já fiz!").click();
+        await button(page, "Fiz, sim").click();
         await button(page, "Voltar ao jogo").waitFor();
-        await page.waitForTimeout(500);
-        const b = await box(".talk__balloon");
-        assert.ok(b.y >= stage.y && b.y + b.height <= stage.y + stage.height + 1);
-        if (process.env.ASCEND_SHOTS) {
-          await page.waitForTimeout(1800);
-          await page.screenshot({ path: `${process.env.ASCEND_SHOTS}/recompensa-${name.replaceAll(" ", "-")}.png` });
-        }
+        await seen("cavaleiro", "na recompensa");
+        await button(page, "Voltar ao jogo").click();
+        await page.locator(".game-stage canvas[role=img]").waitFor();
       }, options));
 });

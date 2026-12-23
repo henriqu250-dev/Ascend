@@ -7,7 +7,7 @@ import { useServices } from "../../app/services.ts";
 import { settingsStore } from "../../app/state.ts";
 import { ATTRIBUTE_NAMES, type AttributeState } from "../../domain/game/attributes.ts";
 import { leftUndone, type GameState } from "../../domain/game/engine.ts";
-import { activeMission, isOffer, type MissionRecord } from "../../domain/game/missoes.ts";
+import { activeMission, isOffer } from "../../domain/game/missoes.ts";
 import { buyPet, PETS, type PetId } from "../../domain/game/pets.ts";
 import { withPets, type GameRecord } from "../../domain/game/record.ts";
 import { BOSS_NAMES, GAME, MATERIAL_NAMES } from "../../domain/game/rules.ts";
@@ -18,7 +18,7 @@ import { GameCanvas, type Painter, type Stage } from "./GameCanvas.tsx";
 import type { LoadedGame } from "./load.ts";
 import { useGame } from "./useGame.ts";
 import { MissionsScreen } from "./missoes/MissionsScreen.tsx";
-import { MissionTalk } from "./missoes/MissionTalk.tsx";
+import { VillageScreen } from "./vila/VillageScreen.tsx";
 import { CombatView } from "./combate/CombatView.tsx";
 import { EvolutionScreen } from "./evolucao/EvolutionScreen.tsx";
 import type { Pix } from "./pixel/pix.ts";
@@ -32,12 +32,13 @@ import { HERO_SHEETS, petSprite } from "./sprites/cast.ts";
 import type { SpriteKey } from "./sprites/manifest.ts";
 import "./Game.css";
 
-const TITLES: Record<GameSection, string> = { onda: "Jogo", equipamento: "Equipamento", casa: "Casa", loja: "Lojinha", evolucao: "Evolução", missoes: "Missões" };
+const TITLES: Record<GameSection, string> = { onda: "Jogo", equipamento: "Equipamento", casa: "Casa", loja: "Lojinha", evolucao: "Evolução", missoes: "Missões", vila: "Vila" };
 
 export function GameScreen() {
   const section = (useAppLocation().section ?? "onda") as GameSection;
   if (section === "evolucao") return <EvolutionScreen />;
   if (section === "missoes") return <MissionsScreen />;
+  if (section === "vila") return <VillageScreen />;
   return <GameStage section={section} />;
 }
 
@@ -45,14 +46,7 @@ function GameStage({ section }: { section: GameSection }) {
   const services = useServices();
   const settings = useStore(settingsStore);
   const { loaded, today, reload } = useGame({ offer: section === "onda" });
-  // A conversa em cena: continua até o fim mesmo depois de aceita ou recusada.
-  const [talk, setTalk] = useState<MissionRecord | null>(null);
-  const [closed, setClosed] = useState<string | null>(null);
   const mission = loaded.status === "ready" ? activeMission(loaded.game.missions, today) : null;
-  const offered = section === "onda" ? (talk ?? (mission && isOffer(mission) && mission.id !== closed ? mission : null)) : null;
-  useEffect(() => {
-    if (offered && !talk) setTalk(offered);
-  }, [offered, talk]);
   useEffect(() => {
     // começa a baixar o cenário certo enquanto os dados carregam
     void preloadScene(sceneMode({ W: window.innerWidth, H: window.innerHeight })).catch(() => undefined);
@@ -85,20 +79,8 @@ function GameStage({ section }: { section: GameSection }) {
         <HouseView state={loaded.game.state} days={loaded.game.days} attributes={loaded.attributes} record={loaded.game.record} name={settings?.displayName ?? ""} />
       ) : section === "loja" ? (
         <ShopView balance={loaded.game.coins} record={loaded.game.record} today={today} save={saveRecord} />
-      ) : offered ? (
-        <MissionTalk
-          key={offered.id}
-          record={offered}
-          records={loaded.game.missions}
-          onClose={() => {
-            // os dados na tela ainda são os de antes da resposta: não abrir a mesma conversa de novo
-            setClosed(offered.id);
-            setTalk(null);
-            reload();
-          }}
-        />
       ) : (
-        <CombatView game={loaded.game} mission={mission?.status === "aceita" ? mission : null} />
+        <CombatView game={loaded.game} mission={mission?.status === "aceita" ? mission : null} calling={mission !== null && isOffer(mission)} />
       )}
     </div>
   );

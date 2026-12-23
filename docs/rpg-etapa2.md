@@ -6,10 +6,20 @@ Feita em 22/12/2026 no ramo `jogo/progressao`. **Aprovada por Henrique em 22/12/
 
 - **Quem oferece:** 10 moradores recortados da prancha oficial de 21/12, na vila oficial. A arte só ganhou transparência (`tools/arte/npcs.py` confere o recorte contra a prancha).
 - **Quando:** a partir do nível 2, ao abrir o Jogo, no máximo uma oferta por dia e nenhuma enquanto outra estiver em andamento. Enquanto a conversa está aberta, o combate não está na tela; a barra de abas segue livre e voltar ao Jogo retoma a conversa.
-- **Conversa:** cada fala é um balão com a ponta no morador, que não sai do lugar nem muda de tamanho até o fim. Um toque completa a fala, outro segue; depois vem o pedido com objetivo, prazo e recompensa. As respostas do jogador (Aceitar, Recusar, Continuar) ficam fora do balão.
-- **Enquadramento:** em pé, o balão fica acima da cabeça, sobre os morros; deitado, ao lado do rosto, sobre o calçamento vazio, com a fonte, a loja e o quadro de missões à vista.
-- **Concluir:** na tela Missões (atalho no combate e linha em Evolução), com confirmação. A recompensa aparece na cena e o app volta ao Jogo.
+- **Conversa:** na praça da vila, só quando o jogador toca no morador (ver "A praça"). Um toque completa a fala, outro segue; depois vem o pedido com objetivo, prazo e recompensa.
+- **Concluir:** na tela Missões (atalho no combate e linha em Evolução), com confirmação. Também dá para concluir falando com o morador. Ele entrega a recompensa na praça.
 - **Estados:** disponível, apresentada, aceita, concluída, recusada. "Prazo encerrado" é calculado pela data. Recusar ou deixar vencer não custa nada.
+
+## A praça (ajuste de 22/12/2026)
+
+Substitui a cena de conversa em tela cheia. As falas, a memória, as missões, o sorteio, a recompensa e o banco são os mesmos.
+
+- **Vila** (`#/jogo/vila`, pelo botão Vila do combate): os dez moradores ficam de pé na praça, cada um no seu lugar (`vila/lugares.ts`), desenhados pela mesma malha do combate, com respiração e balanço leve. No celular a praça é mais larga que a tela e se arrasta.
+- **Nada abre sozinho.** O combate aparece direto, mesmo com pedido novo. O pedido do dia nasce ao abrir o Jogo ou a vila, como antes, e só é "apresentado" quando o jogador toca no morador.
+- **Marcas:** `!` pedido novo (também no botão Vila), `?` missão aceita à espera, `…` morador com quem ainda não se falou desde que o app abriu.
+- **Conversa:** caixa embaixo. Em pé, de ponta a ponta, e a vila sobe só o bastante para o morador não ficar atrás dela; na tela larga, do lado oposto a ele. Fechar no X, em Esc ou tocando na praça não responde o pedido.
+- "Falar com…", a lista de moradores e "Concluir missão", na tela Missões, levam à praça.
+- Dá para falar com quem ainda não trouxe pedido: ele se apresenta. Isso não é gravado, então ele se apresenta de novo na próxima vez que o app abrir, até a primeira missão.
 
 ## A voz dos moradores
 
@@ -35,7 +45,7 @@ O sorteio tira o que já foi concluído dentro do intervalo, as últimas três o
 
 ## Limitações
 
-- Cada morador tem uma pose oficial só, com 150 a 187 px de altura: não pisca, não acena e fica um pouco suave quando ampliado. A entrada é um aparecer da cena. Movimento de verdade depende de novas poses.
+- Cada morador tem uma pose oficial só, com 150 a 187 px de altura: não pisca, não acena e fica um pouco suave quando ampliado. Movimento de verdade depende de novas poses.
 - A vila oficial só existe de dia: à noite a saudação muda, o cenário não.
 - Não há ícones oficiais de XP e moeda no estilo cartoon: a recompensa usa texto.
 - A conclusão é pela palavra do usuário; o app não confere a atividade.
@@ -46,3 +56,5 @@ O sorteio tira o que já foi concluído dentro do intervalo, as últimas três o
 Na rodada completa em `7420bf7`, 5 dos 263 testes de navegador falharam, todos em `tests/e2e/game.test.ts`: depois de salvar uma tarefa, a aba Jogo não apareceu em 30 s, e os quatro seguintes dependiam desse. O mesmo arquivo passou nas cinco repetições seguintes.
 
 **Suspeita, não comprovada:** instabilidade do teste. A folha de edição, ao fechar, volta um passo no histórico do navegador, e o teste troca de aba no mesmo instante. Se voltar a acontecer, começar por aí.
+
+**Ajuste da praça, na mesma data.** Unidade: 739 de 739. Navegador, bateria completa: 261 de 263. Uma falha era um defeito deste ajuste (a marca do morador demorava a mudar depois da resposta), corrigido; o arquivo das missões passou 3 vezes seguidas depois. A outra foi "o dia vira às 04:00 com o Jogo aberto": o encontro ainda estava no dia anterior quando o teste olhou. Repetido 3 vezes em `adb655b` e 3 vezes aqui, passou em todas. Suspeita, sem prova: o teste olha antes de a releitura dos dados terminar.

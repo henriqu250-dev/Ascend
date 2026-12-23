@@ -1,0 +1,203 @@
+/* A vila: a praça que se arrasta, os moradores nela e a caixa de diálogo embaixo. */
+.village {
+  --ink: #2b1d3a;
+  --paper: #fff8ea;
+  --trim: #f0d49a;
+  background: #2b1d3a;
+  color: var(--ink);
+}
+.square {
+  position: absolute;
+  inset: 0;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.square::-webkit-scrollbar {
+  display: none;
+}
+.square__world {
+  position: relative;
+  transition: transform 320ms ease-out;
+}
+.square__art,
+.square__cast {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.square__npc {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.square__npc:focus-visible {
+  outline: 3px solid #ffe47a;
+  outline-offset: 2px;
+}
+.square__npc img {
+  width: auto;
+  max-width: none;
+}
+/* Discreto para quem só quer conversar; dourado para quem tem pedido. */
+.square__mark {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 6px;
+  transform: translateX(-50%);
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.88;
+}
+.square__npc[data-notice="conversa"] .square__mark {
+  padding-bottom: 7px;
+}
+.square__npc[data-notice="pedido"] .square__mark,
+.square__npc[data-notice="andamento"] .square__mark {
+  min-width: 32px;
+  height: 32px;
+  border-width: 3px;
+  border-radius: 16px;
+  background: #ffc94d;
+  font-size: 1.25rem;
+  opacity: 1;
+}
+.square__npc[data-notice="andamento"] .square__mark {
+  background: #bfe3ff;
+}
+.square__npc[data-notice="pedido"] .square__mark {
+  animation: mark-call 1.8s ease-in-out infinite;
+}
+@keyframes mark-call {
+  50% {
+    translate: 0 -5px;
+  }
+}
+.square__walk {
+  position: absolute;
+  top: 42%;
+  z-index: 1;
+  width: 44px;
+  height: 56px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: rgb(255 248 234 / 88%);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.square__walk--left {
+  left: 8px;
+}
+.square__walk--right {
+  right: 8px;
+}
+.square__walk:focus-visible {
+  outline: 3px solid #6a3fd0;
+  outline-offset: 2px;
+}
+.village__nav {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.village__nav a {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.village__nav a:focus-visible {
+  outline: 3px solid #6a3fd0;
+  outline-offset: 2px;
+}
+.village__dialog {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 62%;
+  display: flex;
+}
+/* Tela larga: uma caixa do lado oposto ao morador. */
+.village__dialog:not([data-side="baixo"]) {
+  bottom: 14px;
+  width: min(46%, 560px);
+  max-height: calc(100% - 76px);
+}
+.village__dialog[data-side="esquerda"] {
+  right: auto;
+  left: 14px;
+}
+.village__dialog[data-side="direita"] {
+  right: 14px;
+  left: auto;
+}
+.village__dialog:not([data-side="baixo"]) .talk {
+  border-width: 3px;
+  border-radius: 22px;
+}
+@media (max-height: 560px) {
+  .square__walk {
+    top: 62px;
+    height: 44px;
+  }
+  .village__dialog:not([data-side="baixo"]) {
+    bottom: 8px;
+    width: min(52%, 560px);
+    max-height: calc(100% - 38px);
+  }
+  .village__dialog .talk__note {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .square__world {
+    transition: none;
+  }
+  .square__npc[data-notice="pedido"] .square__mark {
+    animation: none;
+  }
+}

@@ -13,7 +13,9 @@ import { Button, ConfirmSheet, EmptyState, GroupedList, ListRow, LoadingRegion, 
 import { IconHistory } from "../../../ui/icons.ts";
 import { useGame } from "../useGame.ts";
 import { stepMission } from "./actions.ts";
-import { deadline, MissionCheck, MissionDone, MissionTalk, npcArt, Reward, VillagerChat } from "./MissionTalk.tsx";
+import { npcArt } from "./arte.ts";
+import { deadline, Reward } from "./MissionTalk.tsx";
+import { openVillage } from "../vila/pedido.ts";
 
 const PAGE = 20;
 const STATUS: Record<ShownStatus, string> = { disponivel: "Disponível", apresentada: "Disponível", aceita: "Em andamento", recusada: "Recusada", concluida: "Concluída", expirada: "Prazo encerrado" };
@@ -31,45 +33,42 @@ export function MissionBadge({ record }: { record: MissionRecord }) {
   );
 }
 
-/** O atalho no combate para passar na vila, quando ninguém espera por você. */
-export function VillageBadge() {
+/** O caminho da vila, no combate. `calling`: alguém tem um pedido novo. */
+export function VillageBadge({ calling }: { calling: boolean }) {
   return (
-    <a className="village-badge" href={gameHref("missoes")} aria-label="Ir à vila">
+    <a className="village-badge" href={gameHref("vila")} aria-label={calling ? "Ir à vila: há um pedido novo" : "Ir à vila"}>
       <img src={npcArt("camponesa")} alt="" />
       <span>Vila</span>
+      {calling ? (
+        <span className="village-badge__mark" aria-hidden="true">
+          !
+        </span>
+      ) : null}
     </a>
   );
 }
 
-/** Quem está em cena: uma oferta, uma visita (com ou sem missão esperando) ou a entrega da recompensa. */
-type OnStage = { kind: "oferta" | "andamento" | "entrega"; record: MissionRecord } | { kind: "visita"; npc: NpcId };
-
 export function MissionsScreen() {
   const services = useServices();
   const { loaded, today, reload } = useGame({ offer: true });
-  const [stage, setStage] = useState<OnStage | null>(null);
   const [busy, setBusy] = useState(false);
   const missions = loaded.status === "ready" ? loaded.game.missions : [];
   const [title, back] = ["Missões", { href: gameHref("onda"), label: "Jogo" }];
   useEffect(() => {
-    if (stage) return;
     window.scrollTo({ top: 0 });
     document.querySelector<HTMLElement>("[data-screen-title]")?.focus({ preventScroll: true });
-  }, [stage]);
+  }, []);
 
-  const leave = () => {
-    setStage(null);
-    reload();
-  };
   const finish = async (id: string) => {
     if (busy) return;
     setBusy(true);
     try {
       const { record, changed } = await stepMission(services, id, "concluir");
-      if (changed) setStage({ kind: "entrega", record });
+      // o morador entrega a recompensa na praça
+      if (changed) openVillage({ kind: "entrega", record });
       else {
         showToast({ tone: "info", message: record.status === "concluida" ? "Esta missão já tinha sido concluída." : "O prazo desta missão terminou." });
-        leave();
+        reload();
       }
     } catch {
       showToast({ tone: "error", message: "Não foi possível salvar. Tente de novo." });
@@ -77,29 +76,8 @@ export function MissionsScreen() {
       setBusy(false);
     }
   };
-  const visit = (npc: NpcId) => {
-    const active = activeMission(missions, today);
-    setStage(active?.npc === npc ? { kind: isOffer(active) ? "oferta" : "andamento", record: active } : { kind: "visita", npc });
-  };
+  const visit = (npc: NpcId) => openVillage({ kind: "falar", npc });
 
-  if (stage) {
-    return (
-      <div className="game-stage" data-section="missoes">
-        <h1 className="visually-hidden" tabIndex={-1} data-screen-title="">
-          {title}
-        </h1>
-        {stage.kind === "visita" ? (
-          <VillagerChat npc={stage.npc} records={missions} onClose={leave} />
-        ) : stage.kind === "oferta" ? (
-          <MissionTalk record={stage.record} records={missions} onClose={leave} />
-        ) : stage.kind === "andamento" ? (
-          <MissionCheck record={stage.record} records={missions} busy={busy} onFinish={() => void finish(stage.record.id)} onClose={leave} />
-        ) : (
-          <MissionDone key="entrega" record={stage.record} records={missions} onClose={() => (window.location.hash = gameHref("onda"))} />
-        )}
-      </div>
-    );
-  }
   return (
     <div className="screen-stack missions">
       <ScreenHeader title={title} back={back} />

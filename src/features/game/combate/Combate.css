@@ -252,8 +252,7 @@
 }
 /* Celular deitado: o cartão da missão vai para o alto, fora do caminho do herói. */
 @container (max-height: 420px) {
-  .fight .mission-badge,
-  .fight .village-badge {
+  .fight .fight__places {
     top: 62px;
     right: 8px;
     bottom: auto;

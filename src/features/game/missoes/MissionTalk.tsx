@@ -1,7 +1,7 @@
-// A conversa com um morador (RPG, Etapa 2): a vila oficial, o personagem da prancha oficial e o balão que sai dele. Enquanto
-// ela está aberta, o combate não está na tela; a barra de abas continua livre, e voltar ao Jogo retoma a conversa.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { embeddedText } from "../../../app/embedded.ts";
+// A conversa com um morador (RPG, Etapa 2): a caixa de diálogo, com o nome, a fala e as respostas. O morador está na praça,
+// atrás dela (vila/Praca.tsx). Cada conversa daqui é um roteiro: a oferta, a visita com missão à espera, a visita comum e a
+// entrega da recompensa.
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useServices } from "../../../app/services.ts";
 import { settingsStore } from "../../../app/state.ts";
 import { ATTRIBUTE_NAMES } from "../../../domain/game/attributes.ts";
@@ -12,10 +12,6 @@ import { plural } from "../../../domain/shared/format.ts";
 import { dayPeriod, deviceTimeZone, formatDayCompact, logicalDayKey } from "../../../domain/time/dates.ts";
 import { stepMission } from "./actions.ts";
 import "./Missions.css";
-
-const VILA = "game/missoes/vila.png";
-const art = (file: string) => embeddedText(file) ?? new URL(file, document.baseURI).href;
-export const npcArt = (id: NpcId) => art(`game/missoes/npcs/${id}.png`);
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -31,69 +27,61 @@ function useTyped(text: string, npc: NpcId, wait: number): { shown: string; done
   return { shown: text.slice(0, n), done: n >= text.length, finish: () => setN(text.length) };
 }
 
+/** Como fechar a conversa sem responder (o X da caixa). */
+export const TalkClose = createContext<() => void>(() => undefined);
+
 interface TalkProps {
   npc: NpcId;
   label: string;
-  /** Muda a cada fala: o balão novo surge da boca do personagem, que continua no lugar. */
+  /** Muda a cada fala. */
   step: string | number;
   text?: string;
-  /** O que vem no balão junto com a fala: o pedido ou a recompensa. */
+  /** O que vem junto com a fala: o pedido ou a recompensa. */
   children?: ReactNode;
-  /** As respostas do jogador, fora do balão. */
+  /** As respostas do jogador. */
   replies: (typed: boolean) => ReactNode;
-  glow?: boolean;
 }
 
-/** A cena: a vila, o morador, o balão que sai dele e as respostas do jogador. */
-function Talk({ npc, label, step, text = "", children, replies, glow = false }: TalkProps) {
+function Talk({ npc, label, step, text = "", children, replies }: TalkProps) {
+  const close = useContext(TalkClose);
+  const box = useRef<HTMLDivElement | null>(null);
+  useEffect(() => box.current?.focus({ preventScroll: true }), [step]);
   return (
-    <div className="talk" role="dialog" aria-label={label}>
-      <img className="talk__scene" src={art(VILA)} alt="" />
-      <div className="talk__stage">
-        <Balloon key={step} npc={npc} text={text} replies={replies}>
-          {children}
-        </Balloon>
-        <div className="talk__cast" data-glow={glow || undefined}>
-          <img className="talk__npc" src={npcArt(npc)} alt="" />
-        </div>
-      </div>
+    <div className="talk" role="dialog" aria-label={label} ref={box} tabIndex={-1}>
+      <p className="talk__name">{NPCS[npc].name}</p>
+      <button type="button" className="talk__close" aria-label="Fechar conversa" onClick={close}>
+        ×
+      </button>
+      <Line key={step} npc={npc} text={text} replies={replies}>
+        {children}
+      </Line>
     </div>
   );
 }
 
-function Balloon({ npc, text, children, replies }: { npc: NpcId; text: string; children?: ReactNode; replies: (typed: boolean) => ReactNode }) {
-  // na primeira fala, o personagem aparece antes do balão
-  const [wait] = useState(() => (document.querySelector(".talk") ? 120 : 700));
-  const typed = useTyped(text, npc, wait);
-  const box = useRef<HTMLDivElement | null>(null);
-  useEffect(() => box.current?.focus({ preventScroll: true }), []);
+function Line({ npc, text, children, replies }: { npc: NpcId; text: string; children?: ReactNode; replies: (typed: boolean) => ReactNode }) {
+  const typed = useTyped(text, npc, 160);
   return (
-    <div className="talk__say">
-      <div className="talk__balloon" data-first={wait > 120 || undefined} ref={box} tabIndex={-1} onClick={typed.finish}>
-        <p className="talk__name">{NPCS[npc].name}</p>
-        <svg className="talk__tail" viewBox="0 0 34 26" width="34" height="26" aria-hidden="true">
-          <path d="M3 2C5 11 10 19 20 24C19 16 23 8 30 2" />
-        </svg>
-        <div className="talk__body">
-          {text ? (
-            <p className="talk__text">
-              <span className="visually-hidden" role="status">
-                {text}
-              </span>
-              <span aria-hidden="true">
-                {typed.shown}
-                <span className="talk__rest">{text.slice(typed.shown.length)}</span>
-              </span>
-            </p>
-          ) : null}
-          {children}
-        </div>
+    <>
+      <div className="talk__body" onClick={typed.finish}>
+        {text ? (
+          <p className="talk__text">
+            <span className="visually-hidden" role="status">
+              {text}
+            </span>
+            <span aria-hidden="true">
+              {typed.shown}
+              <span className="talk__rest">{text.slice(typed.shown.length)}</span>
+            </span>
+          </p>
+        ) : null}
+        {children}
       </div>
       {/* o primeiro toque completa a fala; o seguinte responde */}
       <div className="talk__replies" onClick={typed.finish}>
         {replies(typed.done)}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -123,6 +111,9 @@ function visit(npc: NpcId): number {
   return n;
 }
 
+/** O jogador já falou com ele desde que abriu o app? */
+export const visited = (npc: NpcId): boolean => visits.has(npc);
+
 const Reply = ({ children, main = false, disabled, onClick }: { children: ReactNode; main?: boolean; disabled?: boolean; onClick: () => void }) => (
   <button type="button" className={main ? "talk__button talk__button--main" : "talk__button"} disabled={disabled} onClick={onClick}>
     {children}
@@ -135,7 +126,7 @@ interface SceneProps {
 }
 
 /** A oferta: a recepção, o pedido com as palavras dele, a missão com a recompensa, e a resposta à sua escolha. */
-export function MissionTalk({ record, records, onClose }: SceneProps & { onClose: () => void }) {
+export function MissionTalk({ record, records, onAnswer, onClose }: SceneProps & { onAnswer: (now: MissionRecord) => void; onClose: () => void }) {
   const services = useServices();
   const mission = missionById(record.mission);
   const [lines] = useState(() => offerTalk(record, talkContext(records)));
@@ -156,6 +147,7 @@ export function MissionTalk({ record, records, onClose }: SceneProps & { onClose
       const { record: now, changed } = await stepMission(services, record.id, choice);
       // Outra aba já respondeu, ou o prazo passou com a conversa aberta.
       setStep(changed ? choice : !isOffer(now) && now.status === (choice === "aceitar" ? "aceita" : "recusada") ? choice : "perdida");
+      onAnswer(now);
     } catch {
       setError(true);
     } finally {
@@ -302,7 +294,6 @@ export function MissionDone({ record, records, onClose }: SceneProps & { onClose
       label="Missão concluída"
       step="done"
       text={text}
-      glow
       replies={() => (
         <Reply main onClick={onClose}>
           Voltar ao jogo

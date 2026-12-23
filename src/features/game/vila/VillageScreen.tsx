@@ -1,0 +1,152 @@
+// A vila (#/jogo/vila): os moradores ficam na praça e só falam quando o jogador toca neles. A conversa abre numa caixa
+// embaixo, com a vila à vista. As falas, as missões e a memória são as da Etapa 2 (domain/game/dialogos.ts e missoes.ts).
+import { useEffect, useMemo, useRef, useState } from "react";
+import { gameHref } from "../../../app/router.ts";
+import { useServices } from "../../../app/services.ts";
+import { activeMission, isOffer, NPC_IDS, type MissionRecord, type NpcId } from "../../../domain/game/missoes.ts";
+import { LoadingRegion, showToast } from "../../../ui/index.ts";
+import { stepMission } from "../missoes/actions.ts";
+import { MissionCheck, MissionDone, MissionTalk, TalkClose, VillagerChat, visited } from "../missoes/MissionTalk.tsx";
+import { useGame } from "../useGame.ts";
+import { dialogSide, worldFor } from "./lugares.ts";
+import { takeRequest, type VillageRequest } from "./pedido.ts";
+import { Praca, type Notice } from "./Praca.tsx";
+import "./Vila.css";
+
+/** A conversa aberta: uma oferta, uma visita (com ou sem missão esperando) ou a entrega da recompensa. */
+type Talk = ({ kind: "oferta" | "andamento" | "entrega"; record: MissionRecord } | { kind: "visita"; npc: NpcId }) & { id: number };
+
+export function VillageScreen() {
+  const services = useServices();
+  const { loaded, today, reload } = useGame({ offer: true });
+  const [talk, setTalk] = useState<Talk | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [request, setRequest] = useState<VillageRequest | null>(takeRequest);
+  const [height, setHeight] = useState(0);
+  const count = useRef(0);
+  const box = useRef<HTMLDivElement | null>(null);
+  // o que acabou de ser gravado vale na hora, sem esperar a releitura: a marca do morador e a próxima conversa já sabem
+  const [saved, setSaved] = useState<MissionRecord | null>(null);
+  const missions = useMemo(() => (loaded.status === "ready" ? loaded.game.missions.map((m) => (m.id === saved?.id ? saved : m)) : []), [loaded, saved]);
+  const active = activeMission(missions, today);
+  const talking = talk ? (talk.kind === "visita" ? talk.npc : talk.record.npc) : null;
+
+  useEffect(() => {
+    document.querySelector<HTMLElement>("[data-screen-title]")?.focus({ preventScroll: true });
+  }, []);
+
+  const open = (npc: NpcId) => {
+    if (npc === talking) return;
+    count.current += 1;
+    const mine = active?.npc === npc ? active : null;
+    setHeight(0);
+    setTalk({ id: count.current, ...(mine ? { kind: isOffer(mine) ? "oferta" : "andamento", record: mine } : { kind: "visita", npc }) } as Talk);
+  };
+  const close = () => {
+    if (!talk || busy) return;
+    const who = talking;
+    setTalk(null);
+    reload();
+    // quem usa o teclado volta para o morador com quem falava
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-npc="${who}"]`)?.focus({ preventScroll: true }));
+  };
+  const finish = async (id: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { record, changed } = await stepMission(services, id, "concluir");
+      if (changed) {
+        count.current += 1;
+        setTalk({ id: count.current, kind: "entrega", record });
+        setSaved(record);
+      } else {
+        showToast({ tone: "info", message: record.status === "concluida" ? "Esta missão já tinha sido concluída." : "O prazo desta missão terminou." });
+        setTalk(null);
+        reload();
+      }
+    } catch {
+      showToast({ tone: "error", message: "Não foi possível salvar. Tente de novo." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // outra tela pediu uma conversa: abre assim que os dados chegam
+  useEffect(() => {
+    if (!request || loaded.status !== "ready") return;
+    setRequest(null);
+    if (request.kind === "falar") open(request.npc);
+    else {
+      count.current += 1;
+      setTalk({ id: count.current, kind: "entrega", record: request.record });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request, loaded.status]);
+
+  // a altura da caixa: a vila sobe o bastante para o morador não ficar atrás dela, e não volta a descer no meio da conversa
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !talk) return undefined;
+    const measure = () => setHeight((h) => Math.max(h, el.offsetHeight));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [talk]);
+
+  useEffect(() => {
+    if (!talk) return undefined;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const notices = useMemo(
+    () => Object.fromEntries(NPC_IDS.map((npc): [NpcId, Notice] => [npc, active?.npc === npc ? (isOffer(active) ? "pedido" : "andamento") : visited(npc) ? null : "conversa"])) as Record<NpcId, Notice>,
+    // `talk`: depois de uma conversa, o morador deixa de chamar
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [active, talk],
+  );
+  const start = request?.kind === "falar" ? request.npc : request?.kind === "entrega" ? request.record.npc : (active?.npc ?? "guerreira");
+  const side = talking ? dialogSide(talking, worldFor(window.innerWidth, box.current?.parentElement?.clientHeight ?? window.innerHeight)) : null;
+
+  return (
+    <div className="game-stage village" data-section="vila">
+      <h1 className="visually-hidden" tabIndex={-1} data-screen-title="">
+        Vila
+      </h1>
+      {loaded.status === "error" ? (
+        <p className="game-stage__error" role="alert">
+          Não foi possível abrir a vila agora. Seus dados continuam guardados. Feche e abra o app para tentar de novo.
+        </p>
+      ) : loaded.status !== "ready" ? (
+        <LoadingRegion label="Abrindo a vila">
+          <div className="game-stage__loading" />
+        </LoadingRegion>
+      ) : (
+        <>
+          <Praca notices={notices} talking={talking} dialogHeight={height} start={start} onPick={open} onLeave={() => talk?.kind !== "entrega" && close()} />
+          <nav className="village__nav" aria-label="Sair da vila">
+            <a href={gameHref("onda")}>‹ Jogo</a>
+            <a href={gameHref("missoes")}>Missões</a>
+          </nav>
+          {talk ? (
+            <div className="village__dialog" data-side={side ?? "baixo"} ref={box}>
+              <TalkClose.Provider value={close}>
+                {talk.kind === "visita" ? (
+                  <VillagerChat key={talk.id} npc={talk.npc} records={missions} onClose={close} />
+                ) : talk.kind === "oferta" ? (
+                  <MissionTalk key={talk.id} record={talk.record} records={missions} onAnswer={setSaved} onClose={close} />
+                ) : talk.kind === "andamento" ? (
+                  <MissionCheck key={talk.id} record={talk.record} records={missions} busy={busy} onFinish={() => void finish(talk.record.id)} onClose={close} />
+                ) : (
+                  <MissionDone key={talk.id} record={talk.record} records={missions} onClose={() => (window.location.hash = gameHref("onda"))} />
+                )}
+              </TalkClose.Provider>
+            </div>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
