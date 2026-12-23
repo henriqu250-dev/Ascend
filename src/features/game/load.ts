@@ -6,7 +6,7 @@ import { emptySeen, seenForDay, type EncounterSeen } from "../../domain/game/enc
 import { simulate, type DayLedger, type GameState } from "../../domain/game/engine.ts";
 import { CLOCK_GUARD_DAYS, daysToFreeze, type FrozenDay, type GameDay } from "../../domain/game/days.ts";
 import { missionCoins, type MissionRecord } from "../../domain/game/missoes.ts";
-import { coinsSpent } from "../../domain/game/pets.ts";
+import { gearOf, spentOf } from "../../domain/game/itens.ts";
 import { reopenedChanges, type IdentitySources, type JournalChange, type JournalRecord } from "../../domain/game/journal.ts";
 import { newGameRecord, withCurve, type GameRecord } from "../../domain/game/record.ts";
 import { settingsStore } from "../../app/state.ts";
@@ -99,8 +99,7 @@ const routineOnly = (r: RoutineOfGame, timeZone: string, weekStartsOn: WeekStart
 export async function loadGame(services: AppServices, now: Date, timeZone: string, weekStartsOn: WeekStart): Promise<LoadedGame> {
   const today = logicalDayKey(now, timeZone);
   const stored = (await services.game.load()) ?? (await services.game.save(newGameRecord(today, now)));
-  const record = withCurve(stored, today, now);
-  if (record !== stored) await services.game.save(record);
+  const record = stored.curveFrom === null ? ((await services.game.update((r) => withCurve(r, today, now))) ?? stored) : stored;
   const start = record.startDay <= today ? record.startDay : today;
   // As outras abas primeiro: se alguma não puder ser lida, nada do jogo é mudado.
   const [nutrition, dayMeals, training, sessions, missions] = await Promise.all([
@@ -138,8 +137,8 @@ export async function loadGame(services: AppServices, now: Date, timeZone: strin
   const oldest = addDays(today, -CLOCK_GUARD_DAYS);
   const spent = journal.filter((r) => (r.kind === "dia" && r.dayKey < oldest && written.has(r.dayKey)) || (r.kind === "rotina" && (r.dayKey >= today || written.has(r.dayKey))));
   if (spent.length > 0) await services.gameJournal.prune(spent.map((r) => r.id));
-  const state = simulate(ledger, record.curveFrom);
-  return { record, sources, missions, coins: state.coinsEarned - coinsSpent(record.pets) + missionCoins(missions), state, days: ledger, yesterday: ledger.at(-2) ?? null, seen: await loadSeen(services, today) };
+  const state = simulate(ledger, record.curveFrom, gearOf(record).changes);
+  return { record, sources, missions, coins: state.coinsEarned - spentOf(record) + missionCoins(missions), state, days: ledger, yesterday: ledger.at(-2) ?? null, seen: await loadSeen(services, today) };
 }
 
 /**

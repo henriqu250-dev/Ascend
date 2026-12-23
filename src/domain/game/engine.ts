@@ -1,6 +1,7 @@
 // Jogo: a simulação dia a dia, do início do jogo até hoje (docs/jogo.md). Recebe o livro do dia
 // (ledger.ts) e devolve o estado do herói. Pura: os mesmos dias dão sempre o mesmo resultado.
 import type { DayKey } from "../time/dates.ts";
+import { wornOn, type EquipChange } from "./itens.ts";
 import { ARMOR_TIERS, armorPointsFor, BOSSES, equipmentFor, GAME, levelCost, lossCap, SWORD_TIERS, type BossKind, type Equipment } from "./rules.ts";
 
 export type GameArea = "rotina" | "treino" | "alimentacao";
@@ -113,8 +114,9 @@ export function leftUndone(day: DayLedger | undefined): string | null {
 /**
  * Simula os dias em ordem; o último é hoje (aberto). `curveFrom` é o primeiro dia da curva nova (150 + 10 por nível);
  * antes dele, ou sem ele, cada nível custa os 150 de sempre. O custo novo nunca é menor, então nada se perde na troca.
+ * `equipped`: as trocas de equipamento. A armadura só protege, e a espada só soma força, nos dias em que está com o herói.
  */
-export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null = null): GameState {
+export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null = null, equipped: readonly EquipChange[] = []): GameState {
   let level = 1;
   let xp = 0;
   let hp: number = GAME.hpMax;
@@ -129,6 +131,7 @@ export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null 
   let bossesDefeated = 0;
   let bossToday: BossToday = "nenhum";
   const days: DayResult[] = [];
+  const capOn = (day: DayKey | undefined, points: number) => lossCap(day === undefined || wornOn(equipped, day).armadura !== null ? points : 0);
 
   const costOn = (day: DayKey | undefined) => (day !== undefined && curveFrom !== null && day >= curveFrom ? levelCost(level) : GAME.xpPerLevel);
   const addXp = (amount: number, day: DayKey) => {
@@ -168,7 +171,7 @@ export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null 
     let hpLost = 0;
     let knockedOut = false;
     if (day.closed) {
-      const cap = lossCap(armorPointsFor(cleanWaves));
+      const cap = capOn(day.dayKey, armorPointsFor(cleanWaves));
       const loss = Math.min(cap, sum(missed.map((t) => t.xp)) + day.bonusLoss);
       xpLost = Math.min(loss, xp);
       xp -= xpLost;
@@ -198,7 +201,9 @@ export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null 
 
   const today = ledger.length > 0 && !ledger[ledger.length - 1]!.closed ? ledger[ledger.length - 1]! : null;
   const armorPoints = armorPointsFor(cleanWaves);
-  const xpMax = costOn(ledger.at(-1)?.dayKey);
+  const last = ledger.at(-1)?.dayKey;
+  const armed = last === undefined || wornOn(equipped, last).arma !== null;
+  const xpMax = costOn(last);
   return {
     wave: ledger.length,
     level,
@@ -206,11 +211,11 @@ export function simulate(ledger: readonly DayLedger[], curveFrom: DayKey | null 
     xpMax,
     xpToNext: xpMax - xp,
     hp,
-    forca: forca + sword,
+    forca: forca + (armed ? sword : 0),
     foco,
     sword: equipmentFor(sword, SWORD_TIERS),
     armor: equipmentFor(armorPoints, ARMOR_TIERS),
-    lossCap: lossCap(armorPoints),
+    lossCap: capOn(last, armorPoints),
     cleanWaves,
     knockouts,
     boss: bossToday,

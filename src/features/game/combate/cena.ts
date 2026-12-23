@@ -7,11 +7,13 @@ import { plural } from "../../../domain/shared/format.ts";
 import { BOSS_KEY, CHARGE_PREFIX, encounterStats, type ActRunner, type Cue, type EncounterDirector } from "../anim/encontro.ts";
 import { heroAt, HIT_STOP_MS, type StrikeStyle } from "../anim/golpe.ts";
 import { ATTACK, Hero, HURT_MS } from "../heroi/estados.ts";
+import type { Wardrobe } from "../heroi/traje.ts";
+import { PRANCHA } from "../itens-arte/prancha.manifest.ts";
 import type { MonsterActor } from "../anim/monstros/actor.ts";
 import { lensView, type Framing } from "../anim/camera.ts";
 import type { Ambiente } from "../cenarios/ambientes.ts";
-import type { Motion } from "./corpos.ts";
-import { assignSlots, fieldFor, heroWidth, placed, sizeOf, SLOTS, SLOTS_WITH_BOSS, type Field, type Spot } from "./disposicao.ts";
+import type { Motion, PetArt } from "./corpos.ts";
+import { assignSlots, fieldFor, heroWidth, petHeight, placed, sizeOf, SLOTS, SLOTS_WITH_BOSS, type Field, type Spot } from "./disposicao.ts";
 import { Charge, easeIn, easeOut, Impact, INK, NameTag, overshoot, Puffs, Ribbon, Rising, Slash, Sparkles } from "./efeitos.ts";
 import { CREATURES, HERO, TIMES, type CreatureId, type HeroArt } from "./elenco.ts";
 import { drawStill, type Figure, type Mark, type Mesh } from "./malha.ts";
@@ -35,6 +37,8 @@ export interface FightModel {
   selected: string | null;
   /** A queda de ontem: o que ela tirou da barra de XP. */
   fall: { xp: number } | null;
+  /** O companheiro que anda com ele; null = nenhum (ou sem desenho no estilo da cena). */
+  pet: PetArt | null;
 }
 
 export type Art = ReadonlyMap<string, HTMLImageElement>;
@@ -63,6 +67,14 @@ const STYLES: Record<Strength, StrikeStyle> = {
   normal: { hits: STRENGTH.normal.hits, windup: 0 },
   forte: { hits: STRENGTH.forte.hits, windup: STRENGTH.forte.special ? 620 : 0 },
 };
+/** O aceno do mercador: de tempos em tempos, quando não há luta acontecendo. */
+const WAVE = { every: 6200, first: 1400, up: 340, hold: 1500, down: 420, beat: 430 } as const;
+export function waveAt(t: number): { wave: number; sway: number } {
+  const e = (((t - WAVE.first) % WAVE.every) + WAVE.every) % WAVE.every;
+  if (t < WAVE.first || e > WAVE.up + WAVE.hold + WAVE.down) return { wave: 0, sway: 0 };
+  const wave = e < WAVE.up ? easeOut(e / WAVE.up) : e < WAVE.up + WAVE.hold ? 1 : 1 - easeIn((e - WAVE.up - WAVE.hold) / WAVE.down);
+  return { wave, sway: wave === 1 ? Math.sin(((e - WAVE.up) / WAVE.beat) * Math.PI * 2) : 0 };
+}
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const seedOf = (key: string) => [...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
@@ -92,6 +104,7 @@ export class FightScene implements ActRunner {
   readonly director: EncounterDirector;
   private readonly art: Art;
   readonly place: Ambiente;
+  readonly wardrobe: Wardrobe;
   private opened = false;
   private field: Field;
   private view: View = { W: 390, H: 780, dpr: 1 };
@@ -103,11 +116,12 @@ export class FightScene implements ActRunner {
   /** O último golpe já começado (instante do impacto). */
   private lastHit = -Infinity;
 
-  constructor(model: FightModel, director: EncounterDirector, art: Art, place: Ambiente) {
+  constructor(model: FightModel, director: EncounterDirector, art: Art, place: Ambiente, wardrobe: Wardrobe) {
     this.model = model;
     this.director = director;
     this.art = art;
     this.place = place;
+    this.wardrobe = wardrobe;
     this.field = fieldFor(390, 780, place.floor);
   }
 
@@ -158,6 +172,13 @@ export class FightScene implements ActRunner {
     return { left: b.spot.x - width / 2, top: b.spot.y - b.hover - Math.max(b.h, height), width, height };
   }
 
+  /** Onde tocar no mercador: ele, e não a barraca. */
+  merchantBox(): { left: number; top: number; width: number; height: number } {
+    const { x, y, h } = this.field.merchant;
+    const width = Math.max(56, (h * PRANCHA.mercador.w) / PRANCHA.mercador.h);
+    return { left: x - width / 2, top: y - Math.max(h, 56), width, height: Math.max(h, 56) + 6 };
+  }
+
   resize(v: View): void {
     if (this.view.W === v.W && this.view.H === v.H && this.view.dpr === v.dpr) return;
     this.view = v;
@@ -201,7 +222,18 @@ export class FightScene implements ActRunner {
       const pose = motion ? this.monsterPose(a, b, t) : { x: b.spot.x, y: b.spot.y - b.hover, motion: { t: 0 }, air: b.hover };
       cast.push({ pose, id: b.id, h: b.h, w: b.w, key: a.key });
     }
-    const hero = this.heroPose(T, motion, cast.length > 0);
+    const foes = cast.length > 0;
+    // a arte da barraca e do mercador fica no fundo: ele acena quando ninguém está lutando
+    const { merchant } = this.field;
+    if (this.art.has("mercador")) cast.push({ pose: { x: merchant.x, y: merchant.y, motion: { t: T, ...(motion && !d.presenting ? waveAt(T) : {}) } }, id: "mercador", h: merchant.h, w: (merchant.h * PRANCHA.mercador.w) / PRANCHA.mercador.h, key: "mercador" });
+    const hero = this.heroPose(T, motion, foes);
+    const { pet } = this.model;
+    if (pet && this.art.has(`pet-${pet}`)) {
+      const h = petHeight(pet, this.field);
+      const joy = motion && heroes.get(d)?.act === "vitoria";
+      const hop = joy ? Math.abs(Math.sin(T / 150)) * h * 0.28 : 0;
+      cast.push({ pose: { x: Math.max((h * PRANCHA.pets[pet].w) / PRANCHA.pets[pet].h / 2 + 2, this.field.pet.x), y: this.field.pet.y - hop, air: hop, motion: { t: T + 900 } }, id: `pet-${pet}`, h, w: (h * PRANCHA.pets[pet].w) / PRANCHA.pets[pet].h, key: "companheiro" });
+    }
     // os três desenhos do herói estão na mesma escala na prancha
     const native = Object.values(HERO).find((x) => x.file === hero.id)!.h;
     cast.push({ pose: hero.pose, id: hero.id, h: (this.field.tall * native) / HERO.lado.h, w: heroWidth(this.field), key: "heroi" });
@@ -215,7 +247,7 @@ export class FightScene implements ActRunner {
       const img = this.art.get(c.id);
       if (!img) continue;
       this.marksOf(c, k, marks);
-      figures.push({ id: c.id, img, x: (c.pose.x * lens.z + lens.x) * k, y: (c.pose.y * lens.z + lens.y) * k, height: c.h * k * lens.z, flip: c.pose.flip ?? false, motion: c.pose.motion, alpha: c.pose.alpha, flash: c.pose.flash, ground: c.pose.ground === undefined ? undefined : (c.pose.ground * lens.z + lens.y) * k });
+      figures.push({ id: c.id, img, pieces: c.key === "heroi" ? this.wardrobe.pieces(hero.id) : undefined, x: (c.pose.x * lens.z + lens.x) * k, y: (c.pose.y * lens.z + lens.y) * k, height: c.h * k * lens.z, flip: c.pose.flip ?? false, motion: c.pose.motion, alpha: c.pose.alpha, flash: c.pose.flash, ground: c.pose.ground === undefined ? undefined : (c.pose.ground * lens.z + lens.y) * k });
     }
     for (const m of marks) Object.assign(m, { x: m.x * lens.z + lens.x * k, y: m.y * lens.z + lens.y * k, rx: m.rx * lens.z, ry: m.ry * lens.z });
     if (layers.mesh.ready) layers.mesh.draw(figures, marks, cam);
@@ -248,7 +280,26 @@ export class FightScene implements ActRunner {
       g.imageSmoothingQuality = "high";
       const { x, y, s } = this.cover(canvas.width, canvas.height);
       if (img) g.drawImage(img, x, y, art.w * s, art.h * s);
+      if (canvas === layers.campo) this.paintStall(g, v.dpr);
     }
+  }
+
+  /** A barraca é parte do cenário: pisa no chão, com sombra, e fica atrás de todos. */
+  private paintStall(g: CanvasRenderingContext2D, k: number): void {
+    const img = this.art.get("barraca");
+    if (!img) return;
+    this.resize(this.view);
+    const { x, y, h } = this.field.stall;
+    const w = (h * PRANCHA.barraca.w) / PRANCHA.barraca.h;
+    g.save();
+    g.scale(k, k);
+    g.translate(BLEED, BLEED);
+    g.fillStyle = "rgb(43 29 58 / 0.3)";
+    g.beginPath();
+    g.ellipse(x, y - h * 0.035, w * 0.5, h * 0.085, 0, 0, Math.PI * 2);
+    g.fill();
+    g.drawImage(img, x - w / 2, y - h, w, h);
+    g.restore();
   }
 
   /** Como a arte cobre uma tela: a escala e o canto, presa pelo chão. */
@@ -451,7 +502,7 @@ export class FightScene implements ActRunner {
   /** Onde o herói está, o que faz e para onde olha: o roteiro é do diretor; a passagem de um estado ao outro, do herói. */
   private heroPose(t: number, motion: boolean, foes: boolean): { id: HeroArt; pose: Pose } {
     const home = this.field.hero;
-    if (!motion) return { id: foes ? "heroi-lado" : "heroi-frente", pose: { ...home, motion: { t: 0 } } };
+    if (!motion) return { id: foes && !this.wardrobe.dressed ? "heroi-lado" : "heroi-frente", pose: { ...home, motion: { t: 0 } } };
     const d = this.director;
     const hero = this.hero(t);
     const { tall } = this.field;
@@ -495,6 +546,8 @@ export class FightScene implements ActRunner {
       }
     }
     const p = hero.pose(t);
+    // a armadura só tem vista de frente: vestido, ele fica de frente, virado para o lado em que anda
+    if (this.wardrobe.dressed) p.art = "heroi-frente";
     const e = hero.anim.elapsed(t);
     const flash = hero.act === "dano" ? Math.max(0, 0.42 - e / HURT_MS) : 0;
     return { id: p.art, pose: { x: at.x + p.dx * tall, y: at.y - p.up * tall, air: p.up * tall, flip: p.flip, flash, motion: p.motion } };

@@ -12,6 +12,9 @@ import { useGame } from "../useGame.ts";
 import { dialogSide, VILA, worldFor } from "./lugares.ts";
 import { takeRequest, type VillageRequest } from "./pedido.ts";
 import { Praca, type Gesture, type Notice } from "./Praca.tsx";
+import { gearOf, wornOn } from "../../../domain/game/itens.ts";
+import { outfitOf, PLAIN } from "../heroi/traje.ts";
+import { petArt } from "../combate/CombatView.tsx";
 import { Passagem } from "../cenarios/Passagem.tsx";
 import { loadFile } from "../sprites/assets.ts";
 import { usePraca } from "./usePraca.ts";
@@ -39,6 +42,9 @@ export function VillageScreen() {
   const [saved, setSaved] = useState<MissionRecord | null>(null);
   const missions = useMemo(() => (loaded.status === "ready" ? loaded.game.missions.map((m) => (m.id === saved?.id ? saved : m)) : []), [loaded, saved]);
   const active = activeMission(missions, today);
+  const record = loaded.status === "ready" ? loaded.game.record : null;
+  const outfit = useMemo(() => record ? outfitOf(wornOn(gearOf(record).changes, today)) : PLAIN, [record, today]);
+  const pet = petArt(record?.companion ?? null);
   // o herói vai até quem foi tocado, e a conversa abre quando ele chega
   const [arrived, setArrived] = useState<NpcId | null>(null);
   const [gesture, setGesture] = useState<Gesture | null>(null);
@@ -154,7 +160,7 @@ export function VillageScreen() {
         </LoadingRegion>
       ) : (
         <>
-          <Praca here={square.here} notices={notices} talking={talking} dialogHeight={height} start={start} gesture={gesture} onArrive={setArrived} onPick={open} onLeave={() => talk?.kind !== "entrega" && close()} />
+          <Praca outfit={outfit} pet={pet} here={square.here} notices={notices} talking={talking} dialogHeight={height} start={start} gesture={gesture} onArrive={setArrived} onPick={open} onLeave={() => talk?.kind !== "entrega" && close()} />
           <nav className="village__nav" aria-label="Sair da vila">
             <a href={gameHref("onda")}>‹ Jogo</a>
             <a href={gameHref("missoes")}>Missões</a>

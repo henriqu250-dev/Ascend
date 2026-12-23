@@ -49,6 +49,9 @@ class App {
   }
   async times(n: number) {
     const s = this.sheet();
+    // a ficha abre e só então preenche o valor do item: espera ele parar de mudar antes de ler
+    const value = s.locator(".stepper__value, [aria-live]").first();
+    for (let seen = ""; seen !== (seen = await value.innerText()); ) await this.page.waitForTimeout(150);
     for (let i = 0; i < 20; i++) {
       const now = Number(/^(\d+)×/.exec((await s.locator(".stepper__value, [aria-live]").first().innerText()).trim())?.[1] ?? 1);
       if (now === n) return;

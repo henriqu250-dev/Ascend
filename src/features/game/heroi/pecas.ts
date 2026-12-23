@@ -3,12 +3,13 @@
 //
 // Só há pixels do arquivo: onde o braço tapava o corpo aparece uma cópia do pedaço vizinho (túnica, cinto, forro da capa), e a
 // parte da perna de trás que a da frente tapava é uma cópia da perna da frente. Nada é pintado nem recolorido.
+import { deform, type BodyId, type Motion, type P } from "../combate/corpos.ts";
 import type { HeroArt } from "../combate/elenco.ts";
 
 export type HeroPiece = "heroi-lado#longe" | "heroi-lado#perto" | "heroi-lado#braco" | "heroi-lado#ombro" | "heroi-frente#bracos" | "heroi-frente#ombros" | `${"heroi-lado" | "heroi-frente"}#fundo`;
 
-type Point = readonly [number, number];
-type Polygon = readonly Point[];
+export type Point = readonly [number, number];
+export type Polygon = readonly Point[];
 
 // Em pixels do arquivo.
 const SIDE = {
@@ -17,7 +18,7 @@ const SIDE = {
   arm: [[28, 124], [44, 124.5], [44, 133], [45.5, 139], [45, 149], [47.5, 156], [48.5, 160], [46, 162.5], [42.5, 168.5], [33, 168.5], [30.5, 163], [28, 153], [24, 146], [24, 140], [28.5, 134]],
   pad: [[21, 112], [30, 105.5], [42, 105.5], [51, 112], [50, 121], [46, 125], [28, 125.5], [20, 126]],
 } satisfies Record<string, Polygon>;
-const FRONT = {
+export const FRONT = {
   armL: [[33, 133], [45, 134], [43.5, 144], [41, 150], [38.5, 160], [36, 170], [34, 173.5], [25, 173.5], [21.5, 167], [24, 156], [27.5, 142], [33, 139.5]],
   armR: [[88, 132], [103, 130.5], [105, 140], [108, 152], [111.5, 166], [109, 172], [99, 175], [93, 168.5], [92, 158], [88.5, 147], [92, 143]],
   padL: [[34, 114], [46, 117], [46, 135], [33, 134.5], [28, 130]],
@@ -28,7 +29,7 @@ const HEM = 177;
 
 type Draw = (g: CanvasRenderingContext2D) => void;
 
-function path(g: CanvasRenderingContext2D, p: Polygon): void {
+export function path(g: CanvasRenderingContext2D, p: Polygon): void {
   g.beginPath();
   p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
@@ -68,9 +69,62 @@ const without = (img: HTMLImageElement, polygons: readonly Polygon[], below = In
     }
   });
 
+/** Um retângulo no desenho, em alturas dele: canto de cima à esquerda (x a partir do centro, y a partir dos pés). */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 export interface Piece {
-  id: HeroArt | HeroPiece;
-  art: HTMLCanvasElement;
+  id: BodyId;
+  art: HTMLCanvasElement | HTMLImageElement;
+  /** Sem ele, a peça ocupa o desenho inteiro. */
+  box?: Box;
+  /** Quem não se dobra (a espada): onde vai parar cada ponto da peça, de 0 a 1 em cada lado. */
+  rigid?: (m: Motion) => (u: number, v: number) => P;
+}
+
+/** Onde vai parar o ponto (u, v) da peça, em alturas do desenho. */
+export function pointOf(piece: Piece, aspect: number, m: Motion): (u: number, v: number) => P {
+  if (piece.rigid) return piece.rigid(m);
+  const { box } = piece;
+  return box ? (u, v) => deform(piece.id, box.x + u * box.w, box.y - v * box.h, m) : (u, v) => deform(piece.id, (u - 0.5) * aspect, 1 - v, m);
+}
+
+/** Quem é um desenho só, mas com partes que se movem à parte: o mercador, com a manga e o antebraço do aceno. */
+const MERCHANT = {
+  sleeve: [[46, 118], [51, 131], [50, 153], [40, 165], [36, 173], [30, 168], [21, 173], [13, 182], [13, 190], [5, 184], [0, 176], [0, 150], [16, 135], [28, 121], [40, 116]],
+  arm: [[29, 167], [36, 171], [37, 180], [48, 180], [57, 189], [58, 198], [52, 201], [50, 207], [44, 210], [37, 208], [32, 201], [28, 202], [15, 198], [9, 189], [12, 180], [20, 172]],
+  /** O que a mão tapa: a lateral do corpo, entre o colete e as bolsas. */
+  hip: [[44, 176], [60, 176], [60, 206], [48, 208], [43, 214], [38, 214], [36, 206], [41, 199]],
+} satisfies Record<string, Polygon>;
+function buildMerchant(img: HTMLImageElement): Piece[] {
+  const { arm, sleeve, hip } = MERCHANT;
+  return [
+    {
+      id: "mercador",
+      art: canvasOf(img, (g) => {
+        // atrás da mão, só visto no aceno: o avental, o cinto e a bolsa, copiados do pedaço vizinho, com o contorno dele
+        g.save();
+        path(g, hip);
+        g.clip();
+        g.drawImage(img, 57, 176, 14, 38, 41, 176, 20, 38);
+        g.drawImage(img, 50, 204, 8, 10, 36, 204, 14, 10);
+        g.restore();
+        g.strokeStyle = "#2a1512";
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.moveTo(44, 176);
+        g.lineTo(41, 199);
+        g.lineTo(36, 204);
+        g.stroke();
+        g.drawImage(without(img, [arm, sleeve]), 0, 0);
+      }),
+    },
+    { id: "mercador#manga", art: only(img, [sleeve]) },
+    { id: "mercador#braco", art: only(img, [arm]) },
+  ];
 }
 
 function build(id: HeroArt, img: HTMLImageElement): Piece[] | null {
@@ -124,8 +178,8 @@ const built = new WeakMap<HTMLImageElement, Piece[] | null>();
 
 /** As peças de um desenho do herói, de trás para a frente; null para quem é um desenho só. */
 export function piecesOf(id: string, img: HTMLImageElement): readonly Piece[] | null {
-  if (!id.startsWith("heroi-")) return null;
+  if (!id.startsWith("heroi-") && id !== "mercador") return null;
   let p = built.get(img);
-  if (p === undefined) built.set(img, (p = build(id as HeroArt, img)));
+  if (p === undefined) built.set(img, (p = id === "mercador" ? buildMerchant(img) : build(id as HeroArt, img)));
   return p;
 }

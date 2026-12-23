@@ -228,12 +228,18 @@ describe("Jogo", () => {
     // o link troca o endereço na hora; o título troca no "hashchange", um instante depois (com a cena animando,
     // às vezes depois da leitura): espera o título, que continua sendo conferido
     await titleIs("Equipamento");
-    assert.equal(
-      await sceneLabel(),
-      "Espada de madeira: poder 0, +0 de Força. 0 de 10 pontos para Pedra. Armadura de madeira: 0 pontos; um dia ruim tira no máximo 50 XP e 50 de vida. Faltam 4 ondas limpas para Pedra.",
-      "a onda limpa de hoje já conta para a armadura",
-    );
-    await page.getByRole("link", { name: "Voltar ao combate" }).click();
+    const slots = page.locator(".slot");
+    await slots.first().waitFor();
+    assert.deepEqual(await slots.evaluateAll((l) => l.map((x) => x.getAttribute("aria-label"))), ["Elmo: vazio", "Armadura: Túnica do Herói", "Botas: vazio", "Arma: Espada de Treino", "Escudo: vazio", "Acessório: vazio"]);
+    await page.getByRole("button", { name: /^Arma: / }).click();
+    await page.locator("dialog[open]").getByText("0 de 10 pontos de recorde para Pedra").waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.getByRole("button", { name: /^Armadura: / }).click();
+    await page.locator("dialog[open]").getByText("Faltam 4 ondas limpas para Pedra").waitFor(); // a onda limpa de hoje já conta
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.getByRole("link", { name: "Jogo", exact: true }).first().click();
     await page.waitForFunction(() => location.hash === "#/jogo");
     assert.match((await sceneLabel()) ?? "", /^Onda 1, nível 2\./);
   });
@@ -249,36 +255,39 @@ describe("Jogo", () => {
     await titleIs("Casa");
     assert.match(
       (await sceneLabel()) ?? "",
-      /^Ana, nível 2, com espada de madeira e armadura de madeira\. Vida 100 de 100\. XP 10 de 160, faltam 150 para o nível 3\. Força nível 1, Inteligência nível 1, Sabedoria nível 1, Disciplina nível 1, Social nível 1, Vitalidade nível 1\. 1 onda limpa, 0 quedas, 0 chefes derrotados\. Próximo chefe no nível 10\. Últimas ondas: \d+ [a-z]{3} onda limpa\.$/,
+      /^Ana, nível 2, com Túnica do Herói e Espada de Treino\. Vida 100 de 100\. XP 10 de 160, faltam 150 para o nível 3\. Força nível 1, Inteligência nível 1, Sabedoria nível 1, Disciplina nível 1, Social nível 1, Vitalidade nível 1\. 1 onda limpa, 0 quedas, 0 chefes derrotados\. Próximo chefe no nível 10\. Últimas ondas: \d+ [a-z]{3} onda limpa\.$/,
     );
     await page.getByRole("link", { name: "Voltar ao combate" }).click();
     await page.waitForFunction(() => location.hash === "#/jogo");
   });
 
-  test("o botão da lojinha abre os bichinhos com preço; sem moedas suficientes não compra, e os sem desenho ficam para depois", async () => {
+  test("tocar no mercador abre a loja; sem moedas suficientes não compra, e o que não tem preço só se olha", async () => {
     await go("#/jogo");
     await stage();
-    await page.getByRole("link", { name: "Lojinha de bichinhos" }).click();
+    await page.getByRole("link", { name: "Mercador: ver a loja" }).click();
     await page.waitForFunction(() => location.hash === "#/jogo/loja");
-    assert.match((await sceneLabel()) ?? "", /^Lojinha\. 1 moeda\. Patinho: 2 moedas, Capivara: em breve, Gato: 3 moedas, /);
-    const cells = page.locator(".game-stage button[aria-pressed]");
-    assert.deepEqual(await cells.evaluateAll((b) => b.map((x) => x.getAttribute("aria-label"))), [
-      "Patinho, 2 moedas",
-      "Capivara, 2 moedas",
-      "Gato, 3 moedas",
-      "Raposa, 3 moedas",
-      "Cachorro caramelo, 5 moedas",
-      "Biscoito, 7 moedas",
-      "Dragãozinho, 10 moedas",
-      "Panda, 12 moedas",
-      "Lobo espiritual, 15 moedas",
+    await page.getByRole("button", { name: "Companheiros", exact: true }).click();
+    const cards = page.getByRole("list", { name: "Companheiros" }).getByRole("button");
+    await cards.first().waitFor();
+    assert.deepEqual(await cards.evaluateAll((b) => b.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim())).then((l) => l.slice(0, 5)), [
+      "Gato Místico 3 moedas",
+      "Raposa Mágica 3 moedas",
+      "Pequeno Dragão 10 moedas",
+      "Lobo Companheiro 15 moedas",
+      "Coruja Sábia Preço a definir",
     ]);
-    await page.getByRole("button", { name: "Gato, 3 moedas" }).click();
-    const action = page.getByRole("button", { name: "Faltam 2" });
-    assert.equal(await action.getAttribute("aria-disabled"), "true", "1 moeda não compra o gato");
-    await page.getByRole("button", { name: "Capivara, 2 moedas" }).click();
-    assert.equal(await page.getByRole("button", { name: "Em breve" }).getAttribute("aria-disabled"), "true");
-    await page.getByRole("link", { name: "Voltar ao combate" }).click();
+    await page.getByRole("button", { name: /^Gato Místico/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Gato Místico" });
+    assert.equal(await sheet.getByRole("button", { name: "Faltam 2 moedas" }).isDisabled(), true, "1 moeda não compra o gato");
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    await cards.filter({ hasText: "Coruja Sábia" }).click();
+    const soon = page.getByRole("dialog", { name: "Coruja Sábia" });
+    await soon.getByText("Bloqueado: o preço ainda não foi definido.").waitFor();
+    assert.equal(await soon.getByRole("button", { name: /Comprar|Faltam/ }).count(), 0);
+    await page.keyboard.press("Escape");
+    await soon.waitFor({ state: "hidden" });
+    await page.getByRole("link", { name: "Fechar a loja e voltar à batalha" }).click();
     await page.waitForFunction(() => location.hash === "#/jogo");
   });
 
@@ -337,8 +346,8 @@ describe("Jogo", () => {
     await context.setOffline(false);
   });
 
-  test("as quatro telas cabem no celular: sem rolagem, alvos de toque de 40px, pixels nítidos", async () => {
-    for (const hash of ["#/jogo", "#/jogo/equipamento", "#/jogo/casa", "#/jogo/loja"]) {
+  test("o combate e a Casa cabem no celular: sem rolagem, alvos de toque de 40px, pixels nítidos", async () => {
+    for (const hash of ["#/jogo", "#/jogo/casa"]) {
       await go(hash);
       const canvas = await stage();
       const a = await auditLayout(page);

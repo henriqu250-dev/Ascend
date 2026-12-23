@@ -20,6 +20,10 @@ import { Mesh } from "./malha.ts";
 import { AMBIENTES, available, battleOf, type BattleId } from "../cenarios/ambientes.ts";
 import { Passagem } from "../cenarios/Passagem.tsx";
 import { artFile, creatureRig, HERO_ART, type CreatureId } from "./elenco.ts";
+import { PRANCHA } from "../itens-arte/prancha.manifest.ts";
+import { gearOf, wornOn } from "../../../domain/game/itens.ts";
+import { outfitFiles, outfitKey, outfitOf, Wardrobe, type Outfit } from "../heroi/traje.ts";
+import type { PetArt } from "./corpos.ts";
 import "./Combate.css";
 
 const STATUS_LABEL: Record<TaskStatus, string> = { feito: "Derrubado", pendente: "De pé", perdido: "Perdido", coberto: "Coberto" };
@@ -37,15 +41,20 @@ interface Foe {
   go: { href: string; label: string; text: string };
 }
 
-/** Carrega os desenhos pedidos; o cenário e o herói vêm sempre. */
-function useArt(place: BattleId, ids: readonly CreatureId[]): Art | null | "erro" {
+/** O companheiro, se ele tem desenho no estilo da cena. */
+export const petArt = (id: string | null): PetArt | null => (id !== null && id in PRANCHA.pets ? (id as PetArt) : null);
+
+/** Carrega os desenhos pedidos; o cenário, o herói com o que ele veste, o companheiro e o mercador vêm sempre. */
+function useArt(place: BattleId, ids: readonly CreatureId[], outfit: Outfit, pet: PetArt | null): Art | null | "erro" {
   const sig = [...new Set(ids)].sort().join("|");
+  const look = `${outfitKey(outfit)}|${pet}`;
   const [state, setState] = useState<{ sig: string; art: Art } | "erro" | null>(null);
   useEffect(() => {
     let alive = true;
     const { art } = AMBIENTES[place];
     const scenery: [string, string][] = art ? [["cenario", art.file], ...(art.front ? [["frente", art.front] as [string, string]] : [])] : [];
-    const files: [string, string][] = [...scenery, ...HERO_ART.map((id): [string, string] => [id, artFile(id)])];
+    const files: [string, string][] = [...scenery, ...HERO_ART.map((id): [string, string] => [id, artFile(id)]), ...outfitFiles(outfit), ["mercador", "game/loja/mercador.png"], ["barraca", "game/loja/barraca.png"]];
+    if (pet) files.push([`pet-${pet}`, `game/companheiros/${pet}.png`]);
     for (const id of sig ? (sig.split("|") as CreatureId[]) : []) files.push([id, artFile(id)]);
     Promise.all(files.map(async ([id, file]) => [id, await loadFile(file)] as const)).then(
       (list) => alive && setState({ sig, art: new Map(list) }),
@@ -54,13 +63,14 @@ function useArt(place: BattleId, ids: readonly CreatureId[]): Art | null | "erro
     return () => {
       alive = false;
     };
-  }, [sig, place]);
+  }, [sig, place, look]); // eslint-disable-line react-hooks/exhaustive-deps
   if (state === "erro") return "erro";
   // enquanto um desenho novo chega, a cena segue com os que já tem
   return state ? state.art : null;
 }
 
-export function CombatView({ game, mission, calling }: { game: LoadedGame; mission: MissionRecord | null; calling: boolean }) {
+/** Com `covered`, a loja está aberta por cima: a cena espera como estava, sem gastar bateria. */
+export function CombatView({ game, mission, calling, covered = false }: { game: LoadedGame; mission: MissionRecord | null; calling: boolean; covered?: boolean }) {
   const services = useServices();
   const { state } = game;
   const today = game.seen.dayKey;
@@ -72,6 +82,8 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
   const undone = leftUndone(game.days.at(-1));
 
   // as missões da vila também viram luta: a aceita espera em campo, a concluída hoje cai (não contam no placar da onda)
+  const pet = petArt(game.record.companion);
+  const outfit = useMemo(() => outfitOf(wornOn(gearOf(game.record).changes, today)), [game.record, today]);
   const foes = useMemo<Foe[]>(() => {
     const quests = game.missions.filter((m) => (mission ? m.id === mission.id : false) || (m.status === "concluida" && m.completedOn === today));
     return [
@@ -99,9 +111,9 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
       const e = enemyFor(AREA_STRENGTH[t.area], t.key, game.yesterday!.dayKey);
       yesterday.set(t.key, { key: t.key, id: e.id, name: e.name, strength: e.strength, xp: t.xp, coins: 0 });
     }
-    return { fighters, boss: boss?.kind ?? null, yesterday, clean, selected: null, fall: fell ? { xp: fell.xpFall } : null };
+    return { fighters, boss: boss?.kind ?? null, yesterday, clean, selected: null, fall: fell ? { xp: fell.xpFall } : null, pet };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, foes, today, game.yesterday, boss?.kind, clean, fell]);
+  }, [tasks, foes, today, game.yesterday, boss?.kind, clean, fell, pet]);
 
   // O diretor do encontro do dia: decide o que apresentar e lembra o que este aparelho já mostrou.
   const director = useMemo(() => encounterDirector(today, game.seen, (seen) => services.encounter.save(seen)), [today, game.seen, services]);
@@ -142,14 +154,14 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
 
   // onde é a luta de hoje; sem a arte do lugar, na Floresta
   const place = available(battleOf({ boss: boss !== null, training: tasks.some((t) => t.area === "treino") }));
-  const art = useArt(place, useMemo(() => [...[...model.fighters.values(), ...model.yesterday.values()].map((f) => f.id), ...(model.boss ? [model.boss] : [])], [model]));
+  const art = useArt(place, useMemo(() => [...[...model.fighters.values(), ...model.yesterday.values()].map((f) => f.id), ...(model.boss ? [model.boss] : [])], [model]), outfit, pet);
   const [selected, setSelected] = useState<string | null>(null);
   const picked = foes.find((f) => f.key === selected) ?? null;
 
   // a cena vive enquanto o dia e os desenhos forem os mesmos; os dados novos entram nela
-  const scene = useMemo(() => (art && art !== "erro" ? new FightScene(model, director, art, AMBIENTES[place]) : null), [art, director]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scene = useMemo(() => (art && art !== "erro" ? new FightScene(model, director, art, AMBIENTES[place], new Wardrobe(artOutfit(art, outfit), art)) : null), [art, director]); // eslint-disable-line react-hooks/exhaustive-deps
   if (scene) scene.model = { ...model, selected: picked?.key ?? null };
-  const stage = useStage(scene, scene?.model);
+  const stage = useStage(scene, scene?.model, covered);
 
   if (art === "erro") {
     return (
@@ -182,7 +194,7 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
   const shown = new Set(visible.map((f) => f.key));
 
   return (
-    <div className="fight" data-ambiente={place} ref={stage.box}>
+    <div className="fight" data-ambiente={place} data-traje={scene ? outfitKey(scene.wardrobe.outfit) : undefined} data-companheiro={scene?.model.pet ?? undefined} ref={stage.box}>
       <canvas ref={stage.campo} className="fight__field" style={{ inset: `-${BLEED}px` }} aria-hidden="true" />
       <canvas ref={stage.cast} aria-hidden="true" />
       <canvas ref={stage.frente} className="fight__field" style={{ inset: `-${BLEED}px` }} aria-hidden="true" />
@@ -208,9 +220,6 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
         <a href={gameHref("casa")} aria-label="Casa: personagem, nível, vida e XP">
           Casa
         </a>
-        <a href={gameHref("loja")} aria-label="Lojinha de bichinhos">
-          Lojinha
-        </a>
       </nav>
       {boss?.state === "lutando" ? (
         <div className="fight__boss" aria-hidden="true">
@@ -227,6 +236,7 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
           ))}
         </div>
       ) : null}
+      {scene && stage.view && !presenting ? <a className="game-hit fight__merchant" href={gameHref("loja")} aria-label="Mercador: ver a loja" style={scene.merchantBox() as CSSProperties} /> : null}
       {picked ? <button type="button" className="game-hit game-hit--backdrop" aria-label="Fechar detalhes do monstro" onClick={() => setSelected(null)} /> : null}
       {foes.map((f) => {
         const box = shown.has(f.key) && stage.view ? scene?.hitBox(f.key) : null;
@@ -269,6 +279,9 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
   );
 }
 
+/** Enquanto o desenho da roupa nova não chega, ele continua com o que já dá para mostrar. */
+const artOutfit = (art: Art, o: Outfit): Outfit => (outfitFiles(o).every(([k]) => art.has(k)) ? o : { arma: null, elmo: null, corpo: null, botas: null });
+
 function Meter({ kind, name, value, max }: { kind: "hp" | "xp"; name: string; value: number; max: number }) {
   return (
     <span className="fight__meter" data-kind={kind}>
@@ -284,7 +297,7 @@ function Meter({ kind, name, value, max }: { kind: "hp" | "xp"; name: string; va
 }
 
 /** A tela da cena: mede o espaço e pinta no ritmo que ela pede (parada com "reduzir movimento"). */
-function useStage(scene: FightScene | null, model: FightModel | undefined) {
+function useStage(scene: FightScene | null, model: FightModel | undefined, covered: boolean) {
   const node = useRef<HTMLDivElement | null>(null);
   const campo = useRef<HTMLCanvasElement | null>(null);
   const frente = useRef<HTMLCanvasElement | null>(null);
@@ -315,10 +328,12 @@ function useStage(scene: FightScene | null, model: FightModel | undefined) {
   }, [scene, view]);
   // a memória de vídeo volta assim que a tela fecha
   useEffect(() => () => mesh.current?.release(), []);
+  // trocou de roupa: a malha solta os desenhos da anterior
+  useEffect(() => () => scene && mesh.current?.forget(scene.wardrobe.arts()), [scene]);
 
   useEffect(() => {
     const ctx = fx.current?.getContext("2d");
-    if (!ctx || !campo.current || !frente.current || !cast.current || !view || !scene) return undefined;
+    if (covered || !ctx || !campo.current || !frente.current || !cast.current || !view || !scene) return undefined;
     for (const c of [cast.current, ctx.canvas]) {
       const [w, h] = [Math.round(view.W * view.dpr), Math.round(view.H * view.dpr)];
       if (c.width === w && c.height === h) continue;
@@ -346,6 +361,6 @@ function useStage(scene: FightScene | null, model: FightModel | undefined) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // com "reduzir movimento" a tela só repinta quando os dados mudam
-  }, [scene, view, model?.selected, model?.fighters]);
+  }, [scene, view, model?.selected, model?.fighters, covered]);
   return { box, campo, frente, cast, fx, view };
 }

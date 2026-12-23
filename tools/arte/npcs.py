@@ -3,6 +3,8 @@
 
 Uso: python3 tools/arte/npcs.py <prancha.png> [saída]
 
+O mercador da loja não sai daqui: é o da prancha de itens (prancha-itens.py).
+
 Só separa cada personagem do fundo claro da prancha: nenhum pixel é redesenhado, recolorido ou redimensionado. Na borda,
 onde a prancha mistura o contorno com o fundo, a mistura vira transparência; por isso o recorte, posto de volta sobre o
 fundo da prancha, devolve a prancha (o script confere e falha se não devolver).
@@ -29,7 +31,14 @@ NPCS = {
 }
 
 
-def cut(sheet: np.ndarray, box, holes):
+def thinnest(rgb, bg):
+    """A menor opacidade que, sobre o fundo da prancha, ainda devolve exatamente esta cor (tira o halo claro da borda)."""
+    d = rgb - bg
+    a = float(np.clip(np.where(d < 0, -d / np.maximum(bg, 1), d / np.maximum(255 - bg, 1)).max(), 0.004, 1))
+    return a, np.clip(bg + d / a, 0, 255)
+
+
+def cut(sheet: np.ndarray, box, holes, dark=False):
     x0, y0, x1, y1 = box
     rgb = sheet[y0:y1, x0:x1].astype(float)
     lum = rgb @ [0.299, 0.587, 0.114]
@@ -65,6 +74,12 @@ def cut(sheet: np.ndarray, box, holes):
         if c.min() < -1 or c.max() > 256:  # não é só mistura com o fundo: fica como está
             continue
         alpha[y, x], color[y, x] = a, c
+    if dark:  # vai sobre fundo escuro: pixel claro na borda é papel da prancha, não personagem
+        rim = body & nd.binary_dilation(~body, iterations=3)
+        pale = rim & (lum > 105) & (rgb.max(2) - rgb.min(2) < 46)
+        # só o que toca o fundo: o que fica para dentro do contorno é do personagem
+        for y, x in zip(*np.nonzero(nd.binary_propagation(~body, mask=~body | pale) & body)):
+            alpha[y, x], color[y, x] = thinnest(rgb[y, x], bg[y, x])
     a8 = np.round(alpha * 255)
     c8 = np.clip(np.round(color), 0, 255)
     back_on_sheet = c8 * (a8 / 255)[..., None] + bg * (1 - a8 / 255)[..., None]

@@ -1,6 +1,7 @@
 // Jogo: o único registro guardado (store `game`, banco v10). Pontos não são guardados: saem do histórico.
 import { isIsoDateTime, isPlainObject } from "../shared/validation.ts";
 import { addDays, isDayKey, type DayKey } from "../time/dates.ts";
+import { isGearRecord, type GearRecord } from "./itens.ts";
 import { isPetId, isPetPurchase, type PetId, type PetPurchase } from "./pets.ts";
 import { MATERIALS } from "./rules.ts";
 
@@ -25,6 +26,8 @@ export interface GameRecord {
   companion: PetId | null;
   /** O primeiro dia da curva nova de XP; null até a primeira abertura depois da atualização (load.ts preenche). */
   curveFrom: DayKey | null;
+  /** Peças compradas e trocas de equipamento (Etapa 6); ausente até a primeira. */
+  gear?: GearRecord;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,7 +64,10 @@ function baseOk(v: Record<string, unknown>): boolean {
 
 /** O registro atual (com bichinhos). */
 export function isGameRecord(v: unknown): v is GameRecord {
-  if (!isPlainObject(v) || Object.keys(v).sort().join(",") !== "companion,createdAt,curveFrom,id,pets,seen,startDay,updatedAt") return false;
+  if (!isPlainObject(v)) return false;
+  const { gear, ...rest } = v;
+  if (Object.keys(rest).sort().join(",") !== "companion,createdAt,curveFrom,id,pets,seen,startDay,updatedAt") return false;
+  if ("gear" in v && !isGearRecord(gear)) return false;
   if (v.curveFrom !== null && !isDayKey(v.curveFrom)) return false;
   if (!baseOk(v) || !Array.isArray(v.pets) || !v.pets.every(isPetPurchase)) return false;
   const ids = v.pets.map((p) => p.id);

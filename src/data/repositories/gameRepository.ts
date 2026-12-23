@@ -9,6 +9,11 @@ export interface GameRepository {
   /** O registro do jogo; null enquanto o jogo não foi ativado. */
   load(): Promise<GameRecord | null>;
   save(record: GameRecord): Promise<GameRecord>;
+  /**
+   * Lê, muda e grava numa transação só: duas abas (ou dois toques) nunca partem do mesmo registro. `change` devolve null
+   * para não mudar nada; aí o resultado também é null.
+   */
+  update(change: (current: GameRecord) => GameRecord | null): Promise<GameRecord | null>;
 }
 
 export function createGameRepository(db: Database): GameRepository {
@@ -23,6 +28,18 @@ export function createGameRepository(db: Database): GameRepository {
       if (!isGameRecord(record)) throw new DbError("transaction-failed", "Registro do jogo inválido não pode ser salvo.");
       await db.transaction(STORES.game, "readwrite", (tx) => requestToPromise(tx.objectStore(STORES.game).put(record)));
       return record;
+    },
+    async update(change) {
+      return db.transaction(STORES.game, "readwrite", async (tx) => {
+        const store = tx.objectStore(STORES.game);
+        const stored: unknown = await requestToPromise(store.get(GAME_ID));
+        if (!isStoredGameRecord(stored)) throw new DbError("transaction-failed", "O registro do jogo está em um formato inesperado.");
+        const next = change(upgradeGameRecord(stored));
+        if (next === null) return null;
+        if (!isGameRecord(next)) throw new DbError("transaction-failed", "Registro do jogo inválido não pode ser salvo.");
+        await requestToPromise(store.put(next));
+        return next;
+      });
     },
   };
 }

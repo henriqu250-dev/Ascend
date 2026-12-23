@@ -5,10 +5,16 @@
 // Coordenadas em alturas do desenho: x a partir do centro (positivo para a direita do arquivo), y a partir dos pés (0) até
 // o topo (1). Puro: sem canvas.
 import { NPC_IDS, type NpcId } from "../../../domain/game/missoes.ts";
+import { PRANCHA } from "../itens-arte/prancha.manifest.ts";
 import type { HeroPiece } from "../heroi/pecas.ts";
 import type { CreatureId } from "./elenco.ts";
 
-export type BodyId = CreatureId | NpcId | "heroi-lado" | "heroi-frente" | "heroi-costas" | HeroPiece;
+export type BodyId = CreatureId | NpcId | "heroi-lado" | "heroi-frente" | "heroi-costas" | HeroPiece | DollPiece | PetBody | "mercador" | "mercador#manga" | "mercador#braco";
+
+/** O herói vestido com peças da prancha (heroi/traje.ts): só há vista de frente, e as partes se movem juntas. */
+export type DollPiece = "boneco" | "boneco#cabeca" | "boneco#braco-e" | "boneco#braco-d";
+export type PetArt = keyof typeof PRANCHA.pets;
+export type PetBody = `pet-${PetArt}`;
 
 export interface Motion {
   /** Tempo do jogo (ms), já com a fase de cada um. */
@@ -33,6 +39,9 @@ export interface Motion {
   shake?: number;
   /** Virando de um desenho para o outro: a largura do corpo no meio da volta (1 = inteiro). */
   turn?: number;
+  /** Só o mercador: o braço no alto (0 a 1) e o balanço da mão (-1 a 1). */
+  wave?: number;
+  sway?: number;
 }
 
 export interface P {
@@ -179,6 +188,93 @@ const frontArms: Body = (p, m) => {
   breathe(p, m, 2600, 0.011);
 };
 
+/** O boneco vestido, de frente mas andando de lado: as pernas abrem e fecham, um pé por vez, e o corpo todo acompanha. */
+function dollBase(p: P, m: Required<Motion>, x: number, y: number): void {
+  const side = Math.tanh(x * 26);
+  const leg = smooth(0.3, 0.08, y) * smooth(0.34, 0.2, Math.abs(x));
+  p.x += side * leg * (Math.sin(m.step) * 0.06 * m.run + 0.05 * m.stance);
+  p.y += Math.max(0, Math.cos(m.step) * side) * 0.075 * m.run * leg;
+  crouch(p, m, y);
+  breathe(p, m, 2600, 0.01);
+}
+const doll: Body = (p, m) => {
+  const { x, y } = p;
+  // capa, saia e pontas do cinto
+  p.x += smooth(0.42, 0.16, y) * smooth(0.1, 0.26, Math.abs(x)) * (wave(m.t, 2100, y * 5 + Math.sign(x)) * 0.014 - m.run * 0.03);
+  dollBase(p, m, x, y);
+};
+const dollHead: Body = (p, m) => {
+  const { x, y } = p;
+  turn(p, 0, 0.55, wave(m.t, 3000) * 0.02 - m.swing * 0.04, 1);
+  p.y -= m.nod * 0.035;
+  p.x += m.shake * 0.03;
+  dollBase(p, m, x, y);
+};
+/** O ombro do boneco e o quanto cada braço gira: o da arma (à direita do desenho) sobe para armar e desce no golpe. */
+export const DOLL_SHOULDER = { x: 0.152, y: 0.462 };
+const dollArm = (s: 1 | -1): Body => (p, m) => {
+  const beat = Math.sin(m.step) * 0.34 * m.run;
+  const a = s > 0 ? (m.swing < 0 ? -m.swing * 2.3 : m.swing * 0.75) + beat + m.raise * 2.05 : -m.raise * 2.05 + beat - Math.abs(m.swing) * 0.3;
+  turn(p, s * DOLL_SHOULDER.x, DOLL_SHOULDER.y, a + s * wave(m.t, 2600, 0.8) * 0.02, 1);
+  crouch(p, m, 0.4);
+  breathe(p, m, 2600, 0.01);
+};
+
+/** Os companheiros da prancha: respiram, a cabeça pende de leve, e cada um mexe o que tem para mexer (cauda, asa, folha, chama). */
+interface PetWay {
+  /** Onde a cabeça se prende, e o quanto ela pende. */
+  neck: number;
+  /** O que balança: em volta de que ponto, a partir de onde (para fora dele) e quanto. */
+  sway?: { x: number; y: number; from: number; to: number; amount: number; ms: number };
+  soft?: number;
+}
+const PETS_WAY: Record<PetArt, PetWay> = {
+  dragao: { neck: 0.42, sway: { x: -0.16, y: 0.42, from: -0.2, to: -0.42, amount: 0.12, ms: 1900 } },
+  raposa: { neck: 0.42, sway: { x: -0.12, y: 0.12, from: -0.12, to: -0.3, amount: 0.12, ms: 1700 } },
+  lobo: { neck: 0.5, sway: { x: -0.2, y: 0.42, from: -0.18, to: -0.34, amount: 0.2, ms: 620 } },
+  gato: { neck: 0.5, sway: { x: 0.2, y: 0.12, from: 0.17, to: 0.34, amount: 0.12, ms: 2300 } },
+  coruja: { neck: 0.56 },
+  slime: { neck: 2, soft: 1 },
+  coelho: { neck: 0.42 },
+  golem: { neck: 0.6 },
+  fenix: { neck: 0.5, sway: { x: 0.18, y: 0.2, from: 0.12, to: 0.3, amount: 0.1, ms: 900 } },
+  grifo: { neck: 0.48, sway: { x: 0.16, y: 0.42, from: 0.14, to: 0.36, amount: 0.14, ms: 1500 } },
+  ourico: { neck: 2 },
+  treant: { neck: 0.48 },
+  pinguim: { neck: 0.56, sway: { x: 0, y: 0, from: -9, to: -9, amount: 0.05, ms: 2200 } },
+  tartaruga: { neck: 2 },
+};
+const petBody = (way: PetWay): Body => (p, m) => {
+  const { x, y } = p;
+  if (way.soft) return slime(p, m);
+  const s = way.sway;
+  if (s) turn(p, s.x, s.y, wave(m.t, s.ms) * s.amount, s.from < s.to ? smooth(s.from, s.to, x) : s.from > s.to ? smooth(-s.from, -s.to, -x) : smooth(0, 1, y));
+  turn(p, 0, way.neck, wave(m.t, 3400, 0.5) * 0.035, smooth(way.neck, way.neck + 0.12, y) * (s && s.from !== s.to ? 1 - smooth(Math.abs(s.from), Math.abs(s.to), Math.sign(s.to) * x) : 1));
+  if (m.run > 0) {
+    p.y += Math.abs(Math.sin(m.step)) * 0.07 * m.run;
+    legs(p, m, 0.2, 0, 0.05);
+  }
+  breathe(p, m, 1900, 0.018);
+};
+
+/** O mercador respira e olha em volta; no aceno o braço abre no ombro, o antebraço sobe no cotovelo e a mão balança. */
+const MERCHANT_SHOULDER = { x: -0.207, y: 0.535 };
+const MERCHANT_ELBOW = { x: -0.292, y: 0.385 };
+const merchantBody: Body = (p, m) => {
+  const { y } = p;
+  turn(p, -0.02, 0.5, wave(m.t, 3600) * 0.02 - m.wave * 0.035, smooth(0.5, 0.6, y));
+  p.x += smooth(0.1, 0.9, y) * wave(m.t, 3600, 0.9) * 0.005;
+  breathe(p, m, 2700, 0.011);
+};
+const merchantSleeve: Body = (p, m) => {
+  turn(p, MERCHANT_SHOULDER.x, MERCHANT_SHOULDER.y, -m.wave * 1.1, 1);
+  breathe(p, m, 2700, 0.011);
+};
+const merchantArm: Body = (p, m) => {
+  turn(p, MERCHANT_ELBOW.x, MERCHANT_ELBOW.y, -(m.wave * 2.75 + m.sway * 0.32), 1);
+  merchantSleeve(p, m);
+};
+
 const slime: Body = (p, m) => {
   const s = wave(m.t, 1300);
   p.x *= 1 - 0.05 * s * smooth(1.1, 0, p.y);
@@ -297,6 +393,14 @@ const BODIES: Record<BodyId, Body> = {
   "heroi-frente#fundo": heroFront,
   "heroi-frente#bracos": frontArms,
   "heroi-frente#ombros": heroFront,
+  boneco: doll,
+  "boneco#cabeca": dollHead,
+  "boneco#braco-e": dollArm(-1),
+  "boneco#braco-d": dollArm(1),
+  mercador: merchantBody,
+  "mercador#manga": merchantSleeve,
+  "mercador#braco": merchantArm,
+  ...(Object.fromEntries(Object.entries(PETS_WAY).map(([id, way]) => [`pet-${id}`, petBody(way)])) as unknown as Record<PetBody, Body>),
   "slime-verde": slime,
   "slime-azul": slime,
   "slime-roxo": slime,
@@ -325,7 +429,7 @@ const BODIES: Record<BodyId, Body> = {
 
 /** Onde vai parar o ponto (x, y) do desenho neste instante. */
 export function deform(id: BodyId, x: number, y: number, m: Motion): P {
-  const full: Required<Motion> = { t: m.t, lean: m.lean ?? 0, squash: m.squash ?? 1, run: m.run ?? 0, step: m.step ?? 0, swing: m.swing ?? 0, crouch: m.crouch ?? 0, stance: m.stance ?? 0, raise: m.raise ?? 0, nod: m.nod ?? 0, shake: m.shake ?? 0, turn: m.turn ?? 1 };
+  const full: Required<Motion> = { t: m.t, lean: m.lean ?? 0, squash: m.squash ?? 1, run: m.run ?? 0, step: m.step ?? 0, swing: m.swing ?? 0, crouch: m.crouch ?? 0, stance: m.stance ?? 0, raise: m.raise ?? 0, nod: m.nod ?? 0, shake: m.shake ?? 0, turn: m.turn ?? 1, wave: m.wave ?? 0, sway: m.sway ?? 0 };
   const p = { x, y };
   BODIES[id](p, full);
   if (full.lean !== 0) {

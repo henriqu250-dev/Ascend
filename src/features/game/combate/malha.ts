@@ -1,7 +1,7 @@
 // Combate cartoon (RPG, Etapa 3): a camada dos personagens. Cada um é uma malha (corpos.ts diz para onde vai cada ponto),
 // desenhada com WebGL, que já vem no navegador, direto numa tela transparente entre o campo e os efeitos.
-import { piecesOf } from "../heroi/pecas.ts";
-import { deform, type BodyId, type Motion } from "./corpos.ts";
+import { piecesOf, pointOf, type Piece } from "../heroi/pecas.ts";
+import type { BodyId, Motion } from "./corpos.ts";
 
 const COLS = 22;
 const ROWS = 22;
@@ -16,6 +16,8 @@ void main() { vec4 c = texture2D(art, v); gl_FragColor = vec4(mix(c.rgb, vec3(c.
 export interface Figure {
   id: BodyId;
   img: HTMLImageElement;
+  /** As peças, quando quem desenha já as montou (o herói com espada ou armadura). */
+  pieces?: readonly Piece[];
   /** Pés, em pixels do aparelho. */
   x: number;
   y: number;
@@ -143,6 +145,15 @@ export class Mesh {
     return gl;
   }
 
+  /** Desenhos que não serão mais usados (a roupa trocada). */
+  forget(arts: Iterable<Source>): void {
+    for (const a of arts) {
+      const tex = this.textures.get(a);
+      if (tex) this.gl?.deleteTexture(tex);
+      this.textures.delete(a);
+    }
+  }
+
   private texture(img: Source): void {
     const gl = this.gl!;
     const known = this.textures.get(img);
@@ -196,11 +207,13 @@ export class Mesh {
         gl.scissor(0, Math.max(0, Math.round(height - f.ground - cam.y)), width, height);
       }
       // quase todos são um desenho só; o herói é um boneco articulado
-      for (const { id, art } of piecesOf(f.id, f.img) ?? [{ id: f.id, art: f.img }])
-        paint(art, f.alpha ?? 1, f.flash ?? 0, (u, v) => {
-          const p = deform(id, (u - 0.5) * aspect, 1 - v, f.motion);
+      for (const piece of f.pieces ?? piecesOf(f.id, f.img) ?? [{ id: f.id, art: f.img }]) {
+        const point = pointOf(piece, aspect, f.motion);
+        paint(piece.art, f.alpha ?? 1, f.flash ?? 0, (u, v) => {
+          const p = point(u, v);
           return { x: f.x + (f.flip ? -p.x : p.x) * f.height, y: f.y - p.y * f.height };
         });
+      }
       if (f.ground !== undefined) gl.disable(gl.SCISSOR_TEST);
     }
   }
@@ -208,11 +221,17 @@ export class Mesh {
 
 /** Sem WebGL: a pose oficial, parada. */
 export function drawStill(ctx: CanvasRenderingContext2D, f: Figure): void {
-  const w = (f.img.naturalWidth / f.img.naturalHeight) * f.height;
-  ctx.save();
-  ctx.globalAlpha = f.alpha ?? 1;
-  ctx.translate(f.x, f.y);
-  if (f.flip) ctx.scale(-1, 1);
-  ctx.drawImage(f.img, -w / 2, -f.height, w, f.height);
-  ctx.restore();
+  const aspect = f.img.naturalWidth / f.img.naturalHeight;
+  for (const piece of f.pieces ?? [{ id: f.id, art: f.img }]) {
+    const point = pointOf(piece, aspect, { t: 0 });
+    // três cantos dizem tudo: parada, a peça só muda de lugar, de tamanho e de ângulo
+    const [o, a, b] = [point(0, 0), point(1, 0), point(0, 1)];
+    const { width, height } = piece.art instanceof HTMLImageElement ? { width: piece.art.naturalWidth, height: piece.art.naturalHeight } : piece.art;
+    const s = f.flip ? -f.height : f.height;
+    ctx.save();
+    ctx.globalAlpha = f.alpha ?? 1;
+    ctx.transform(((a.x - o.x) * s) / width, (-(a.y - o.y) * f.height) / width, ((b.x - o.x) * s) / height, (-(b.y - o.y) * f.height) / height, f.x + o.x * s, f.y - o.y * f.height);
+    ctx.drawImage(piece.art, 0, 0);
+    ctx.restore();
+  }
 }

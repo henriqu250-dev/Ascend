@@ -1,0 +1,1086 @@
+/* Loja, Equipamento, Inventário e Moedas: lugares do jogo. Escuro, madeira, luz de vela e ouro só no que se paga ou se faz. */
+.loja {
+  --ink: #24120e;
+  --paper: #fff3d9;
+  --gold: #ffd25e;
+  --gold-deep: #e9a532;
+  --plum: #211722;
+  --plum-2: #2e212e;
+  --plum-3: #43323f;
+  --cream: #f6e9d3;
+  --soft: #c3aea6;
+  --green: #a9d98b;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  color: var(--cream);
+}
+/* sangra até as bordas da tela */
+.front,
+.stall,
+.alcova {
+  margin-inline: calc(var(--gutter) * -1);
+}
+.loja .btn--primary {
+  border-bottom: 3px solid #a1631a;
+  background: linear-gradient(#ffdc7c, #f0ae3b);
+  color: #2b1608;
+  font-weight: 600;
+}
+.loja .btn--secondary {
+  border-color: #5d4756;
+  background: var(--plum-3);
+  color: var(--cream);
+}
+.loja :is(a, button):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.loja button {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- barra do topo ---------- */
+.loja-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.loja-bar__title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  outline: none;
+  text-align: center;
+}
+.loja-bar > span {
+  width: 44px;
+}
+.loja-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px 0 8px;
+  border-radius: 12px;
+  background: rgba(33, 20, 24, 0.86);
+  color: var(--cream);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.loja-link svg {
+  width: 20px;
+  height: 20px;
+}
+.loja-bar .loja-link:last-child {
+  justify-content: center;
+  padding: 0;
+}
+
+/* ---------- a loja, por cima da luta ---------- */
+.shop-over {
+  position: relative;
+  z-index: 1;
+}
+/* cobre o palco inteiro, inclusive o que passa das margens da tela */
+.shop-over::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: #140c0c;
+  content: "";
+}
+@keyframes speech-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+@keyframes merchant-breath {
+  50% {
+    transform: scaleY(1.012);
+  }
+}
+/* a frente da loja: o campo, a barraca e o mercador, os três da arte oficial */
+.front {
+  position: relative;
+  height: 372px;
+  margin-top: calc((env(safe-area-inset-top) + var(--space-4)) * -1);
+  padding-top: env(safe-area-inset-top);
+  overflow: hidden;
+  background: #2f5f2a;
+}
+.front__field {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 78%;
+}
+/* o anoitecer nas bordas liga a cena clara à mercadoria escura */
+.front::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(20, 12, 12, 0.62), transparent 34%, transparent 60%, rgba(20, 12, 12, 0.94) 97%);
+  content: "";
+  pointer-events: none;
+}
+.front__stall {
+  position: absolute;
+  bottom: 60px;
+  left: calc(50% - 42px);
+  width: 246px;
+}
+.front__merchant {
+  position: absolute;
+  bottom: 52px;
+  left: calc(50% - 158px);
+  height: 176px;
+  transform-origin: 50% 100%;
+  animation: merchant-breath 3.6s ease-in-out infinite;
+}
+.front__touch {
+  position: absolute;
+  z-index: 2;
+  bottom: 60px;
+  left: calc(50% - 158px);
+  width: 122px;
+  height: 172px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+.front__title {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: var(--gutter);
+  margin: 0;
+  outline: none;
+  color: var(--paper);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 32px;
+  text-shadow: 0 1px 4px rgba(20, 8, 6, 0.9);
+}
+.front .front__close {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: 10px;
+  justify-content: center;
+  padding: 0;
+}
+.front__speech {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 62px);
+  left: calc(50% - 96px);
+  max-width: min(262px, 50% + 84px);
+  margin: 0;
+  padding: 9px 14px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper);
+  color: #2b1d1a;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.32;
+  text-wrap: pretty;
+  transform-origin: 10% 100%;
+  animation: speech-in 260ms cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.front__speech::before {
+  position: absolute;
+  bottom: -9px;
+  left: 18px;
+  width: 14px;
+  height: 14px;
+  border: solid var(--ink);
+  border-width: 0 0 2px 2px;
+  background: var(--paper);
+  content: "";
+  transform: skewX(24deg) rotate(-38deg);
+}
+.front__counter {
+  position: absolute;
+  z-index: 2;
+  right: var(--gutter);
+  bottom: 8px;
+  left: var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* o saldo é uma placa pregada no balcão */
+.front__purse {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 4px 12px 4px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: #1f1310;
+  box-shadow: inset 0 0 0 1.5px #7a5128;
+  color: var(--cream);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.coin {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+.front__purse .coin,
+.purse .coin,
+.ficha__purse .coin {
+  width: 26px;
+  height: 26px;
+}
+.loja__balance strong {
+  color: var(--gold);
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.front__purse > svg:last-child {
+  color: var(--soft);
+}
+
+/* ---------- a mercadoria ---------- */
+.stall {
+  margin-top: calc(var(--space-5) * -1);
+  padding: 14px var(--gutter) 20px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 78px, rgba(0, 0, 0, 0.34) 78px 80px),
+    linear-gradient(#2b1911, #1a100e 70%, #140c0c);
+}
+.stall__tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.stall__tab {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #3d2a22;
+  color: #dcc5ab;
+  cursor: pointer;
+}
+.stall__tab svg {
+  width: 24px;
+  height: 24px;
+}
+.stall__tab[aria-pressed="true"] {
+  background: linear-gradient(#ffdc7c, #f0ae3b);
+  color: #2b1608;
+}
+.stall__title {
+  margin: 0 0 12px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.wares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ware {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: var(--plum-2);
+  box-shadow: 0 3px 0 #0b0607;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+/* nicho iluminado, com o item de pé na tábua */
+.ware__stand,
+.goods__stand,
+.ficha__stand {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: 128px;
+  padding-bottom: 12px;
+  background:
+    linear-gradient(#a56a3a, #7b4826) left 0 bottom 0 / 100% 11px no-repeat,
+    linear-gradient(#24120e, #24120e) left 0 bottom 11px / 100% 2px no-repeat,
+    radial-gradient(ellipse 62% 78% at 50% 62%, #c58447 0, #6f452f 52%, #37232a 100%);
+}
+.item-art {
+  display: grid;
+  place-items: end center;
+}
+.item-art img {
+  display: block;
+  max-width: 108px;
+  max-height: 106px;
+  filter: drop-shadow(0 3px 0 rgba(20, 8, 6, 0.35));
+}
+/* a raridade, só em quem já tem uma definida */
+.rarity {
+  --r: #b9a79c;
+  padding: 2px 9px 3px;
+  border: 1.5px solid var(--r);
+  border-radius: 999px;
+  background: #1c121b;
+  color: var(--r);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.rarity[data-rarity="incomum"] {
+  --r: #9fdc84;
+}
+.rarity[data-rarity="rara"] {
+  --r: #8cc4ff;
+}
+.rarity[data-rarity="epica"] {
+  --r: #d3a6ff;
+}
+.rarity[data-rarity="lendaria"] {
+  --r: #ffd25e;
+}
+.ware__stand .rarity,
+.goods__stand .rarity,
+.ficha__stand .rarity {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+.ficha__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ware:is([data-status="sem-preco"], [data-status="sem-desenho"]) .ware__price {
+  background: #1b1318;
+  color: var(--soft);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.ware__name {
+  align-self: center;
+  padding: 10px 8px 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ware__price {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 2px 8px;
+  background: linear-gradient(#ffd973, #f2b445);
+  color: #2b1608;
+  font-weight: 600;
+}
+.ware[data-status="sem-moedas"] .ware__price {
+  background: var(--plum-3);
+  color: var(--soft);
+}
+.ware[data-status="em-uso"] .ware__price,
+.ware[data-status="guardado"] .ware__price {
+  background: #2f4327;
+  color: #cdeeb6;
+}
+.ware:active,
+.goods:active,
+.slot:active .slot__tile {
+  transform: translateY(2px);
+}
+
+/* ---------- a ficha ---------- */
+.loja .sheet {
+  border-color: #5b4336;
+  background: linear-gradient(#2c1f29, #1c131b);
+  color: var(--cream);
+}
+.loja .sheet__handle {
+  background: #6d5560;
+}
+.loja .sheet__title {
+  text-align: center;
+}
+.loja .sheet__actions {
+  border-top: 0;
+  background: #1c131b;
+}
+.ficha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ficha p {
+  margin: 0;
+}
+.ficha__kind {
+  margin-top: -12px !important;
+  color: var(--soft);
+  text-align: center;
+}
+.ficha__stand {
+  height: 184px;
+  padding-bottom: 14px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.ficha__stand .item-art {
+  position: relative;
+}
+.ficha__stand .item-art img {
+  max-width: 190px;
+  max-height: 160px;
+}
+.ficha__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.facts dt {
+  flex: none;
+  color: var(--soft);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.change[data-good="true"] b {
+  color: var(--green);
+}
+.change[data-good="false"] b {
+  color: #ff9d8a;
+}
+.grow p {
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: var(--text-sm);
+}
+.loja .progress-line {
+  height: 6px;
+  margin: 0;
+  border-radius: 3px;
+  background: #47343f;
+}
+.loja .progress-line__fill {
+  border-radius: 3px;
+  background: var(--gold-deep);
+}
+.ficha__lock {
+  display: flex;
+  gap: 8px;
+  color: var(--soft);
+  font-size: var(--text-sm);
+}
+.ficha__lock svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+/* a compra: a luz abre atrás do item, ele salta e o saldo desce */
+.ficha[data-won] .ficha__stand::before {
+  position: absolute;
+  inset: -90px;
+  background: repeating-conic-gradient(from 0deg at 50% 54%, rgba(255, 224, 140, 0.34) 0 12deg, transparent 12deg 30deg);
+  content: "";
+  animation: rays 14s linear infinite;
+}
+.ficha[data-won] .item-art {
+  animation: item-won 620ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.ficha__purse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+@keyframes rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes item-won {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.6);
+  }
+}
+
+/* ---------- equipamento ---------- */
+.loja[data-place="equipamento"] .loja-bar {
+  position: relative;
+  z-index: 1;
+}
+.alcova {
+  position: relative;
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) 82px;
+  align-items: end;
+  margin-top: calc((env(safe-area-inset-top) + var(--space-4) + 44px + var(--space-5)) * -1);
+  padding: calc(env(safe-area-inset-top) + 74px) 12px 26px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.alcova__art {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  overflow: visible;
+  translate: -50% 0;
+}
+/* a plaqueta no alto do arco */
+.alcova__who {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: center;
+  justify-self: center;
+  box-sizing: border-box;
+  max-width: 220px;
+  margin: 0 0 12px;
+  padding: 5px 20px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: #1c121b;
+  box-shadow: inset 0 0 0 1.5px #7a5128;
+  line-height: 1.22;
+}
+.alcova__who strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alcova__who span {
+  color: var(--gold);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.alcova__hero {
+  display: grid;
+  place-items: end center;
+  padding-bottom: 16px;
+}
+.alcova__hero .hero-portrait {
+  width: 236px;
+  height: 240px;
+  margin-inline: -40px;
+  transform-origin: 50% 100%;
+  animation: merchant-breath 3.6s ease-in-out infinite;
+}
+.alcova__slots {
+  display: grid;
+  align-content: space-between;
+  align-self: stretch;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.slot {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--cream);
+  cursor: pointer;
+}
+.slot__tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 78px;
+  height: 78px;
+  border: 2px solid #594555;
+  border-radius: 14px;
+  background: rgba(20, 13, 20, 0.86);
+}
+.slot[data-filled="true"] .slot__tile {
+  border-color: var(--gold-deep);
+  background: radial-gradient(circle at 50% 60%, #a56c3e, #4c3030 78%);
+}
+.slot__tile .item-art img {
+  max-width: 72px;
+  max-height: 70px;
+}
+.slot__glyph {
+  display: grid;
+  color: #75606f;
+  font-size: 32px;
+}
+.slot__glyph svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.6;
+}
+.slot__name {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-shadow: 0 1px 3px #000;
+}
+.slot[data-filled="false"] .slot__name {
+  color: var(--soft);
+}
+.slot[data-spare="true"] .slot__tile {
+  border-color: var(--green);
+}
+.slot__plus {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--plum);
+  border-radius: 50%;
+  background: var(--green);
+  color: #16240e;
+}
+.slot__tile[data-changed],
+.nook__rug[data-changed] {
+  animation: placed 900ms ease-out;
+}
+@keyframes placed {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 217, 110, 0.95);
+  }
+  100% {
+    box-shadow: 0 0 0 18px rgba(255, 217, 110, 0);
+  }
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: calc(var(--space-5) * -1 - 14px);
+  border-radius: 16px;
+  background: var(--plum-2);
+  position: relative;
+}
+.total {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 14px 14px 15px;
+}
+.total + .total {
+  border-left: 1px solid #4a3845;
+}
+.total p {
+  margin: 0;
+}
+.total > svg {
+  width: 24px;
+  height: 24px;
+  color: var(--gold-deep);
+}
+.total__value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  animation: value-in 420ms ease-out;
+}
+@keyframes value-in {
+  from {
+    color: var(--gold);
+    transform: scale(1.25);
+  }
+}
+.total__name,
+.total__from {
+  grid-column: 1 / -1;
+  line-height: 1.28;
+}
+.total__name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.total__from {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+
+.nook {
+  display: grid;
+  grid-template-columns: minmax(0, 148px) minmax(0, 1fr);
+  align-items: center;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #4b2f2a, #2e212e 62%);
+}
+.nook__rug {
+  display: grid;
+  place-items: end center;
+  height: 148px;
+  padding-bottom: 16px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 58px 15px at 50% calc(100% - 26px), #d9a75a 0 38%, #8f3f35 39% 66%, #d9a75a 67% 78%, #6d2f2c 79% 98%, transparent 100%),
+    radial-gradient(ellipse 60% 66% at 50% 62%, rgba(255, 196, 110, 0.42), transparent);
+}
+.nook__rug > svg {
+  place-self: center;
+  width: 40px;
+  height: 40px;
+  color: #a58272;
+}
+.nook__rug .item-art img {
+  max-width: 112px;
+  max-height: 112px;
+}
+.nook__text {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 14px 16px 14px 8px;
+}
+.nook__text h2 {
+  color: var(--soft);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.nook__text p {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.nook__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 233, 200, 0.14);
+  color: var(--cream);
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* as peças que cabem no espaço */
+.rack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rack__item {
+  display: grid;
+  grid-template-rows: 80px auto;
+  justify-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 2px 8px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #3a2a37;
+  color: var(--cream);
+  cursor: pointer;
+}
+.rack__item .item-art {
+  place-self: center;
+}
+.rack__item .item-art img {
+  max-width: 86px;
+  max-height: 76px;
+}
+.rack__item[aria-pressed="true"] {
+  border-color: var(--cream);
+}
+.rack__item[data-status="em-uso"] {
+  background: radial-gradient(circle at 50% 40%, #a56c3e, #4c3030 78%);
+}
+.rack__item:is([data-status="sem-preco"], [data-status="sem-desenho"]) {
+  background: #1d141b;
+  color: var(--soft);
+}
+.rack__item:is([data-status="sem-preco"], [data-status="sem-desenho"]) .item-art {
+  opacity: 0.6;
+}
+.rack__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.rack__item[data-status="em-uso"] .rack__tag {
+  color: var(--gold);
+}
+.rack__item[data-status="guardado"] .rack__tag {
+  color: var(--green);
+}
+.ficha--short {
+  gap: 6px;
+}
+.ficha__name {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+/* ---------- inventário ---------- */
+.bag__tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0 10px;
+}
+.bag__tab {
+  display: grid;
+  place-items: center;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: #3d2a22;
+  color: #dcc5ab;
+  cursor: pointer;
+}
+.bag__tab svg {
+  width: 23px;
+  height: 23px;
+}
+.bag__tab[data-empty="true"] {
+  color: #97806f;
+}
+.bag__tab[aria-pressed="true"] {
+  height: 54px;
+  margin-top: -4px;
+  background: #5b3c2a;
+  color: var(--gold);
+}
+/* couro com um pesponto só */
+.bag__body {
+  padding: 16px 14px 18px;
+  border-radius: 18px;
+  outline: 1.5px dashed rgba(231, 187, 128, 0.34);
+  outline-offset: -7px;
+  background: linear-gradient(#5b3c2a, #3a261f 60%, #2d1e1a);
+}
+.bag__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 2px 6px 14px;
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+.bag__title span {
+  color: #d6bda5;
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.bag__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bag__free {
+  min-height: 118px;
+  border-radius: 14px;
+  background: rgba(20, 10, 9, 0.32);
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.34);
+}
+.goods {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 0 11px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: var(--plum);
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.goods__stand {
+  height: 132px;
+}
+.goods__name {
+  align-self: center;
+  padding: 10px 8px 0;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.goods__kind {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+.goods__state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.goods[data-status="em-uso"] {
+  box-shadow: 0 0 0 2px var(--gold-deep);
+}
+.goods[data-status="em-uso"] .goods__state {
+  color: var(--gold);
+}
+.goods__count {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 20px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(20, 10, 12, 0.78);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.bag__none {
+  margin: 14px 6px 0;
+  color: #d6bda5;
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+
+/* ---------- moedas ---------- */
+.purse {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.loja__hint {
+  margin: 0;
+  color: var(--soft);
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+.loja__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (max-width: 359px) {
+  .loja-bar .loja-link span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .loja-bar .loja-link {
+    justify-content: center;
+    padding: 0;
+  }
+}
+@media (min-width: 640px) {
+  .wares,
+  .bag__items {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .front,
+  .alcova {
+    border-radius: 20px 20px 0 0;
+  }
+  .alcova {
+    grid-template-columns: 110px minmax(0, 1fr) 110px;
+    padding-inline: 48px;
+  }
+}
+@media (min-width: 960px) {
+  .front,
+  .stall,
+  .alcova {
+    margin-inline: 0;
+  }
+  .front {
+    margin-top: 0;
+  }
+  .stall {
+    padding-inline: 20px;
+  }
+  .alcova {
+    margin-top: calc((44px + var(--space-5)) * -1);
+  }
+  .loja[data-place="equipamento"] .loja-bar {
+    padding: 0 12px;
+    translate: 0 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loja *,
+  .loja *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

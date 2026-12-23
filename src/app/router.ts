@@ -14,7 +14,7 @@ export const TRAINING_SECTIONS = ["semana", "fichas", "historico", "exercicios",
 export type TrainingSection = (typeof TRAINING_SECTIONS)[number];
 
 /** Jogo: a onda de hoje, o Equipamento (atalho da espada), a Casa (casinha), a Lojinha (barraquinha), a Evolução, as Missões e a Vila. */
-export const GAME_SECTIONS = ["onda", "equipamento", "casa", "loja", "evolucao", "missoes", "vila"] as const;
+export const GAME_SECTIONS = ["onda", "equipamento", "casa", "loja", "evolucao", "missoes", "vila", "inventario", "moedas"] as const;
 export type GameSection = (typeof GAME_SECTIONS)[number];
 
 /** Endereços antigos que continuam funcionando, por tela. */
