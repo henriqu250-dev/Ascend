@@ -13,6 +13,26 @@ Feita em 23/12/2026 no ramo local `jogo/loja` (sai de `00e3c2e`).
 
 A Lojinha e o Equipamento eram painéis desenhados em pixel art, sem lugar para descrição nem extrato. Viraram telas do app; a Casa continua como estava.
 
+## Reformulação visual (23/12/2026, ramo `jogo/loja-visual`)
+
+Pedido de Henrique: a Lojinha como um lugar do mundo e o Equipamento como menu de RPG. Compra, moedas, extrato e gravação não mudaram.
+
+- **Lojinha:** a cabana do mercador em cima (toldo, placa, prateleiras, lampião, vela, balcão), com o saldo numa placa pregada no balcão, que leva ao extrato. A mercadoria fica embaixo, cada item num nicho iluminado. O que não está à venda são as "Encomendas". O mercador cumprimenta, conversa ao toque e comenta compra, falta de moedas e encomenda (`loja/mercador.ts`). Depois da compra, a ficha mostra o item com luz atrás e o saldo descendo.
+- **Equipamento:** o herói num arco de pedra, seis espaços em volta, os atributos resultantes e o companheiro à parte. Tocar num espaço abre as peças que cabem nele (Equipado, Disponível, Bloqueado) e a ficha da escolhida, com o antes e o depois.
+- **Inventário:** a mochila, com uma aba por categoria, figuras maiores, quantidade e o que está em uso.
+- **Espaços:** chapéu, botas e escudo ganharam o seu (eram todos "armadura"). O escudo não estava no pedido; sem espaço próprio, usá-lo tiraria a armadura. Registros antigos valem como estão, porque nenhuma dessas peças podia ser comprada.
+
+**Arte**
+
+| O quê | De onde |
+|---|---|
+| Mercador | Personagem da prancha oficial de 21/12 que ainda não era usado (casaco verde, cabelo grisalho), recortado por `tools/arte/npcs.py`. Não é morador da vila e não oferece missões |
+| Herói | `combate/heroi-frente.png`, sem alteração |
+| Companheiros e peças | Os PNG oficiais, em pixel art, sem alteração |
+| Cabana, arco, caixa, moeda | Desenhados em código (`Cabana.tsx`, `Alcova.tsx`, `Shell.tsx`): não havia arte oficial. Uma ilustração oficial pode entrar no lugar |
+
+Os itens em pixel art ao lado do herói em cartoon são a única mistura de estilos. Some quando os itens tiverem versão cartoon: basta trocar os arquivos.
+
 ## Regras
 
 - **Moedas:** as de antes (1 por nível, 3 por chefe, e as missões que pagam). Nada novo dá moeda.
@@ -34,7 +54,9 @@ Os companheiros e as peças só existem em pixel art. As telas usam esses desenh
 
 ## Testes
 
-Unidade: 777 de 777. Navegador, bateria completa: 282 de 283. A falha era do teste novo do Equipamento, que lia a lista antes de a tela carregar; com a espera, os arquivos `game` e `loja` passaram 23 de 23. A bateria inteira não foi repetida depois disso (só o teste mudou).
+**Reformulação visual:** unidade 780 de 780; navegador, bateria completa, 283 de 284. A falha foi em `game-integridade.test.ts` ("L5: excluir…"), e já acontecia às vezes no commit `8576156`: o auxiliar do teste lia o contador da ficha da Rotina antes de ela preencher o valor. O app salva certo. Só o auxiliar mudou, e o arquivo foi repetido duas vezes depois disso: 19 de 20 (falhou "P10: a mesma tarefa volta feita…", da Rotina, que tinha passado na bateria) e 20 de 20. A causa do P10 não foi investigada. As telas foram conferidas em 320 × 568 com letra grande, 390 × 844, 844 × 390 e 1366 × 768.
+
+**Primeira entrega:** Unidade: 777 de 777. Navegador, bateria completa: 282 de 283. A falha era do teste novo do Equipamento, que lia a lista antes de a tela carregar; com a espera, os arquivos `game` e `loja` passaram 23 de 23. A bateria inteira não foi repetida depois disso (só o teste mudou).
 
 `game.test.ts` e `game-pixel.test.ts` foram adaptados às telas novas: os testes do desenho em pixel art da Lojinha e do Equipamento saíram com ele, e o que conferiam (preços, sem saldo, sem desenho, levar e deixar) está em `tests/unit/loja.test.ts` e `tests/e2e/loja.test.ts`.
 

@@ -228,14 +228,17 @@ describe("Jogo", () => {
     // o link troca o endereço na hora; o título troca no "hashchange", um instante depois (com a cena animando,
     // às vezes depois da leitura): espera o título, que continua sendo conferido
     await titleIs("Equipamento");
-    const slots = page.getByRole("list", { name: "Em uso" }).locator(":scope > li");
+    const slots = page.locator(".slot");
     await slots.first().waitFor();
-    assert.deepEqual(await slots.evaluateAll((l) => l.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim())), [
-      "Arma Espada de madeira +0 de Força de combate 0 de 10 pontos de recorde para Pedra",
-      "Armadura Armadura de madeira Ainda não protege: um dia ruim tira até 50 Faltam 4 ondas limpas para Pedra",
-      "Acessório Nenhum acessório",
-      "Companheiro Ninguém com você",
-    ], "a onda limpa de hoje já conta para a armadura");
+    assert.deepEqual(await slots.evaluateAll((l) => l.map((x) => x.getAttribute("aria-label"))), ["Chapéu: vazio", "Armadura: Armadura de madeira", "Botas: vazio", "Arma: Espada de madeira", "Escudo: vazio", "Acessório: vazio"]);
+    await page.getByRole("button", { name: /^Arma: / }).click();
+    await page.locator("dialog[open]").getByText("0 de 10 pontos de recorde para Pedra").waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.getByRole("button", { name: /^Armadura: / }).click();
+    await page.locator("dialog[open]").getByText("Faltam 4 ondas limpas para Pedra").waitFor(); // a onda limpa de hoje já conta
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
     await page.getByRole("link", { name: "Jogo", exact: true }).first().click();
     await page.waitForFunction(() => location.hash === "#/jogo");
     assert.match((await sceneLabel()) ?? "", /^Onda 1, nível 2\./);
@@ -266,19 +269,19 @@ describe("Jogo", () => {
     const cards = page.getByRole("list", { name: "À venda" }).getByRole("button");
     await cards.first().waitFor();
     assert.deepEqual(await cards.evaluateAll((b) => b.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim())), [
-      "Patinho 2 moedas",
-      "Gato 3 moedas",
-      "Raposa 3 moedas",
-      "Cachorro caramelo 5 moedas",
-      "Dragãozinho 10 moedas",
-      "Lobo espiritual 15 moedas",
+      "Patinho Companheiro 2 moedas",
+      "Gato Companheiro 3 moedas",
+      "Raposa Companheiro 3 moedas",
+      "Cachorro caramelo Companheiro 5 moedas",
+      "Dragãozinho Companheiro 10 moedas",
+      "Lobo espiritual Companheiro 15 moedas",
     ]);
-    await page.getByRole("button", { name: "Gato 3 moedas" }).click();
+    await page.getByRole("button", { name: /^Gato Companheiro 3 moedas/ }).click();
     const sheet = page.getByRole("dialog", { name: "Gato" });
     assert.equal(await sheet.getByRole("button", { name: "Faltam 2 moedas" }).isDisabled(), true, "1 moeda não compra o gato");
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "hidden" });
-    await page.getByRole("list", { name: "Em breve" }).getByRole("button", { name: /^Capivara/ }).click();
+    await page.getByRole("list", { name: "Encomendas" }).getByRole("button", { name: /^Capivara/ }).click();
     const soon = page.getByRole("dialog", { name: "Capivara" });
     await soon.getByText("O desenho ainda não chegou").waitFor();
     assert.equal(await soon.getByRole("button", { name: /Comprar|Faltam/ }).count(), 0);

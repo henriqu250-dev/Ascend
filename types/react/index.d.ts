@@ -293,6 +293,10 @@ export namespace JSX {
     path: SVGProps<SVGPathElement>;
     circle: SVGProps<SVGCircleElement>;
     ellipse: SVGProps<SVGEllipseElement>;
+    image: SVGProps<SVGImageElement>;
+    linearGradient: SVGProps<SVGLinearGradientElement>;
+    radialGradient: SVGProps<SVGRadialGradientElement>;
+    stop: SVGProps<SVGStopElement>;
     line: SVGProps<SVGLineElement>;
     polygon: SVGProps<SVGPolygonElement>;
     polyline: SVGProps<SVGPolylineElement>;

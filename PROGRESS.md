@@ -5,6 +5,7 @@
 ## Estado atual
 
 **RPG, Etapa 6: loja, equipamentos e inventário (23/12/2026), no ramo local `jogo/loja` (sai de `00e3c2e`).** Extrato de moedas, Lojinha com descrição, Inventário e Equipamento com trocas salvas. Aguardando a avaliação de Henrique. `docs/rpg-etapa6.md`.
+- **Reformulação visual** (cabana do mercador, menu de equipamentos, mochila) no ramo local `jogo/loja-visual`, aguardando a avaliação.
 
 **RPG, Etapa 5: cenários: aprovada em 23/12/2026 e integrada em `jogo/progressao`** (`c41d78a`, `00e3c2e`). `docs/rpg-etapa5.md`.
 

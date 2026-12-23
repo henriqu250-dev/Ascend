@@ -47,13 +47,13 @@ async function seed(page: Page, xp: number) {
   );
   await page.reload();
 }
-const balance = async (page: Page, value: string) => page.locator(".loja__balance", { hasText: new RegExp(`^${value} moedas?$`) }).waitFor();
+const balance = async (page: Page, value: string) => page.locator(".cabana__purse .loja__balance", { hasText: new RegExp(`^${value} moedas?$`) }).waitFor();
 const card = (page: Page, list: string, name: RegExp) => page.getByRole("list", { name: list }).getByRole("button", { name });
 const act = async (page: Page, name: string) => {
   await page.locator("dialog[open]").getByRole("button", { name, exact: true }).click();
   await page.waitForFunction(() => !document.querySelector("dialog[open]"));
 };
-const slots = (page: Page) => page.locator(".slot__name").allInnerTexts();
+const slots = (page: Page) => page.locator(".slot").evaluateAll((l) => l.map((b) => b.getAttribute("aria-label")));
 
 async function withPage(run: (page: Page, context: BrowserContext) => Promise<void>, options: BrowserContextOptions = MOBILE) {
   const context = await browser.newContext(options);
@@ -73,12 +73,17 @@ describe("loja e equipamento", { concurrency: false }, () => {
       await seed(page, 900);
       await balance(page, "6");
       await card(page, "À venda", /^Raposa/).click();
-      await page.getByText("6 moedas, ficam 3").waitFor();
-      await act(page, "Comprar por 3 moedas");
+      assert.match((await page.locator("dialog[open]").innerText()).replace(/\s+/g, " "), /Seu saldo 6 → 3 moedas/);
+      await page.locator("dialog[open]").getByRole("button", { name: "Comprar por 3 moedas" }).click();
+      const done = page.getByRole("dialog", { name: "Compra feita!" });
+      await done.getByText("3 moedas").waitFor();
+      await act(page, "Continuar");
+      await page.getByText("Negócio fechado! Raposa já vai com você.").waitFor();
       await balance(page, "3");
-      await card(page, "À venda", /^Raposa Com você$/).waitFor();
+      await card(page, "À venda", /^Raposa Companheiro Com você$/).waitFor();
       await card(page, "À venda", /^Patinho/).click();
-      await act(page, "Comprar por 2 moedas");
+      await page.locator("dialog[open]").getByRole("button", { name: "Comprar por 2 moedas" }).click();
+      await act(page, "Continuar");
       await balance(page, "1");
       await card(page, "À venda", /^Gato/).click();
       assert.equal(await page.locator("dialog[open]").getByRole("button", { name: "Faltam 2 moedas" }).isDisabled(), true);
@@ -93,35 +98,95 @@ describe("loja e equipamento", { concurrency: false }, () => {
       assert.equal(await rows.count(), 2);
 
       await go(page, "#/jogo/inventario");
-      await card(page, "Companheiro", /^Raposa Descansando Quantidade: 1$/).click();
+      await card(page, "Tudo", /^Raposa Companheiro Descansando Quantidade: 1$/).click();
       await act(page, "Levar comigo");
-      await card(page, "Companheiro", /^Raposa Com você/).waitFor();
+      await card(page, "Tudo", /^Raposa Companheiro Com você/).waitFor();
       await waitForServiceWorkerControl(page);
       await context.setOffline(true);
       await page.reload();
-      await card(page, "Companheiro", /^Raposa Com você/).waitFor();
-      await card(page, "Companheiro", /^Patinho Descansando/).waitFor();
+      await card(page, "Tudo", /^Raposa Companheiro Com você/).waitFor();
+      await card(page, "Tudo", /^Patinho Companheiro Descansando/).waitFor();
       await go(page, "#/jogo/loja");
       await balance(page, "1");
     }));
 
-  test("desequipar e equipar a espada e a armadura muda os números e fica salvo", () =>
+  test("os seis espaços: escolher um abre o que cabe nele; desequipar e equipar muda os números e fica salvo", () =>
     withPage(async (page) => {
       await go(page, "#/jogo/equipamento");
-      await page.getByRole("list", { name: "Em uso" }).waitFor();
-      assert.deepEqual(await slots(page), ["Espada de madeira", "Armadura de madeira", "Nenhum acessório", "Ninguém com você"]);
-      await page.getByRole("button", { name: /^Arma Espada/ }).click();
+      await page.locator(".slot").first().waitFor();
+      const full = ["Chapéu: vazio", "Armadura: Armadura de madeira", "Botas: vazio", "Arma: Espada de madeira", "Escudo: vazio", "Acessório: vazio"];
+      assert.deepEqual(await slots(page), full);
+      const rack = page.locator("dialog[open] .rack__item");
+      const tags = () => rack.evaluateAll((l) => l.map((b) => b.textContent!.trim()));
+
+      await page.getByRole("button", { name: /^Arma: / }).click();
+      assert.deepEqual(await tags(), ["Espada de madeira, Equipado", "Arco, Bloqueado", "Cajado, Bloqueado"]);
+      await rack.nth(1).click();
+      await page.locator("dialog[open]").getByText("Bloqueado: ainda sem preço e sem efeito definidos.").waitFor();
+      assert.equal(await page.locator("dialog[open]").getByRole("button", { name: /Equipar|Comprar/ }).count(), 0, "peça bloqueada não tem ação");
+      await rack.nth(0).click();
       await act(page, "Desequipar");
-      await page.getByText("Nenhuma arma equipada").waitFor();
-      await page.getByRole("button", { name: /^Armadura Armadura/ }).click();
+      await page.getByText("0 dos treinos, sem espada").waitFor();
+
+      await page.getByRole("button", { name: /^Armadura: / }).click();
       await act(page, "Desequipar");
+      await page.getByText("XP e vida, sem armadura").waitFor();
       await page.reload();
-      await page.getByRole("list", { name: "Em uso" }).waitFor();
-      assert.deepEqual(await slots(page), ["Nenhuma arma equipada", "Nenhuma armadura equipada", "Nenhum acessório", "Ninguém com você"]);
-      await page.getByRole("link", { name: /Nenhuma arma equipada/ }).click();
-      await card(page, "Arma", /^Espada de madeira Guardado/).click();
+      await page.locator(".slot").first().waitFor();
+      assert.deepEqual(await slots(page), ["Chapéu: vazio", "Armadura: vazio", "Botas: vazio", "Arma: vazio", "Escudo: vazio", "Acessório: vazio"]);
+      await page.getByRole("button", { name: /^Arma: / }).click();
+      assert.equal((await tags())[0], "Espada de madeira, Disponível");
       await act(page, "Equipar");
-      await card(page, "Arma", /^Espada de madeira Equipado/).waitFor();
+      await page.getByRole("button", { name: "Arma: Espada de madeira" }).waitFor();
+
+      await go(page, "#/jogo/inventario");
+      await card(page, "Tudo", /^Espada de madeira Arma Equipado/).waitFor();
+      await page.getByRole("button", { name: "Armaduras, 1" }).click();
+      await card(page, "Armaduras", /^Armadura de madeira Armadura Guardado/).click();
+      await act(page, "Equipar");
+      await card(page, "Armaduras", /^Armadura de madeira Armadura Equipado/).waitFor();
+      await page.getByRole("button", { name: "Poções, 0" }).click();
+      await page.getByText("Nada aqui ainda.").waitFor();
+      await go(page, "#/jogo/equipamento");
+      await page.locator(".slot").first().waitFor();
+      assert.deepEqual(await slots(page), full);
+    }));
+
+  test("o mercador: cumprimenta, conversa ao toque e responde ao que falta e às encomendas; o companheiro se troca no Equipamento", () =>
+    withPage(async (page) => {
+      await seed(page, 750); // 5 moedas
+      await balance(page, "5");
+      const speech = page.locator(".cabana__speech");
+      assert.match(await speech.innerText(), /^Mercador:\s+(Bom dia|Boa tarde|Boa noite)! Entre, a vela está acesa/);
+      const said = new Set<string>();
+      for (let i = 0; i < 3; i++) {
+        await page.getByRole("button", { name: "Falar com o mercador" }).click();
+        said.add(await speech.innerText());
+      }
+      assert.equal(said.size, 3, "uma fala diferente a cada toque");
+      const close = async () => {
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+      };
+      await card(page, "À venda", /^Lobo/).click();
+      await close();
+      assert.match(await speech.innerText(), /Só faltam 10 moedas/);
+      await card(page, "Encomendas", /^Panda A caminho/).click();
+      await close();
+      assert.match(await speech.innerText(), /ainda está na estrada/);
+
+      for (const [name, price] of [["Patinho", 2], ["Gato", 3]] as const) {
+        await card(page, "À venda", new RegExp(`^${name}`)).click();
+        await page.locator("dialog[open]").getByRole("button", { name: `Comprar por ${price} moedas` }).click();
+        await act(page, "Continuar");
+      }
+      await go(page, "#/jogo/equipamento");
+      await page.getByRole("button", { name: "Trocar" }).click();
+      const rack = page.locator("dialog[open] .rack__item");
+      assert.deepEqual(await rack.evaluateAll((l) => l.slice(0, 3).map((b) => b.textContent!.trim())), ["Gato, Com você", "Patinho, Disponível", "Raposa, Na Lojinha"]);
+      await rack.nth(1).click();
+      await act(page, "Levar comigo");
+      await page.locator(".nook__text p", { hasText: "Patinho" }).waitFor();
     }));
 
   test("duas abas com o mesmo saldo: só uma compra passa, e o saldo não fica negativo", () =>
@@ -154,7 +219,7 @@ describe("loja e equipamento", { concurrency: false }, () => {
         if (name.includes("letra grande")) await page.addInitScript(() => addEventListener("DOMContentLoaded", () => (document.documentElement.style.fontSize = "20px")));
         for (const s of ["loja", "inventario", "equipamento", "moedas"]) {
           await go(page, `#/jogo/${s}`);
-          await page.locator(".loja > :nth-child(3)").first().waitFor();
+          await page.locator(".ware, .goods, .slot, .purse").first().waitFor();
           const a = await auditLayout(page);
           assert.ok(a.overflowX <= 0, `${s}: transborda ${a.overflowX}px`);
           assert.deepEqual(a.smallTargets, [], s);

@@ -1,94 +1,126 @@
-// Equipamento (#/jogo/equipamento): o que o herói leva em cada espaço, quem anda com ele e o que isso muda.
-import { useState } from "react";
+// Equipamento (#/jogo/equipamento): o herói no centro, os espaços em volta, os atributos que o equipamento dá e o companheiro.
+import { useState, type ReactNode } from "react";
 import { gameHref } from "../../../app/router.ts";
-import type { GameState } from "../../../domain/game/engine.ts";
-import { gearOf, itemById, SLOT_NAMES, SLOTS, wornOn, type Item, type ItemId } from "../../../domain/game/itens.ts";
-import { GAME, MATERIAL_NAMES } from "../../../domain/game/rules.ts";
-import { plural } from "../../../domain/shared/format.ts";
-import { GroupedList, ListRow, ProgressLine, Section, Surface } from "../../../ui/index.ts";
-import { effectOf, fullName, ItemSheet } from "./ItemSheet.tsx";
-import { GameShell, ItemArt } from "./Shell.tsx";
+import { settingsStore } from "../../../app/state.ts";
+import { gearOf, gearTotals, itemById, ITEMS, owns, slotOf, wornOn, type Slot } from "../../../domain/game/itens.ts";
+import { GAME } from "../../../domain/game/rules.ts";
+import { IconAdd, IconArmor, IconBackpack, IconBoots, IconGem, IconPaw, IconShieldPlain, IconStore, IconSword } from "../../../ui/icons.ts";
+import { Alcova } from "./Alcova.tsx";
+import { fullName } from "./ItemSheet.tsx";
+import { gameArt, GameShell, ItemArt } from "./Shell.tsx";
+import { placeName, SlotSheet, type Place } from "./SlotSheet.tsx";
 
-/** O que falta para o próximo material. */
-function growth(item: Item, state: GameState): { text: string; value: number } | null {
-  if (!item.starting) return null;
-  const e = item.id === "espada" ? state.sword : state.armor;
-  if (e.nextAt === null || e.nextMaterial === null) return { text: "Material mais alto alcançado", value: 1 };
-  const next = MATERIAL_NAMES[e.nextMaterial];
-  if (item.id === "espada") return { text: `${e.points} de ${e.nextAt} pontos de recorde para ${next}`, value: e.points / e.nextAt };
-  const need = e.nextAt * GAME.cleanWavesPerArmor;
-  return { text: `Faltam ${plural(need - state.cleanWaves, "onda limpa", "ondas limpas")} para ${next}`, value: state.cleanWaves / need };
+const LEFT: readonly Slot[] = ["chapeu", "armadura", "botas"];
+const RIGHT: readonly Slot[] = ["arma", "escudo", "acessorio"];
+
+function IconHat() {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 17.5c2.6-1.6 5.8-2.4 9.5-2.4s6.9.8 9.5 2.4c-2.6 1.5-5.8 2.2-9.5 2.2s-6.9-.7-9.5-2.2Z" />
+      <path d="M6.5 15.6V11c0-3.6 2.4-6 5.5-6s5.5 2.4 5.5 6v4.6" />
+    </svg>
+  );
 }
+const GLYPH: Record<Slot, ReactNode> = { chapeu: <IconHat />, armadura: <IconArmor />, botas: <IconBoots />, arma: <IconSword />, escudo: <IconShieldPlain />, acessorio: <IconGem /> };
 
 export function EquipmentScreen() {
-  const [picked, setPicked] = useState<Item | null>(null);
+  const [open, setOpen] = useState<Place | null>(null);
+  /** O último lugar trocado, para ele brilhar uma vez. */
+  const [changed, setChanged] = useState<{ place: Place; n: number } | null>(null);
   return (
-    <GameShell title="Equipamento" back={{ href: gameHref("onda"), label: "Jogo" }}>
+    <GameShell
+      title="Equipamento"
+      place="equipamento"
+      back={{ href: gameHref("onda"), label: "Jogo" }}
+      aside={
+        <a className="loja-link" href={gameHref("inventario")} aria-label="Inventário">
+          <IconBackpack aria-hidden="true" />
+        </a>
+      }
+    >
       {(game, today, reload) => {
         const { state, record } = game;
         const worn = wornOn(gearOf(record).changes, today);
-        const places: { name: string; id: ItemId | null; empty: string }[] = [
-          ...SLOTS.map((s) => ({ name: SLOT_NAMES[s], id: worn[s], empty: s === "acessorio" ? "Nenhum acessório" : s === "arma" ? "Nenhuma arma equipada" : "Nenhuma armadura equipada" })),
-          { name: "Companheiro", id: record.companion, empty: "Ninguém com você" },
-        ];
+        const total = gearTotals(state, worn);
+        const training = gearTotals(state, worn, { ...worn, arma: null }).forca;
+        const companion = record.companion ? itemById(record.companion) : null;
+        const slot = (s: Slot) => {
+          const item = worn[s] ? itemById(worn[s]) : null;
+          const spare = !item && ITEMS.some((i) => slotOf(i) === s && owns(record, i));
+          return (
+            <li key={s}>
+              <button type="button" className="slot" data-slot={s} data-filled={item !== null} data-spare={spare} aria-label={`${placeName(s)}: ${item ? fullName(item, state) : "vazio"}`} onClick={() => setOpen(s)}>
+                <span className="slot__tile" key={changed?.place === s ? changed.n : 0} data-changed={changed?.place === s ? "" : undefined}>
+                  {item ? <ItemArt item={item} /> : <span className="slot__glyph">{GLYPH[s]}</span>}
+                  {spare ? (
+                    <span className="slot__plus">
+                      <IconAdd aria-hidden="true" />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="slot__name">{placeName(s)}</span>
+              </button>
+            </li>
+          );
+        };
         return (
           <>
-            <ul className="slots" aria-label="Em uso">
-              {places.map(({ name, id, empty }) => {
-                const item = id ? itemById(id) : null;
-                const grow = item ? growth(item, state) : null;
-                const body = (
-                  <>
-                    {item ? <ItemArt item={item} /> : <span className="item-art item-art--none" aria-hidden="true" />}
-                    <span className="slot__text">
-                      <span className="slot__place">{name}</span>
-                      <span className="slot__name">{item ? fullName(item, state) : empty}</span>
-                      {item && effectOf(item, state) ? <span>{effectOf(item, state)}</span> : null}
-                      {grow ? (
-                        <>
-                          <span className="slot__grow">{grow.text}</span>
-                          <ProgressLine value={grow.value} label={`${item!.name}: ${grow.text}`} />
-                        </>
-                      ) : null}
-                    </span>
-                  </>
-                );
-                return (
-                  <li key={name}>
-                    {item ? (
-                      <button type="button" className="slot" onClick={() => setPicked(item)}>
-                        {body}
-                      </button>
-                    ) : (
-                      <a className="slot slot--empty" href={gameHref(name === "Acessório" || (name === "Companheiro" && record.pets.length === 0) ? "loja" : "inventario")}>
-                        {body}
-                      </a>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            <Section title="O que isso muda" id="efeitos">
-              <Surface>
-                <dl className="item-sheet__facts">
-                  <div>
-                    <dt>Força de combate</dt>
-                    <dd>{state.forca}</dd>
-                  </div>
-                  <div>
-                    <dt>Perda máxima num dia ruim</dt>
-                    <dd>
-                      {state.lossCap} XP e {state.lossCap} de vida
-                    </dd>
-                  </div>
-                </dl>
-              </Surface>
-            </Section>
-            <GroupedList label="Atalhos">
-              <ListRow title="Inventário" detail="Trocar o que está em uso" href={gameHref("inventario")} />
-              <ListRow title="Lojinha" detail="Companheiros à venda" href={gameHref("loja")} />
-            </GroupedList>
-            <ItemSheet item={picked} game={game} today={today} onClose={() => setPicked(null)} onChanged={reload} />
+            <section className="alcova" aria-label="Em uso">
+              <Alcova />
+              <p className="alcova__who">
+                <strong>{settingsStore.get()?.displayName || "Herói"}</strong>
+                <span>Nível {state.level}</span>
+              </p>
+              <ul className="alcova__slots" aria-label="Espaços da esquerda">
+                {LEFT.map(slot)}
+              </ul>
+              <div className="alcova__hero">
+                <img src={gameArt("game/combate/heroi-frente.png")} alt="" />
+              </div>
+              <ul className="alcova__slots" aria-label="Espaços da direita">
+                {RIGHT.map(slot)}
+              </ul>
+            </section>
+
+            <section className="totals" aria-label="Atributos do equipamento">
+              <div className="total" data-kind="forca">
+                <IconSword aria-hidden="true" />
+                <p className="total__value" key={total.forca}>
+                  {total.forca}
+                </p>
+                <p className="total__name">Força de combate</p>
+                <p className="total__from">{worn.arma === "espada" ? `${training} dos treinos, ${state.sword.points} da espada` : `${training} dos treinos, sem espada`}</p>
+              </div>
+              <div className="total" data-kind="perda">
+                <IconShieldPlain aria-hidden="true" />
+                <p className="total__value" key={total.lossCap}>
+                  {total.lossCap}
+                </p>
+                <p className="total__name">Perda máxima no dia</p>
+                <p className="total__from">{total.lossCap < GAME.dayLossCap ? `XP e vida, a armadura segura ${GAME.dayLossCap - total.lossCap}` : worn.armadura === "armadura" ? "XP e vida, a armadura ainda não segura nada" : "XP e vida, sem armadura"}</p>
+              </div>
+            </section>
+
+            <section className="nook" aria-labelledby="nook-title">
+              <div className="nook__rug" data-changed={changed?.place === "companheiro" ? "" : undefined} key={changed?.place === "companheiro" ? changed.n : 0}>
+                {companion ? <ItemArt item={companion} /> : <IconPaw aria-hidden="true" />}
+              </div>
+              <div className="nook__text">
+                <h2 id="nook-title">Companheiro</h2>
+                <p>{companion ? companion.name : record.pets.length > 0 ? "Todos descansando" : "Ninguém com você ainda"}</p>
+                {record.pets.length > 0 ? (
+                  <button type="button" className="nook__go" onClick={() => setOpen("companheiro")}>
+                    {companion ? "Trocar" : "Escolher"}
+                  </button>
+                ) : (
+                  <a className="nook__go" href={gameHref("loja")}>
+                    <IconStore aria-hidden="true" />
+                    Ir à Lojinha
+                  </a>
+                )}
+              </div>
+            </section>
+            <SlotSheet place={open} game={game} today={today} onClose={() => setOpen(null)} onChanged={reload} onUsed={() => open && setChanged({ place: open, n: (changed?.n ?? 0) + 1 })} />
           </>
         );
       }}

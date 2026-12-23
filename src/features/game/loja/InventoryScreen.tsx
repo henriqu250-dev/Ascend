@@ -1,33 +1,88 @@
-// Inventário (#/jogo/inventario): tudo o que é do herói, por categoria.
-import { useState } from "react";
+// Inventário (#/jogo/inventario): a mochila do herói, com uma aba por categoria e a ficha de cada item.
+import { useState, type ReactNode } from "react";
 import { gameHref } from "../../../app/router.ts";
-import { CATEGORY_NAMES, ITEMS, owns, type Category, type Item } from "../../../domain/game/itens.ts";
-import { GroupedList, ListRow, Section } from "../../../ui/index.ts";
-import { ItemSheet } from "./ItemSheet.tsx";
-import { GameShell } from "./Shell.tsx";
-import { ItemGrid } from "./ShopScreen.tsx";
+import { CATEGORY_NAMES, ITEMS, owns, statusOf, type Category, type Item } from "../../../domain/game/itens.ts";
+import { IconAll, IconArmor, IconCheck, IconGem, IconPaw, IconPotion, IconStore, IconSword } from "../../../ui/icons.ts";
+import { fullName, ItemSheet, statusText } from "./ItemSheet.tsx";
+import { GameShell, ItemArt } from "./Shell.tsx";
 
-const ORDER: readonly Category[] = ["arma", "armadura", "acessorio", "pocao", "companheiro"];
-const PLURAL: Record<Category, string> = { arma: "Armas", armadura: "Armaduras", acessorio: "Acessórios", pocao: "Poções", companheiro: "Companheiros" };
+type Tab = "tudo" | Category;
+const TABS: readonly (readonly [Tab, string, ReactNode])[] = [
+  ["tudo", "Tudo", <IconAll />],
+  ["arma", "Armas", <IconSword />],
+  ["armadura", "Armaduras", <IconArmor />],
+  ["acessorio", "Acessórios", <IconGem />],
+  ["pocao", "Poções", <IconPotion />],
+  ["companheiro", "Companheiros", <IconPaw />],
+];
+const ORDER: Record<Category, number> = { arma: 0, armadura: 1, acessorio: 2, pocao: 3, companheiro: 4 };
+/** A mochila mostra pelo menos estes lugares, ocupados ou não. */
+const PLACES = 6;
 
 export function InventoryScreen() {
   const [picked, setPicked] = useState<Item | null>(null);
+  const [tab, setTab] = useState<Tab>("tudo");
   return (
-    <GameShell title="Inventário" back={{ href: gameHref("equipamento"), label: "Equipamento" }}>
+    <GameShell
+      title="Inventário"
+      place="inventario"
+      back={{ href: gameHref("equipamento"), label: "Equipamento" }}
+      aside={
+        <a className="loja-link" href={gameHref("loja")} aria-label="Lojinha">
+          <IconStore aria-hidden="true" />
+        </a>
+      }
+    >
       {(game, today, reload) => {
-        const mine = ITEMS.filter((i) => owns(game.record, i));
-        const empty = ORDER.filter((c) => !mine.some((i) => i.category === c));
+        const mine = ITEMS.filter((i) => owns(game.record, i)).sort((a, b) => ORDER[a.category] - ORDER[b.category]);
+        const count = (t: Tab) => (t === "tudo" ? mine.length : mine.filter((i) => i.category === t).length);
+        const list = tab === "tudo" ? mine : mine.filter((i) => i.category === tab);
+        const name = TABS.find(([t]) => t === tab)![1];
+        const free = Math.max(PLACES, list.length + (list.length % 2)) - list.length;
         return (
           <>
-            {ORDER.filter((c) => !empty.includes(c)).map((c) => (
-              <Section key={c} title={PLURAL[c]} id={`inventario-${c}`}>
-                <ItemGrid label={CATEGORY_NAMES[c]} items={mine.filter((i) => i.category === c)} game={game} today={today} onPick={setPicked} quantity />
-              </Section>
-            ))}
-            {empty.length > 0 ? <p className="loja__hint">Você ainda não tem {empty.map((c) => PLURAL[c].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " nem $1")}.</p> : null}
-            <GroupedList label="Atalhos">
-              <ListRow title="Lojinha" detail="Companheiros à venda" href={gameHref("loja")} />
-            </GroupedList>
+            <div className="bag">
+              <div className="bag__tabs" role="group" aria-label="Categorias">
+                {TABS.map(([t, label, icon]) => (
+                  <button key={t} type="button" className="bag__tab" aria-pressed={tab === t} aria-label={`${label}, ${count(t)}`} data-empty={count(t) === 0} onClick={() => setTab(t)}>
+                    {icon}
+                  </button>
+                ))}
+              </div>
+              <section className="bag__body" aria-labelledby="bag-title">
+                <h2 id="bag-title" className="bag__title">
+                  {name}
+                  <span>{list.length === 1 ? "1 item" : `${list.length} itens`}</span>
+                </h2>
+                <ul className="bag__items" aria-label={name}>
+                  {list.map((item) => {
+                    const status = statusOf(item, game.record, game.coins, today);
+                    return (
+                      <li key={item.id}>
+                        <button type="button" className="goods" data-item={item.id} data-status={status.kind} onClick={() => setPicked(item)}>
+                          <span className="goods__stand">
+                            <ItemArt item={item} />
+                          </span>
+                          <span className="goods__name">{fullName(item, game.state)}</span>
+                          <span className="goods__kind">{CATEGORY_NAMES[item.category]}</span>
+                          <span className="goods__state">
+                            {status.kind === "em-uso" ? <IconCheck aria-hidden="true" /> : null}
+                            {statusText(item, status)}
+                          </span>
+                          <span className="goods__count" aria-label="Quantidade: 1">
+                            ×1
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {Array.from({ length: free }, (_, i) => (
+                    <li key={`vazio-${i}`} className="bag__free" aria-hidden="true" />
+                  ))}
+                </ul>
+                {list.length === 0 ? <p className="bag__none">Nada aqui ainda. O que você conseguir de {name.toLowerCase()} fica guardado neste bolso.</p> : null}
+              </section>
+            </div>
             <ItemSheet item={picked} game={game} today={today} onClose={() => setPicked(null)} onChanged={reload} />
           </>
         );

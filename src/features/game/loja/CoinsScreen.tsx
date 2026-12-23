@@ -7,9 +7,8 @@ import { relativeDayLabel, type DayKey } from "../../../domain/time/dates.ts";
 import { Button, Chip, EmptyState, GroupedList, ListRow, Section } from "../../../ui/index.ts";
 import { IconHistory } from "../../../ui/icons.ts";
 import type { LoadedGame } from "../load.ts";
-import { coins } from "./ItemSheet.tsx";
-import { GameShell } from "./Shell.tsx";
-import { Balance } from "./ShopScreen.tsx";
+import { Balance, Coin, GameShell } from "./Shell.tsx";
+import { coins } from "./uso.ts";
 
 const PAGE = 20;
 const FROM: Record<CoinEntry["from"], string> = { nivel: "Nível", chefe: "Chefe", missao: "Missão da vila", compra: "Lojinha" };
@@ -18,7 +17,7 @@ const FILTERS: readonly (readonly [Filter, string])[] = [["tudo", "Tudo"], ["gan
 
 export function CoinsScreen() {
   return (
-    <GameShell title="Moedas" back={{ href: gameHref("loja"), label: "Lojinha" }}>
+    <GameShell title="Moedas" place="moedas" back={{ href: gameHref("loja"), label: "Lojinha" }}>
       {(game, today) => <Statement game={game} today={today} />}
     </GameShell>
   );
@@ -32,7 +31,10 @@ function Statement({ game, today }: { game: LoadedGame; today: DayKey }) {
   const list = all.filter((e) => filter === "tudo" || e.amount > 0 === (filter === "ganhos"));
   return (
     <>
-      <Balance value={game.coins} />
+      <p className="purse">
+        <Coin />
+        <Balance value={game.coins} />
+      </p>
       <p className="loja__hint">
         Ganhou {coins(sum(1))} e gastou {coins(sum(-1))}.{game.coins < 0 ? " Uma atividade desfeita tirou moedas que já tinham sido gastas. As próximas cobrem a diferença." : ""}
       </p>

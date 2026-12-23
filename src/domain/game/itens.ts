@@ -3,17 +3,20 @@
 // item sem efeito definido não muda nada no jogo. A espada e a armadura são do herói desde o começo e crescem sozinhas.
 import { isDayKey, type DayKey } from "../time/dates.ts";
 import { PETS, coinsSpent, isPetId, type PetId } from "./pets.ts";
+import type { GameState } from "./engine.ts";
 import type { GameRecord } from "./record.ts";
+import { lossCap } from "./rules.ts";
 
-export const SLOTS = ["arma", "armadura", "acessorio"] as const;
+/** Os espaços do herói. Chapéu, botas e escudo têm o seu (pedido de 23/12): usar um não tira a armadura. */
+export const SLOTS = ["chapeu", "armadura", "botas", "arma", "escudo", "acessorio"] as const;
 export type Slot = (typeof SLOTS)[number];
-export const SLOT_NAMES: Record<Slot, string> = { arma: "Arma", armadura: "Armadura", acessorio: "Acessório" };
+export const SLOT_NAMES: Record<Slot, string> = { chapeu: "Chapéu", armadura: "Armadura", botas: "Botas", arma: "Arma", escudo: "Escudo", acessorio: "Acessório" };
 
 export const GEAR_IDS = ["espada", "arco", "cajado", "armadura", "escudo", "chapeu", "botas", "amuleto", "anel", "pocao-vermelha", "pocao-azul"] as const;
 export type GearId = (typeof GEAR_IDS)[number];
 export type ItemId = PetId | GearId;
-export type Category = "companheiro" | Slot | "pocao";
-export const CATEGORY_NAMES: Record<Category, string> = { companheiro: "Companheiro", ...SLOT_NAMES, pocao: "Poção" };
+export type Category = "companheiro" | "arma" | "armadura" | "acessorio" | "pocao";
+export const CATEGORY_NAMES: Record<Category, string> = { companheiro: "Companheiro", arma: "Arma", armadura: "Armadura", acessorio: "Acessório", pocao: "Poção" };
 
 export interface Item {
   id: ItemId;
@@ -41,7 +44,7 @@ const PET_ABOUT: Record<PetId, string> = {
 };
 const UNDRAWN: readonly PetId[] = ["capivara", "biscoito", "panda"];
 
-const gear = (id: GearId, name: string, category: Slot | "pocao", about: string): Item => ({ id, name, category, about, price: null, drawn: true });
+const gear = (id: GearId, name: string, category: Exclude<Category, "companheiro">, about: string): Item => ({ id, name, category, about, price: null, drawn: true });
 
 export const ITEMS: readonly Item[] = [
   ...PETS.map((p): Item => ({ id: p.id, name: p.name, category: "companheiro", about: PET_ABOUT[p.id], price: p.price, drawn: !UNDRAWN.includes(p.id) })),
@@ -61,7 +64,8 @@ export const ITEMS: readonly Item[] = [
 const isSlot = (v: unknown): v is Slot => SLOTS.includes(v as Slot);
 const isGearId = (v: unknown): v is GearId => GEAR_IDS.includes(v as GearId);
 export const itemById = (id: ItemId, items: readonly Item[] = ITEMS): Item => items.find((i) => i.id === id)!;
-export const slotOf = (item: Item): Slot | null => (isSlot(item.category) ? item.category : null);
+/** O espaço que a peça ocupa; null = não se equipa (companheiro, poção). */
+export const slotOf = (item: Item): Slot | null => (isSlot(item.id) ? item.id : isSlot(item.category) ? item.category : null);
 
 /** Uma compra que não é companheiro (esses ficam em `pets`, como sempre). */
 export interface GearPurchase {
@@ -86,7 +90,7 @@ export interface GearRecord {
 }
 export const NO_GEAR: GearRecord = { bought: [], changes: [] };
 
-const STARTING: Record<Slot, GearId | null> = { arma: "espada", armadura: "armadura", acessorio: null };
+const STARTING: Record<Slot, GearId | null> = { chapeu: null, armadura: "armadura", botas: null, arma: "espada", escudo: null, acessorio: null };
 
 /** O que estava em cada espaço no dia. */
 export function wornOn(changes: readonly EquipChange[], day: DayKey): Record<Slot, GearId | null> {
@@ -159,4 +163,14 @@ export function setInUse(item: Item, r: GameRecord, on: boolean, day: DayKey, no
   const value = on ? item.id : null;
   const changes = wornOn(kept, day)[slot] === value ? kept : [...kept, { slot, item: value, day }].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
   return { ...r, gear: { ...gear, changes }, updatedAt: at };
+}
+
+/** O que o equipamento dá no total. Só entram efeitos já definidos: a espada na Força de combate e a armadura na perda do dia. */
+export interface GearTotals {
+  forca: number;
+  lossCap: number;
+}
+export function gearTotals(state: Pick<GameState, "forca" | "sword" | "armor">, now: Record<Slot, GearId | null>, worn: Record<Slot, GearId | null> = now): GearTotals {
+  const training = state.forca - (now.arma === "espada" ? state.sword.points : 0);
+  return { forca: training + (worn.arma === "espada" ? state.sword.points : 0), lossCap: lossCap(worn.armadura === "armadura" ? state.armor.points : 0) };
 }

@@ -2,7 +2,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { simulate, type DayLedger } from "../../src/domain/game/engine.ts";
-import { buyItem, gearOf, isGearRecord, itemById, ITEMS, owns, setInUse, spentOf, statusOf, wornOn, type Item } from "../../src/domain/game/itens.ts";
+import { buyItem, gearOf, gearTotals, isGearRecord, itemById, ITEMS, owns, setInUse, spentOf, statusOf, wornOn, type Item } from "../../src/domain/game/itens.ts";
 import { missionCoins, type MissionRecord } from "../../src/domain/game/missoes.ts";
 import { coinEntries } from "../../src/domain/game/moedas.ts";
 import { isGameRecord, newGameRecord, type GameRecord } from "../../src/domain/game/record.ts";
@@ -11,6 +11,7 @@ import { SPRITES } from "../../src/features/game/sprites/manifest.ts";
 import { isPetId } from "../../src/domain/game/pets.ts";
 import { addDays } from "../../src/domain/time/dates.ts";
 
+const BARE = { chapeu: null, armadura: null, botas: null, arma: null, escudo: null, acessorio: null };
 const T0 = "2026-12-14";
 const NOW = new Date("2026-12-14T12:00:00Z");
 const fresh = (): GameRecord => newGameRecord(T0, NOW);
@@ -47,7 +48,7 @@ describe("compra", () => {
     const r = buyItem(arco, fresh(), 4, T0, NOW)!;
     assert.ok(isGameRecord(r));
     assert.equal(spentOf(r), 4);
-    assert.deepEqual(wornOn(gearOf(r).changes, T0), { arma: "arco", armadura: "armadura", acessorio: null });
+    assert.deepEqual(wornOn(gearOf(r).changes, T0), { ...BARE, arma: "arco", armadura: "armadura" });
     assert.equal(statusOf(itemById("espada"), r, 0, T0).kind, "guardado");
     const back = setInUse(itemById("espada"), r, true, on(1), NOW)!;
     assert.equal(wornOn(gearOf(back).changes, on(1)).arma, "espada");
@@ -65,7 +66,7 @@ describe("compra", () => {
 describe("equipar", () => {
   const armadura = itemById("armadura");
   test("começa com espada e armadura; desequipar e equipar no mesmo dia não deixa rastro", () => {
-    assert.deepEqual(wornOn([], T0), { arma: "espada", armadura: "armadura", acessorio: null });
+    assert.deepEqual(wornOn([], T0), { ...BARE, arma: "espada", armadura: "armadura" });
     const off = setInUse(armadura, fresh(), false, T0, NOW)!;
     assert.deepEqual(gearOf(off).changes, [{ slot: "armadura", item: null, day: T0 }]);
     assert.deepEqual(gearOf(setInUse(armadura, off, true, T0, NOW)!).changes, []);
@@ -89,6 +90,28 @@ describe("equipar", () => {
       assert.equal(isGearRecord(bad), false, JSON.stringify(bad));
       assert.equal(isGameRecord({ ...fresh(), gear: bad }), false);
     }
+  });
+});
+
+describe("espaços", () => {
+  test("chapéu, botas e escudo ocupam o próprio espaço: comprar um não tira a armadura", () => {
+    let r = fresh();
+    for (const id of ["chapeu", "botas", "escudo", "anel"] as const) r = buyItem({ ...itemById(id), price: 1 }, r, 9, T0, NOW)!;
+    assert.deepEqual(wornOn(gearOf(r).changes, T0), { chapeu: "chapeu", armadura: "armadura", botas: "botas", arma: "espada", escudo: "escudo", acessorio: "anel" });
+    assert.ok(isGameRecord(r));
+  });
+  test("registro gravado antes dos espaços novos continua valendo", () => {
+    const old = { bought: [], changes: [{ slot: "arma", item: null, day: T0 }, { slot: "armadura", item: null, day: T0 }] };
+    assert.ok(isGearRecord(old));
+    assert.deepEqual(wornOn(old.changes as Parameters<typeof wornOn>[0], T0), BARE);
+  });
+  test("totais do equipamento e a prévia de uma troca, iguais aos que o jogo calcula", () => {
+    const ledger = [0, 1, 2, 3, 4].map((n) => clean(n, { sword: 3, forca: 1 }));
+    const [full, none] = [simulate(ledger), simulate(ledger, null, [{ slot: "arma", item: null, day: T0 }, { slot: "armadura", item: null, day: T0 }])];
+    const all = wornOn([], T0);
+    assert.deepEqual(gearTotals(full, all), { forca: full.forca, lossCap: full.lossCap });
+    assert.deepEqual(gearTotals(full, all, BARE), { forca: none.forca, lossCap: none.lossCap });
+    assert.deepEqual(gearTotals(none, BARE, all), { forca: full.forca, lossCap: full.lossCap });
   });
 });
 

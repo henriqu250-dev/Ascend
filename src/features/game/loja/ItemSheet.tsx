@@ -1,29 +1,20 @@
-// A folha de um item: desenho, categoria, descrição, o que ele faz e a única ação possível agora.
-import { useState } from "react";
-import { useServices } from "../../../app/services.ts";
+// A ficha de um item: a figura iluminada, a descrição, o que ele faz (com o antes e o depois) e a única ação possível agora.
+import { useState, type ReactNode } from "react";
 import type { GameState } from "../../../domain/game/engine.ts";
-import { CATEGORY_NAMES, slotOf, statusOf, type Item, type ItemStatus } from "../../../domain/game/itens.ts";
+import { CATEGORY_NAMES, gearOf, gearTotals, slotOf, statusOf, wornOn, type Item, type ItemStatus } from "../../../domain/game/itens.ts";
 import { GAME, MATERIAL_NAMES } from "../../../domain/game/rules.ts";
 import { plural } from "../../../domain/shared/format.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
-import { BottomSheet, Button, showToast } from "../../../ui/index.ts";
+import { BottomSheet, Button, ProgressLine } from "../../../ui/index.ts";
+import { IconLock } from "../../../ui/icons.ts";
 import type { LoadedGame } from "../load.ts";
-import { purchase, setUse } from "./actions.ts";
-import { ItemArt } from "./Shell.tsx";
-
-export const coins = (n: number): string => plural(n, "moeda", "moedas");
+import { Balance, Coin, ItemArt } from "./Shell.tsx";
+import { coins, useItemUse, type ItemUse } from "./uso.ts";
 
 /** O nome com o material, para a espada e a armadura. */
 export function fullName(item: Item, state: GameState): string {
   if (!item.starting) return item.name;
   return `${item.name} de ${MATERIAL_NAMES[(item.id === "espada" ? state.sword : state.armor).material].toLowerCase()}`;
-}
-
-/** O efeito definido do item; null = nenhum efeito definido (e então ele não muda nada). */
-export function effectOf(item: Item, state: GameState): string | null {
-  if (item.id === "espada") return `+${state.sword.points} de Força de combate`;
-  if (item.id === "armadura") return state.armor.points > 0 ? `Um dia ruim tira até ${Math.max(GAME.minLossCap, GAME.dayLossCap - GAME.armorCapStep * state.armor.points)} em vez de ${GAME.dayLossCap}` : `Ainda não protege: um dia ruim tira até ${GAME.dayLossCap}`;
-  return null;
 }
 
 export function statusText(item: Item, s: ItemStatus): string {
@@ -35,9 +26,129 @@ export function statusText(item: Item, s: ItemStatus): string {
     case "a-venda":
     case "sem-moedas":
       return coins(item.price!);
+    case "sem-preco":
+      return "Sem preço";
     default:
-      return "Em breve";
+      return "A caminho";
   }
+}
+
+/** Quanto a espada e a armadura já cresceram e o que falta para o próximo material. */
+function growth(item: Item, state: GameState): { text: string; value: number } | null {
+  if (!item.starting) return null;
+  const e = item.id === "espada" ? state.sword : state.armor;
+  if (e.nextAt === null || e.nextMaterial === null) return { text: "Material mais alto alcançado", value: 1 };
+  const next = MATERIAL_NAMES[e.nextMaterial];
+  if (item.id === "espada") return { text: `${e.points} de ${e.nextAt} pontos de recorde para ${next}`, value: e.points / e.nextAt };
+  const need = e.nextAt * GAME.cleanWavesPerArmor;
+  return { text: `Faltam ${plural(need - state.cleanWaves, "onda limpa", "ondas limpas")} para ${next}`, value: state.cleanWaves / need };
+}
+
+function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+/** "3 → 15", com o sentido da mudança dito também para quem não vê a cor. */
+function Change({ from, to, lowerIsBetter = false }: { from: number; to: number; lowerIsBetter?: boolean }) {
+  if (from === to) return <>{to}, sem mudança</>;
+  const good = to > from !== lowerIsBetter;
+  return (
+    <span className="change" data-good={good}>
+      {from} <span aria-label="passa para">→</span> <b>{to}</b>
+    </span>
+  );
+}
+
+/** Descrição, atributos e efeito. */
+export function ItemDetails({ item, status, game, today }: { item: Item; status: ItemStatus; game: LoadedGame; today: DayKey }) {
+  const { state } = game;
+  const pet = item.category === "companheiro";
+  const grow = growth(item, state);
+  const now = wornOn(gearOf(game.record).changes, today);
+  const slot = slotOf(item);
+  const owned = status.kind === "em-uso" || status.kind === "guardado";
+  const next = slot && owned && item.starting ? { ...now, [slot]: status.kind === "em-uso" ? null : item.id } : null;
+  const [a, b] = next ? [gearTotals(state, now), gearTotals(state, now, next)] : [null, null];
+  const locked = status.kind === "sem-preco" || status.kind === "sem-desenho";
+  return (
+    <div className="ficha__text">
+      <p>{item.about}</p>
+      <dl className="facts">
+        {item.id === "espada" ? <Fact name="Força de combate">+{state.sword.points}</Fact> : null}
+        {item.id === "armadura" ? <Fact name="Perda num dia ruim">{state.armor.points > 0 ? `até ${gearTotals(state, now, { ...now, armadura: "armadura" }).lossCap}, em vez de ${GAME.dayLossCap}` : `até ${GAME.dayLossCap}, ainda não protege`}</Fact> : null}
+        {pet ? <Fact name="Efeito">Só companhia, não muda o combate</Fact> : null}
+        {a && b ? (
+          item.id === "espada" ? (
+            <Fact name={status.kind === "em-uso" ? "Se desequipar" : "Se equipar"}>
+              <Change from={a.forca} to={b.forca} />
+            </Fact>
+          ) : (
+            <Fact name={status.kind === "em-uso" ? "Se desequipar" : "Se equipar"}>
+              <Change from={a.lossCap} to={b.lossCap} lowerIsBetter />
+            </Fact>
+          )
+        ) : null}
+        {status.kind === "a-venda" ? (
+          <Fact name="Seu saldo">
+            <span className="change">
+              {game.coins} <span aria-label="passa para">→</span> <b>{coins(game.coins - item.price!)}</b>
+            </span>
+          </Fact>
+        ) : null}
+        {status.kind === "sem-moedas" ? <Fact name="Seu saldo">{coins(game.coins)}</Fact> : null}
+      </dl>
+      {grow ? (
+        <div className="grow">
+          <ProgressLine value={grow.value} label={`${item.name}: ${grow.text}`} />
+          <p>{grow.text}</p>
+        </div>
+      ) : null}
+      {locked ? (
+        <p className="ficha__lock">
+          <IconLock aria-hidden="true" />
+          {status.kind === "sem-desenho" ? "O desenho ainda não chegou. Vai para a venda quando chegar." : "Bloqueado: ainda sem preço e sem efeito definidos."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** O botão que cabe agora; null quando não há nada a fazer. */
+export function ItemAction({ item, status, use, onBought, onUsed }: { item: Item; status: ItemStatus; use: ItemUse; onBought?: () => void; onUsed: () => void }) {
+  const pet = item.category === "companheiro";
+  const swap = async (on: boolean) => {
+    if (await use.use(item, on)) onUsed();
+  };
+  if (status.kind === "a-venda" && onBought)
+    return (
+      <Button variant="primary" loading={use.busy} onClick={() => void use.buy(item).then((ok) => ok && onBought())}>
+        Comprar por {coins(item.price!)}
+      </Button>
+    );
+  if (status.kind === "sem-moedas" && onBought)
+    return (
+      <Button variant="primary" disabled>
+        Faltam {coins(status.missing)}
+      </Button>
+    );
+  if (status.kind === "em-uso")
+    return (
+      <Button variant="secondary" loading={use.busy} onClick={() => void swap(false)}>
+        {pet ? "Deixar descansando" : "Desequipar"}
+      </Button>
+    );
+  if (status.kind === "guardado" && (pet || slotOf(item)))
+    return (
+      <Button variant="primary" loading={use.busy} onClick={() => void swap(true)}>
+        {pet ? "Levar comigo" : "Equipar"}
+      </Button>
+    );
+  return null;
 }
 
 interface Props {
@@ -46,105 +157,63 @@ interface Props {
   today: DayKey;
   onClose: () => void;
   onChanged: () => void;
+  onBought?: (item: Item) => void;
 }
 
-export function ItemSheet({ item, game, today, onClose, onChanged }: Props) {
-  const services = useServices();
-  const [busy, setBusy] = useState(false);
+export function ItemSheet({ item, game, today, onClose, onChanged, onBought }: Props) {
+  const use = useItemUse(onChanged);
   const [last, setLast] = useState<Item | null>(null);
-  if (item && item !== last) setLast(item);
-  const shown = item ?? last; // continua desenhado enquanto a folha fecha
+  const [won, setWon] = useState(false);
+  if (item && item !== last) {
+    setLast(item);
+    setWon(false);
+  }
+  const shown = item ?? last; // continua desenhado enquanto a ficha fecha
   if (!shown) return null;
   const status = statusOf(shown, game.record, game.coins, today);
-  const pet = shown.category === "companheiro";
-  const effect = effectOf(shown, game.state);
-
-  const run = async (work: () => Promise<string>) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const message = await work();
-      showToast({ tone: "success", message });
-      onClose();
-    } catch (e) {
-      showToast({ tone: e instanceof Refused ? "info" : "error", message: e instanceof Refused ? e.message : "Não foi possível salvar. Nada foi gasto nem trocado. Tente de novo." });
-    } finally {
-      setBusy(false);
-      onChanged();
-    }
+  const close = () => {
+    setLast(null);
+    onClose();
   };
-  const buy = () =>
-    run(async () => {
-      const refused = await purchase(services, shown);
-      if (refused) throw new Refused(refused.kind === "sem-moedas" ? `Faltam ${coins(refused.missing)}.` : "Este item já é seu.");
-      return pet ? `${shown.name} agora anda com você.` : `${shown.name} é seu.`;
-    });
-  const use = (on: boolean) =>
-    run(async () => {
-      await setUse(services, shown, on);
-      return pet ? (on ? `${shown.name} foi com você.` : `${shown.name} ficou descansando.`) : on ? `${shown.name} em uso.` : `${shown.name} no inventário.`;
-    });
-
   return (
     <BottomSheet
       open={item !== null}
-      onClose={onClose}
-      dismissible={!busy}
-      title={fullName(shown, game.state)}
+      onClose={close}
+      dismissible={!use.busy}
+      title={won ? "Compra feita!" : fullName(shown, game.state)}
       actions={
-        status.kind === "a-venda" ? (
-          <Button variant="primary" loading={busy} onClick={() => void buy()}>
-            Comprar por {coins(shown.price!)}
+        won ? (
+          <Button variant="primary" onClick={close}>
+            Continuar
           </Button>
-        ) : status.kind === "sem-moedas" ? (
-          <Button variant="primary" disabled>
-            Faltam {coins(status.missing)}
-          </Button>
-        ) : status.kind === "em-uso" ? (
-          <Button variant="secondary" loading={busy} onClick={() => void use(false)}>
-            {pet ? "Deixar descansando" : "Desequipar"}
-          </Button>
-        ) : status.kind === "guardado" && (pet || slotOf(shown)) ? (
-          <Button variant="primary" loading={busy} onClick={() => void use(true)}>
-            {pet ? "Levar comigo" : "Equipar"}
-          </Button>
-        ) : null
+        ) : (
+          <ItemAction
+            item={shown}
+            status={status}
+            use={use}
+            onUsed={close}
+            onBought={() => {
+              setWon(true);
+              onBought?.(shown);
+            }}
+          />
+        )
       }
     >
-      <div className="item-sheet">
-        <ItemArt item={shown} />
-        <p>{shown.about}</p>
-        <dl className="item-sheet__facts">
-          <div>
-            <dt>Categoria</dt>
-            <dd>{CATEGORY_NAMES[shown.category]}</dd>
-          </div>
-          {pet || effect ? (
-            <div>
-              <dt>Efeito</dt>
-              <dd>{effect ?? "Só companhia, não muda o combate"}</dd>
-            </div>
-          ) : null}
-          {status.kind === "a-venda" || status.kind === "sem-moedas" ? (
-            <div>
-              <dt>Seu saldo</dt>
-              <dd>
-                {coins(game.coins)}
-                {status.kind === "a-venda" ? `, ficam ${game.coins - shown.price!}` : ""}
-              </dd>
-            </div>
-          ) : status.kind === "em-uso" || status.kind === "guardado" ? (
-            <div>
-              <dt>Situação</dt>
-              <dd>{statusText(shown, status)}</dd>
-            </div>
-          ) : null}
-        </dl>
-        {status.kind === "sem-desenho" ? <p className="loja__hint">O desenho ainda não chegou. Vai para a venda quando chegar.</p> : null}
-        {status.kind === "sem-preco" ? <p className="loja__hint">Ainda sem preço e sem efeito definidos. Não está à venda.</p> : null}
+      <div className="ficha" data-won={won ? "" : undefined} data-status={status.kind}>
+        <p className="ficha__kind">{won ? `${shown.name} agora anda com você` : `${CATEGORY_NAMES[shown.category]}${status.kind === "em-uso" || status.kind === "guardado" ? `, ${statusText(shown, status).toLowerCase()}` : ""}`}</p>
+        <div className="ficha__stand">
+          <ItemArt item={shown} />
+        </div>
+        {won ? (
+          <p className="ficha__purse" role="status">
+            <Coin />
+            <Balance value={game.coins} />
+          </p>
+        ) : (
+          <ItemDetails item={shown} status={status} game={game} today={today} />
+        )}
       </div>
     </BottomSheet>
   );
 }
-
-class Refused extends Error {}
