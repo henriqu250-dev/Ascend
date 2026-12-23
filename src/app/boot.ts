@@ -7,6 +7,7 @@ import { createGameDaysRepository } from "../data/repositories/gameDaysRepositor
 import { createMissionsRepository } from "../data/repositories/missionsRepository.ts";
 import { createGameJournalRepository } from "../data/repositories/gameJournalRepository.ts";
 import { createGameRepository } from "../data/repositories/gameRepository.ts";
+import { createSquareRepository } from "../data/repositories/squareRepository.ts";
 import { createEncounterRepository } from "../data/repositories/encounterRepository.ts";
 import { createRoutineRepository } from "../data/repositories/routineRepository.ts";
 import { createSettingsRepository } from "../data/repositories/settingsRepository.ts";
@@ -42,6 +43,7 @@ export async function boot(): Promise<void> {
       gameJournal: createGameJournalRepository(db),
       missions: createMissionsRepository(db),
       encounter: createEncounterRepository(db),
+      square: createSquareRepository(db),
       appVersion: __APP_VERSION__,
       buildId: readMeta("ascend-build") || "dev",
     };

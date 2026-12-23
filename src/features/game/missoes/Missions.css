@@ -370,6 +370,16 @@
   font-weight: 600;
   color: #7a4a12;
 }
+.villager__where {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.villager:disabled {
+  cursor: default;
+}
+.villager:disabled img {
+  opacity: 0.55;
+}
 .villager:focus-visible {
   outline: 3px solid #ffe47a;
   outline-offset: 2px;

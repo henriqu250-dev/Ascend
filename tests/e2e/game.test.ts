@@ -482,7 +482,12 @@ describe("Jogo", () => {
       const before = await p.evaluate(() => (globalThis as unknown as { __ascendEncounter: { dayKey: string } }).__ascendEncounter.dayKey);
       await p.clock.runFor(150_000); // passa das 04:00: o relógio da tela muda antes dos dados serem relidos
       await p.clock.runFor(3000);
-      const after = await p.evaluate(() => (globalThis as unknown as { __ascendEncounter: { dayKey: string } }).__ascendEncounter.dayKey);
+      // o relógio é simulado, mas o banco relê em tempo real: quando o desenho é rápido, os minutos simulados acabam antes dele
+      let after = before;
+      for (let i = 0; i < 50 && after === before; i++) {
+        await new Promise((r) => setTimeout(r, i === 0 ? 0 : 200));
+        after = await p.evaluate(() => (globalThis as unknown as { __ascendEncounter: { dayKey: string } }).__ascendEncounter.dayKey);
+      }
       assert.notEqual(after, before, `o encontro passou para o dia novo (${before} → ${after})`);
       assert.equal(await p.locator(".game-stage canvas[role=img]").count(), 1, "a tela do jogo continua lá");
       assert.deepEqual(errs, []);

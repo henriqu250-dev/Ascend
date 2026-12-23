@@ -1,9 +1,10 @@
-// A vila (#/jogo/vila): os moradores ficam na praça e só falam quando o jogador toca neles. A conversa abre numa caixa
+// A vila (#/jogo/vila): quem está na praça agora (usePraca.ts) só fala quando o jogador toca neles. A conversa abre numa caixa
 // embaixo, com a vila à vista. As falas, as missões e a memória são as da Etapa 2 (domain/game/dialogos.ts e missoes.ts).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { gameHref } from "../../../app/router.ts";
 import { useServices } from "../../../app/services.ts";
 import { activeMission, isOffer, NPC_IDS, type MissionRecord, type NpcId } from "../../../domain/game/missoes.ts";
+import { NPCS } from "../../../domain/game/missoes-lista.ts";
 import { LoadingRegion, showToast } from "../../../ui/index.ts";
 import { stepMission } from "../missoes/actions.ts";
 import { MissionCheck, MissionDone, MissionTalk, TalkClose, VillagerChat, visited } from "../missoes/MissionTalk.tsx";
@@ -11,6 +12,7 @@ import { useGame } from "../useGame.ts";
 import { dialogSide, worldFor } from "./lugares.ts";
 import { takeRequest, type VillageRequest } from "./pedido.ts";
 import { Praca, type Notice } from "./Praca.tsx";
+import { usePraca } from "./usePraca.ts";
 import "./Vila.css";
 
 /** A conversa aberta: uma oferta, uma visita (com ou sem missão esperando) ou a entrega da recompensa. */
@@ -30,6 +32,11 @@ export function VillageScreen() {
   const missions = useMemo(() => (loaded.status === "ready" ? loaded.game.missions.map((m) => (m.id === saved?.id ? saved : m)) : []), [loaded, saved]);
   const active = activeMission(missions, today);
   const talking = talk ? (talk.kind === "visita" ? talk.npc : talk.record.npc) : null;
+
+  // quem tem a missão fica na praça; quem veio entregar uma recompensa também
+  const host = request?.kind === "entrega" ? request.record.npc : (active?.npc ?? null);
+  const square = usePraca(loaded.status === "ready", host, talk !== null);
+  const isHere = (npc: NpcId) => square?.here.some((r) => r.npc === npc) ?? false;
 
   useEffect(() => {
     document.querySelector<HTMLElement>("[data-screen-title]")?.focus({ preventScroll: true });
@@ -71,17 +78,20 @@ export function VillageScreen() {
     }
   };
 
-  // outra tela pediu uma conversa: abre assim que os dados chegam
+  // outra tela pediu uma conversa: abre assim que os dados e a praça chegam
   useEffect(() => {
-    if (!request || loaded.status !== "ready") return;
-    setRequest(null);
-    if (request.kind === "falar") open(request.npc);
-    else {
+    if (!request || loaded.status !== "ready" || !square) return;
+    if (request.kind === "falar") {
+      setRequest(null);
+      if (isHere(request.npc)) open(request.npc);
+      else showToast({ tone: "info", message: `${NPCS[request.npc].name} não está na praça agora.` });
+    } else if (isHere(request.record.npc)) {
+      setRequest(null);
       count.current += 1;
       setTalk({ id: count.current, kind: "entrega", record: request.record });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [request, loaded.status]);
+  }, [request, loaded.status, square]);
 
   // a altura da caixa: a vila sobe o bastante para o morador não ficar atrás dela, e não volta a descer no meio da conversa
   useEffect(() => {
@@ -107,8 +117,9 @@ export function VillageScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [active, talk],
   );
-  const start = request?.kind === "falar" ? request.npc : request?.kind === "entrega" ? request.record.npc : (active?.npc ?? "guerreira");
-  const side = talking ? dialogSide(talking, worldFor(window.innerWidth, box.current?.parentElement?.clientHeight ?? window.innerHeight)) : null;
+  const start = request?.kind === "falar" ? request.npc : request?.kind === "entrega" ? request.record.npc : (active?.npc ?? null);
+  const partner = square?.here.find((r) => r.npc === talking);
+  const side = partner ? dialogSide(partner, worldFor(window.innerWidth, box.current?.parentElement?.clientHeight ?? window.innerHeight)) : null;
 
   return (
     <div className="game-stage village" data-section="vila">
@@ -119,13 +130,13 @@ export function VillageScreen() {
         <p className="game-stage__error" role="alert">
           Não foi possível abrir a vila agora. Seus dados continuam guardados. Feche e abra o app para tentar de novo.
         </p>
-      ) : loaded.status !== "ready" ? (
+      ) : loaded.status !== "ready" || !square ? (
         <LoadingRegion label="Abrindo a vila">
           <div className="game-stage__loading" />
         </LoadingRegion>
       ) : (
         <>
-          <Praca notices={notices} talking={talking} dialogHeight={height} start={start} onPick={open} onLeave={() => talk?.kind !== "entrega" && close()} />
+          <Praca here={square.here} notices={notices} talking={talking} dialogHeight={height} start={start} onPick={open} onLeave={() => talk?.kind !== "entrega" && close()} />
           <nav className="village__nav" aria-label="Sair da vila">
             <a href={gameHref("onda")}>‹ Jogo</a>
             <a href={gameHref("missoes")}>Missões</a>

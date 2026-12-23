@@ -16,6 +16,7 @@ import { stepMission } from "./actions.ts";
 import { npcArt } from "./arte.ts";
 import { deadline, Reward } from "./MissionTalk.tsx";
 import { openVillage } from "../vila/pedido.ts";
+import { usePraca } from "../vila/usePraca.ts";
 
 const PAGE = 20;
 const STATUS: Record<ShownStatus, string> = { disponivel: "Disponível", apresentada: "Disponível", aceita: "Em andamento", recusada: "Recusada", concluida: "Concluída", expirada: "Prazo encerrado" };
@@ -53,6 +54,7 @@ export function MissionsScreen() {
   const { loaded, today, reload } = useGame({ offer: true });
   const [busy, setBusy] = useState(false);
   const missions = loaded.status === "ready" ? loaded.game.missions : [];
+  const square = usePraca(loaded.status === "ready", activeMission(missions, today)?.npc ?? null, false);
   const [title, back] = ["Missões", { href: gameHref("onda"), label: "Jogo" }];
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -82,7 +84,7 @@ export function MissionsScreen() {
     <div className="screen-stack missions">
       <ScreenHeader title={title} back={back} />
       {loaded.status === "ready" ? (
-        <Content missions={missions} level={loaded.game.state.level} today={today} busy={busy} onVisit={visit} onFinish={finish} />
+        <Content missions={missions} level={loaded.game.state.level} today={today} here={square?.here.map((r) => r.npc) ?? []} busy={busy} onVisit={visit} onFinish={finish} />
       ) : loaded.status === "error" ? (
         <Surface>
           <p role="alert">Não foi possível carregar as missões agora. Seus dados continuam guardados.</p>
@@ -103,12 +105,14 @@ interface ContentProps {
   missions: readonly MissionRecord[];
   level: number;
   today: DayKey;
+  /** Quem está na praça agora. */
+  here: readonly NpcId[];
   busy: boolean;
   onVisit: (npc: NpcId) => void;
   onFinish: (id: string) => Promise<void>;
 }
 
-function Content({ missions, level, today, busy, onVisit, onFinish }: ContentProps) {
+function Content({ missions, level, today, here, busy, onVisit, onFinish }: ContentProps) {
   const [confirm, setConfirm] = useState(false);
   const [shown, setShown] = useState(PAGE);
   const active = activeMission(missions, today);
@@ -154,16 +158,17 @@ function Content({ missions, level, today, busy, onVisit, onFinish }: ContentPro
       {known.length > 0 ? (
         <Section title="Moradores" id="moradores">
           <p className="villagers__count">
-            Você conheceu {known.length} de {NPC_IDS.length}. Passe para conversar quando quiser.
+            Você conheceu {known.length} de {NPC_IDS.length}. Dá para conversar com quem está na praça.
           </p>
           <ul className="villagers">
             {known.map(({ npc, done, friend }) => (
               <li key={npc}>
-                <button type="button" className="villager" onClick={() => onVisit(npc)}>
+                <button type="button" className="villager" disabled={!here.includes(npc)} onClick={() => onVisit(npc)}>
                   <img src={npcArt(npc)} alt="" />
                   <span className="villager__text">
                     <span className="villager__name">{NPCS[npc].name}</span>
                     <span className="villager__bio">{VOICES[npc].bio}</span>
+                    <span className="villager__where">{here.includes(npc) ? "Na praça agora" : "Fora da praça"}</span>
                     {done > 0 ? <span className="villager__bond">{friend ? `Amizade · ${done} pedidos feitos` : plural(done, "pedido feito", "pedidos feitos")}</span> : null}
                   </span>
                 </button>

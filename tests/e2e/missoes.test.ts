@@ -32,6 +32,41 @@ async function reopen(page: Page, day: string, hash = "#/jogo") {
 const talk = (page: Page) => page.locator(".talk");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const npc = (page: Page, id: string) => page.locator(`.square__npc[data-npc="${id}"]`);
+const people = (page: Page) => page.locator(".square__npc").evaluateAll((l) => l.map((b) => (b as HTMLElement).dataset.npc!).sort());
+interface Square {
+  here: { npc: string; spot: number; since: number }[];
+  left: Record<string, number>;
+  nextAt: number;
+}
+/** Lê a praça gravada; com `value`, grava antes. */
+const square = (page: Page, value: Square | null = null) =>
+  page.evaluate(
+    (value) =>
+      new Promise<Square>((ok, no) => {
+        const q = indexedDB.open("ascend");
+        q.onerror = () => no(q.error);
+        q.onsuccess = () => {
+          const tx = q.result.transaction("meta", "readwrite");
+          if (value) tx.objectStore("meta").put({ key: "game-square", ...value });
+          const g = tx.objectStore("meta").get("game-square");
+          tx.oncomplete = () => {
+            q.result.close();
+            ok(g.result as Square);
+          };
+        };
+      }),
+    value,
+  );
+/** Põe estes moradores nestes pontos, com a próxima chegada daqui a três horas. */
+async function setSquare(page: Page, here: (readonly [string, number])[]) {
+  const now = await page.evaluate(() => Date.now());
+  return square(page, { here: here.map(([npc, spot], i) => ({ npc, spot, since: now - 1000 + i })), left: {}, nextAt: now + 3 * 3_600_000 });
+}
+/** O relógio anda e o app volta ao primeiro plano (é quando as telas conferem a hora). */
+async function wake(page: Page, at: string) {
+  await page.clock.setFixedTime(new Date(at));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+}
 /** Vai à vila e toca em quem tem o pedido. Nada abre sozinho. */
 async function meet(page: Page) {
   await go(page, "#/jogo/vila");
@@ -253,6 +288,91 @@ describe("missões da vila", () => {
       assert.deepEqual(await hud(page), { level: 2, xp: before.xp + 15, coins: before.coins + 1 });
     }));
 
+  test("a praça continua de onde parou: sair, voltar, recarregar e fechar não trazem ninguém antes da hora", () =>
+    levelTwo(async (page) => {
+      await go(page, "#/jogo/vila");
+      await npc(page, "cavaleiro").waitFor();
+      const saved = await square(page);
+      const who = await people(page);
+      assert.ok(who.length >= 1 && who.length <= 3);
+      const gap = saved.nextAt - new Date("2026-12-15T10:00:00-03:00").getTime();
+      assert.ok(gap >= 2 * 3_600_000 && gap <= 4 * 3_600_000);
+      for (let i = 0; i < 4; i++) {
+        await page.getByRole("link", { name: "‹ Jogo" }).click();
+        await page.getByRole("link", { name: /^Ir à vila/ }).click();
+        await npc(page, "cavaleiro").waitFor();
+      }
+      await page.reload();
+      await npc(page, "cavaleiro").waitFor();
+      assert.deepEqual(await people(page), who);
+      assert.deepEqual(await square(page), saved, "nem o horário nem os moradores mudaram");
+      // fechado por 20 horas, passando pelas 04:00: as chegadas aconteceram na hora delas, e a missão de ontem não sumiu
+      const before = await missions(page);
+      await page.goto("about:blank");
+      await page.clock.setFixedTime(new Date("2026-12-16T06:00:00-03:00"));
+      await go(page, "#/jogo/vila");
+      await page.locator(".square__npc").first().waitFor();
+      const later = await square(page);
+      const now = new Date("2026-12-16T06:00:00-03:00").getTime();
+      assert.ok(later.nextAt > now && later.nextAt <= now + 4 * 3_600_000);
+      assert.ok(later.here.length <= 3 && new Set(later.here.map((r) => r.npc)).size === later.here.length && new Set(later.here.map((r) => r.spot)).size === later.here.length);
+      assert.notDeepEqual(later.here, saved.here);
+      const after = await missions(page);
+      assert.deepEqual(after.find((m) => m.day === before[0]!.day), before[0], "o registro de ontem está igual");
+      assert.ok(after.some((m) => m.day === "2026-12-16"), "e hoje há outro pedido");
+      assert.equal(await page.locator('.square__npc[data-notice="pedido"]').count(), 1);
+    }));
+
+  test("ninguém entra nem sai durante uma conversa, nem na chegada marcada, nem às 04:00", () =>
+    levelTwo(async (page) => {
+      await go(page, "#/jogo/vila");
+      await npc(page, "cavaleiro").waitFor();
+      await setSquare(page, [["guerreira", 4], ["arqueiro", 5], ["cavaleiro", 9]]);
+      await page.reload();
+      await npc(page, "guerreira").click();
+      await talk(page).waitFor();
+      const saved = await square(page);
+      for (const at of ["2026-12-15T16:00:00-03:00", "2026-12-16T04:01:00-03:00"]) {
+        await wake(page, at);
+        await page.waitForTimeout(700);
+        assert.deepEqual(await people(page), ["arqueiro", "cavaleiro", "guerreira"], at);
+        assert.ok(await talk(page).isVisible());
+        assert.deepEqual(await square(page), saved);
+      }
+      await button(page, "Fechar conversa").click();
+      await page.waitForFunction(() => !document.querySelector('.square__npc[data-npc="guerreira"]'));
+      const now = await square(page);
+      assert.ok(now.nextAt > new Date("2026-12-16T04:01:00-03:00").getTime());
+      assert.ok((await people(page)).length <= 3);
+    }));
+
+  test("a missão aceita segura o morador na praça por mais chegadas que passem, e dá para concluir", () =>
+    levelTwo(async (page) => {
+      await toOffer(page);
+      await button(page, "Aceitar").click();
+      await button(page, "Continuar").click();
+      await talk(page).waitFor({ state: "detached" });
+      const first = await square(page);
+      await wake(page, "2026-12-15T23:30:00-03:00");
+      await page.waitForFunction((n) => document.querySelectorAll(".square__npc").length === n, 3);
+      assert.notDeepEqual((await square(page)).here, first.here);
+      assert.equal(await npc(page, "cavaleiro").getAttribute("data-notice"), "andamento");
+      await npc(page, "cavaleiro").click();
+      await button(page, "Já fiz!").click();
+      await button(page, "Fiz, sim").click();
+      await page.getByRole("heading", { name: "Missão concluída" }).waitFor();
+      // na tela Missões, só se fala com quem está na praça
+      await setSquare(page, [["mago", 1]]);
+      await go(page, "#/jogo/missoes");
+      await page.getByText("Fora da praça").waitFor();
+      assert.ok(await page.locator(".villager").isDisabled());
+      await setSquare(page, [["cavaleiro", 1]]);
+      await page.reload();
+      await page.getByText("Na praça agora").waitFor();
+      await page.locator(".villager").click();
+      await page.locator(".talk__name").getByText("Cavaleiro").waitFor();
+    }));
+
   for (const [name, options] of [
     ["celular", MOBILE],
     ["celular pequeno", { ...MOBILE, viewport: { width: 320, height: 568 } }],
@@ -262,7 +382,7 @@ describe("missões da vila", () => {
     test(`cabe na tela: ${name}`, () =>
       levelTwo(async (page) => {
         await go(page, "#/jogo/vila");
-        await npc(page, "mago").waitFor();
+        await npc(page, "cavaleiro").waitFor();
         await page.waitForTimeout(300);
         assert.equal(await talk(page).count(), 0, "ninguém fala sozinho");
         const stage = (await page.locator(".game-stage").boundingBox())!;
@@ -278,9 +398,15 @@ describe("missões da vila", () => {
           assert.ok(d.height < stage.height * 0.65 || d.width < stage.width * 0.55, "a vila continua à vista");
         };
         // cada um dos dez é um personagem à parte, e o toque nele abre a conversa dele
-        const people = await page.locator(".square__npc").evaluateAll((l) => l.map((b) => (b as HTMLElement).dataset.npc!));
-        assert.equal(new Set(people).size, 10);
-        for (const id of people) {
+        // (a praça guardada é trocada para passar por todos, em pontos diferentes; o Cavaleiro tem o pedido e fica)
+        const others = ["mago", "ferreiro", "guerreira", "estudioso", "camponesa", "arqueiro", "ancia", "viajante", "criada", "mago"];
+        for (let round = 0; round < 5; round++) {
+         const pair = others.slice(round * 2, round * 2 + 2);
+         await setSquare(page, [["cavaleiro", (round * 3 + 5) % 10], [pair[0]!, round * 2], [pair[1]!, round * 2 + 1]]);
+         await page.reload();
+         await npc(page, pair[0]!).waitFor();
+         assert.deepEqual(await people(page), ["cavaleiro", ...pair].sort());
+         for (const id of round === 0 ? ["cavaleiro", ...pair] : pair) {
           await npc(page, id).click();
           const name = (await npc(page, id).getAttribute("aria-label"))!;
           await page.locator(".talk__name").getByText(name, { exact: true }).waitFor();
@@ -288,6 +414,7 @@ describe("missões da vila", () => {
           await seen(id, "ao abrir");
           await button(page, "Fechar conversa").click();
           await talk(page).waitFor({ state: "detached" });
+         }
         }
         assert.deepEqual((await missions(page)).map((m) => m.status), ["apresentada"], "fechar no X não responde o pedido");
         await toOffer(page);

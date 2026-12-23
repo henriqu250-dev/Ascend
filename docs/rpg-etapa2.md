@@ -14,11 +14,20 @@ Feita em 22/12/2026 no ramo `jogo/progressao`. **Aprovada por Henrique em 22/12/
 
 Substitui a cena de conversa em tela cheia. As falas, a memória, as missões, o sorteio, a recompensa e o banco são os mesmos.
 
-- **Vila** (`#/jogo/vila`, pelo botão Vila do combate): os dez moradores ficam de pé na praça, cada um no seu lugar (`vila/lugares.ts`), desenhados pela mesma malha do combate, com respiração e balanço leve. No celular a praça é mais larga que a tela e se arrasta.
+- **Vila** (`#/jogo/vila`, pelo botão Vila do combate): quem está na praça fica de pé num dos dez pontos (`vila/lugares.ts`), desenhado pela mesma malha do combate, com respiração e balanço leve. No celular a praça é mais larga que a tela e se arrasta.
 - **Nada abre sozinho.** O combate aparece direto, mesmo com pedido novo. O pedido do dia nasce ao abrir o Jogo ou a vila, como antes, e só é "apresentado" quando o jogador toca no morador.
 - **Marcas:** `!` pedido novo (também no botão Vila), `?` missão aceita à espera, `…` morador com quem ainda não se falou desde que o app abriu.
 - **Conversa:** caixa embaixo. Em pé, de ponta a ponta, e a vila sobe só o bastante para o morador não ficar atrás dela; na tela larga, do lado oposto a ele. Fechar no X, em Esc ou tocando na praça não responde o pedido.
 - "Falar com…", a lista de moradores e "Concluir missão", na tela Missões, levam à praça.
+- **Quem aparece** (`domain/game/praca.ts`, 22/12/2026):
+  - A cada 2 a 4 horas, ao acaso, chegam 1 ou 2 moradores, cada um num ponto livre. Cabem 3; com a praça cheia, sai quem está há mais tempo.
+  - O sorteio é entre os ausentes há mais tempo (4, ou todos os que nunca vieram), então quem acabou de sair espera a vez.
+  - Guarda-se quem está, o ponto, quando cada um saiu e a hora da próxima chegada: store `meta`, chave `game-square`. Banco v13, sem mudança; não entra no backup, como o estado do encontro.
+  - Não há contador próprio. A hora gravada é conferida ao abrir a vila ou as Missões, ao voltar para o app e no relógio que as telas já usavam. As chegadas que venceram com o app fechado acontecem ali, cada uma na sua hora (no máximo as das últimas 72 horas, que já trocam a praça toda).
+  - A primeira chegada é na primeira vez que se abre a vila ou as Missões. Relógio do aparelho atrasado: remarca o horário, sem chegada.
+  - **Missão:** o sorteio da missão não mudou. Quem tem o pedido do dia ou uma missão aceita vem para a praça com ela, conta no limite de 3, não mexe no horário e não sai enquanto ela valer. Sem isso, o pedido poderia vencer sem o morador aparecer.
+  - **Conversa aberta:** ninguém entra nem sai até ela acabar. A virada das 04:00 não mexe na praça.
+  - Na tela Missões, a lista de moradores mostra quem está na praça; só com esses dá para falar.
 - Dá para falar com quem ainda não trouxe pedido: ele se apresenta. Isso não é gravado, então ele se apresenta de novo na próxima vez que o app abrir, até a primeira missão.
 
 ## A voz dos moradores
@@ -58,3 +67,5 @@ Na rodada completa em `7420bf7`, 5 dos 263 testes de navegador falharam, todos e
 **Suspeita, não comprovada:** instabilidade do teste. A folha de edição, ao fechar, volta um passo no histórico do navegador, e o teste troca de aba no mesmo instante. Se voltar a acontecer, começar por aí.
 
 **Ajuste da praça, na mesma data.** Unidade: 739 de 739. Navegador, bateria completa: 261 de 263. Uma falha era um defeito deste ajuste (a marca do morador demorava a mudar depois da resposta), corrigido; o arquivo das missões passou 3 vezes seguidas depois. A outra foi "o dia vira às 04:00 com o Jogo aberto": o encontro ainda estava no dia anterior quando o teste olhou. Repetido 3 vezes em `adb655b` e 3 vezes aqui, passou em todas. Suspeita, sem prova: o teste olha antes de a releitura dos dados terminar.
+
+**Praça dinâmica, na mesma noite.** Unidade: 748 de 748. Navegador, bateria completa: 265 de 266. A falha foi a mesma das 04:00, e agora a causa está provada: o relógio do teste é simulado, o banco relê em tempo real, e com o desenho rápido o teste olhava antes. Forçando esse caso, falhou 3 de 3 na leitura imediata e o dia já estava certo 1,5 s depois. O jogo não tinha defeito. O teste passou a esperar a releitura por até 10 s e continua falhando se o dia não virar.

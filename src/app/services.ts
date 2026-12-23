@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Database } from "../data/db/database.ts";
 import type { BackupLogRepository } from "../data/repositories/backupLogRepository.ts";
+import type { SquareRepository } from "../data/repositories/squareRepository.ts";
 import type { EncounterRepository } from "../data/repositories/encounterRepository.ts";
 import type { GameDaysRepository } from "../data/repositories/gameDaysRepository.ts";
 import type { MissionsRepository } from "../data/repositories/missionsRepository.ts";
@@ -28,6 +29,7 @@ export interface AppServices {
   missions: MissionsRepository;
   /** O que este aparelho já mostrou hoje na aba Jogo (fora do backup). */
   encounter: EncounterRepository;
+  square: SquareRepository;
   appVersion: string;
   buildId: string;
 }
