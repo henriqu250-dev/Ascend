@@ -1,6 +1,6 @@
 # Equipamentos, companheiros e loja na batalha
 
-Etapa pedida em 23/12/2026, com a prancha "Master Asset Concept Board" (`art/referencias/prancha-itens-2026-12-23.jpg`, intacta, conferida por sha256 nos testes). Ramo local `jogo/equipamentos`, sobre `jogo/loja-visual`. A economia, o inventário e o registro são os da Etapa 6 (`docs/rpg-etapa6.md`): nada paralelo foi criado e o banco não mudou de versão.
+Etapa pedida em 23/12/2026, com a prancha "Master Asset Concept Board" (`art/referencias/prancha-itens-2026-12-23.jpg`, intacta, conferida por sha256 nos testes). Integrada em `jogo/progressao` em 23/12/2026 (merge `72fa29e`), só local. A economia, o inventário e o registro são os da Etapa 6 (`docs/rpg-etapa6.md`): nada paralelo foi criado e o banco não mudou de versão.
 
 ## Artes
 

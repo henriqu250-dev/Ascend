@@ -4,10 +4,9 @@
 
 ## Estado atual
 
-**RPG: equipamentos, companheiros e loja na batalha (23/12/2026), no ramo local `jogo/equipamentos`** (sai de `jogo/loja-visual`). 11 espadas, 33 peças de armadura e 14 companheiros da prancha oficial no inventário, vestidos no herói; mercador e barraca na cena da luta. Bateria completa: 786 testes de unidade e 287 no navegador, todos passando. Aguardando a avaliação de Henrique e os preços. `docs/rpg-equipamentos.md`.
-
-**RPG, Etapa 6: loja, equipamentos e inventário (23/12/2026), no ramo local `jogo/loja` (sai de `00e3c2e`).** Extrato de moedas, Lojinha com descrição, Inventário e Equipamento com trocas salvas. Aguardando a avaliação de Henrique. `docs/rpg-etapa6.md`.
-- **Reformulação visual** (cabana do mercador, menu de equipamentos, mochila) no ramo local `jogo/loja-visual`, aguardando a avaliação.
+**RPG: Etapa 6, reformulação visual, equipamentos, companheiros e loja na batalha: integradas em `jogo/progressao` em 23/12/2026** (`8576156`, `b49f7b8`, `c2cec1c`; merge `72fa29e`). Só local. 11 espadas, 33 peças de armadura e 14 companheiros da prancha oficial no inventário, vestidos no herói; mercador e barraca na cena da luta; extrato de moedas. `docs/rpg-etapa6.md` e `docs/rpg-equipamentos.md`.
+- Bateria completa sobre o merge: 786 testes de lógica e 287 no navegador, todos passando. Dados da versão anterior abrem iguais na integrada (nível, XP, vida, moedas, compras).
+- **À espera de Henrique:** preços, raridades que faltam, efeito de elmos e botas e as artes que faltam. Preços de exemplo só na cópia de teste.
 
 **RPG, Etapa 5: cenários: aprovada em 23/12/2026 e integrada em `jogo/progressao`** (`c41d78a`, `00e3c2e`). `docs/rpg-etapa5.md`.
 
