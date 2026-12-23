@@ -19,6 +19,8 @@
 .fight canvas.fight__field {
   width: calc(100% + 28px);
   height: calc(100% + 28px);
+  /* o canto do palco, descontada a folga: é daí que a câmera conta */
+  transform-origin: 14px 14px;
 }
 .fight__hud {
   position: absolute;

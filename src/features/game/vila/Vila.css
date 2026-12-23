@@ -33,6 +33,9 @@
   user-select: none;
   -webkit-user-drag: none;
 }
+.square__art--front {
+  pointer-events: none;
+}
 .square__npc {
   position: absolute;
   display: flex;

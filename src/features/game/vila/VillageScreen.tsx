@@ -9,9 +9,11 @@ import { LoadingRegion, showToast } from "../../../ui/index.ts";
 import { stepMission } from "../missoes/actions.ts";
 import { MissionCheck, MissionDone, MissionTalk, TalkClose, VillagerChat, visited } from "../missoes/MissionTalk.tsx";
 import { useGame } from "../useGame.ts";
-import { dialogSide, worldFor } from "./lugares.ts";
+import { dialogSide, VILA, worldFor } from "./lugares.ts";
 import { takeRequest, type VillageRequest } from "./pedido.ts";
 import { Praca, type Gesture, type Notice } from "./Praca.tsx";
+import { Passagem } from "../cenarios/Passagem.tsx";
+import { loadFile } from "../sprites/assets.ts";
 import { usePraca } from "./usePraca.ts";
 import "./Vila.css";
 
@@ -26,6 +28,12 @@ export function VillageScreen() {
   const [request, setRequest] = useState<VillageRequest | null>(takeRequest);
   const [height, setHeight] = useState(0);
   const count = useRef(0);
+  // a passagem só abre com a vila desenhada
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    const done = () => setDrawn(true);
+    loadFile(VILA.file).then(done, done);
+  }, []);
   const box = useRef<HTMLDivElement | null>(null);
   // o que acabou de ser gravado vale na hora, sem esperar a releitura: a marca do morador e a próxima conversa já sabem
   const [saved, setSaved] = useState<MissionRecord | null>(null);
@@ -171,6 +179,7 @@ export function VillageScreen() {
           ) : null}
         </>
       )}
+      <Passagem to="vila" ready={loaded.status === "error" || (drawn && square !== null)} />
     </div>
   );
 }

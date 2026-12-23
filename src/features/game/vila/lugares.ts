@@ -1,8 +1,9 @@
 // A vila (RPG, Etapa 2, ajuste de 22/12/2026): os pontos da praça onde os moradores ficam e como a câmera e a caixa de diálogo se
 // arrumam. As posições são os pés, em pixels da arte oficial (1672×941), sempre em chão livre. Puro.
 import type { NpcId } from "../../../domain/game/missoes.ts";
+import { AMBIENTES } from "../cenarios/ambientes.ts";
 
-export const VILA = { file: "game/missoes/vila.png", w: 1672, h: 941 } as const;
+export const VILA = AMBIENTES.vila.art!;
 
 /** Desenho oficial de cada um: medidas do arquivo. */
 export const VILLAGERS: Record<NpcId, { w: number; h: number }> = {

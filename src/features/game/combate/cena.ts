@@ -8,10 +8,12 @@ import { BOSS_KEY, CHARGE_PREFIX, encounterStats, type ActRunner, type Cue, type
 import { heroAt, HIT_STOP_MS, type StrikeStyle } from "../anim/golpe.ts";
 import { ATTACK, Hero, HURT_MS } from "../heroi/estados.ts";
 import type { MonsterActor } from "../anim/monstros/actor.ts";
+import { lensView, type Framing } from "../anim/camera.ts";
+import type { Ambiente } from "../cenarios/ambientes.ts";
 import type { Motion } from "./corpos.ts";
 import { assignSlots, fieldFor, heroWidth, placed, sizeOf, SLOTS, SLOTS_WITH_BOSS, type Field, type Spot } from "./disposicao.ts";
 import { Charge, easeIn, easeOut, Impact, INK, NameTag, overshoot, Puffs, Ribbon, Rising, Slash, Sparkles } from "./efeitos.ts";
-import { CAMPO, CREATURES, HERO, TIMES, type CreatureId, type HeroArt } from "./elenco.ts";
+import { CREATURES, HERO, TIMES, type CreatureId, type HeroArt } from "./elenco.ts";
 import { drawStill, type Figure, type Mark, type Mesh } from "./malha.ts";
 
 export interface Fighter {
@@ -42,14 +44,17 @@ export interface View {
   dpr: number;
 }
 
-/** As três camadas da tela: o campo, os personagens (WebGL) e os efeitos por cima. */
+/** As camadas da tela, de trás para a frente: o cenário, os personagens (WebGL), o primeiro plano do cenário e os efeitos. */
 export interface Layers {
   campo: HTMLCanvasElement;
+  frente: HTMLCanvasElement;
   mesh: Mesh;
   fx: CanvasRenderingContext2D;
 }
 /** Quanto o campo passa da tela em cada lado, para o tremor da câmera não mostrar a borda. */
 export const BLEED = 14;
+/** O primeiro plano se aproxima mais que o resto quando a câmera avança. */
+const NEAR = 1.6;
 
 /** Ritmo com só a espera em cena. */
 const IDLE_FPS = 30;
@@ -86,7 +91,9 @@ export class FightScene implements ActRunner {
   model: FightModel;
   readonly director: EncounterDirector;
   private readonly art: Art;
-  private field: Field = fieldFor(390, 780);
+  private readonly place: Ambiente;
+  private opened = false;
+  private field: Field;
   private view: View = { W: 390, H: 780, dpr: 1 };
   /** Quem caiu nesta sequência, para a faixa do fim. */
   private tally = { n: 0, xp: 0, coins: 0 };
@@ -96,10 +103,12 @@ export class FightScene implements ActRunner {
   /** O último golpe já começado (instante do impacto). */
   private lastHit = -Infinity;
 
-  constructor(model: FightModel, director: EncounterDirector, art: Art) {
+  constructor(model: FightModel, director: EncounterDirector, art: Art, place: Ambiente) {
     this.model = model;
     this.director = director;
     this.art = art;
+    this.place = place;
+    this.field = fieldFor(390, 780, place.floor);
   }
 
   // ---------- lugares ----------
@@ -152,7 +161,7 @@ export class FightScene implements ActRunner {
   resize(v: View): void {
     if (this.view.W === v.W && this.view.H === v.H && this.view.dpr === v.dpr) return;
     this.view = v;
-    this.field = fieldFor(v.W, v.H);
+    this.field = fieldFor(v.W, v.H, this.place.floor);
     this.feet = this.retreat = null;
   }
 
@@ -168,12 +177,21 @@ export class FightScene implements ActRunner {
     if (motion && this.tally.n > 0 && !d.presenting) this.victory(t);
     const T = motion ? t : 0;
     const cam = motion ? d.camera.offset(now) : { x: 0, y: 0 };
-    layers.campo.style.transform = cam.x || cam.y ? `translate(${cam.x / v.dpr}px, ${cam.y / v.dpr}px)` : "";
+    if (motion && !this.opened) {
+      // a luta abre de perto e mostra o palco
+      this.opened = true;
+      if (d.presenting) d.lens.open(t, { x: v.W * 0.5, y: this.field.hero.y, z: 1.14 }, 900);
+    }
+    const aim: Framing = motion ? d.lens.at(t) : { x: 0, y: 0, z: 1 };
+    const lens = lensView(aim, v.W, v.H);
+    this.move(layers.campo, lens, cam);
+    this.move(layers.frente, lensView(aim, v.W, v.H, NEAR), cam);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.save();
-    ctx.translate(cam.x, cam.y);
-    if (motion) this.leaves(ctx, t);
+    ctx.translate(cam.x + lens.x * v.dpr, cam.y + lens.y * v.dpr);
+    ctx.scale(lens.z, lens.z);
+    if (motion && this.place.leaves) this.leaves(ctx, t);
 
     const cast: { pose: Pose; id: Figure["id"]; h: number; w: number; key: string }[] = [];
     for (const a of d.actorList()) {
@@ -196,8 +214,9 @@ export class FightScene implements ActRunner {
       const img = this.art.get(c.id);
       if (!img) continue;
       this.marksOf(c, k, marks);
-      figures.push({ id: c.id, img, x: c.pose.x * k, y: c.pose.y * k, height: c.h * k, flip: c.pose.flip ?? false, motion: c.pose.motion, alpha: c.pose.alpha, flash: c.pose.flash, ground: c.pose.ground === undefined ? undefined : c.pose.ground * k });
+      figures.push({ id: c.id, img, x: (c.pose.x * lens.z + lens.x) * k, y: (c.pose.y * lens.z + lens.y) * k, height: c.h * k * lens.z, flip: c.pose.flip ?? false, motion: c.pose.motion, alpha: c.pose.alpha, flash: c.pose.flash, ground: c.pose.ground === undefined ? undefined : (c.pose.ground * lens.z + lens.y) * k });
     }
+    for (const m of marks) Object.assign(m, { x: m.x * lens.z + lens.x * k, y: m.y * lens.z + lens.y * k, rx: m.rx * lens.z, ry: m.ry * lens.z });
     if (layers.mesh.ready) layers.mesh.draw(figures, marks, cam);
     else figures.forEach((f) => drawStill(ctx, f));
     if (motion) {
@@ -205,24 +224,32 @@ export class FightScene implements ActRunner {
       d.fx.draw({ ctx, factor: k, ox: 0, oy: 0 }, t);
     }
     ctx.restore();
+    if (motion) d.titles.draw({ ctx, factor: k, ox: 0, oy: 0 }, t);
     if (!motion) return 0;
-    const busy = d.presenting || d.fx.busy(t) || d.camera.busy(now) || d.isFrozen(now) || heroes.get(d)?.act !== "parado";
+    const busy = d.presenting || d.fx.busy(t) || d.titles.busy(t) || d.lens.busy(t) || d.camera.busy(now) || d.isFrozen(now) || heroes.get(d)?.act !== "parado";
     return busy ? 60 : IDLE_FPS;
   }
 
-  /** O campo oficial, cortado para a tela (a arte não é esticada). Só quando a tela muda de tamanho. */
-  paintField(canvas: HTMLCanvasElement, v: View): void {
-    canvas.width = Math.round((v.W + BLEED * 2) * v.dpr);
-    canvas.height = Math.round((v.H + BLEED * 2) * v.dpr);
-    const g = canvas.getContext("2d", { alpha: false })!;
-    g.imageSmoothingQuality = "high";
-    const img = this.art.get("campo");
-    const s = Math.max(canvas.width / CAMPO.w, canvas.height / CAMPO.h);
-    const [w, h] = [CAMPO.w * s, CAMPO.h * s];
-    // em pé, a borda da árvore, o lago e o chão de terra; deitado, o campo quase inteiro
-    const focus = v.W > v.H ? 0.42 : 0.36;
-    const x = Math.min(0, Math.max(canvas.width - w, canvas.width / 2 - w * focus));
-    if (img) g.drawImage(img, x, canvas.height - h, w, h);
+  private move(canvas: HTMLCanvasElement, lens: Framing, cam: { x: number; y: number }): void {
+    const { dpr } = this.view;
+    const [x, y] = [lens.x + cam.x / dpr, lens.y + cam.y / dpr];
+    canvas.style.transform = x || y || lens.z !== 1 ? `translate(${x}px, ${y}px) scale(${lens.z})` : "";
+  }
+
+  /** O cenário oficial e o seu primeiro plano, cortados para a tela (a arte não é esticada). Só quando a tela muda de tamanho. */
+  paintField(layers: Pick<Layers, "campo" | "frente">, v: View): void {
+    const { art, focus } = this.place;
+    if (!art) return;
+    for (const [canvas, img] of [[layers.campo, this.art.get("cenario")], [layers.frente, this.art.get("frente")]] as const) {
+      canvas.width = Math.round((v.W + BLEED * 2) * v.dpr);
+      canvas.height = Math.round((v.H + BLEED * 2) * v.dpr);
+      const g = canvas.getContext("2d")!;
+      g.imageSmoothingQuality = "high";
+      const s = Math.max(canvas.width / art.w, canvas.height / art.h);
+      const [w, h] = [art.w * s, art.h * s];
+      const x = Math.min(0, Math.max(canvas.width - w, canvas.width / 2 - w * (v.W > v.H ? focus.lying : focus.standing)));
+      if (img) g.drawImage(img, x, canvas.height - h, w, h);
+    }
   }
 
   /** Folhas soltas da árvore, atravessando o campo com o vento. */
@@ -461,7 +488,9 @@ export class FightScene implements ActRunner {
     switch (c.kind) {
       case "bossIntro": {
         const boss = this.model.boss;
-        if (boss) d.fx.add(new Ribbon(t, 1700, { W, y: this.view.H * 0.36, title: BOSS_NAMES[boss], line: BOSS_TITLES[boss], dark: true }));
+        const b = this.body(BOSS_KEY);
+        if (b) d.lens.aim(t, { x: b.spot.x, y: b.spot.y - b.h * 0.5, z: 1.22 }, { into: 380, hold: 500, out: 520 });
+        if (boss) d.titles.add(new Ribbon(t, 1700, { W, y: this.view.H * 0.36, title: BOSS_NAMES[boss], line: BOSS_TITLES[boss], dark: true }));
         return;
       }
       case "frame":
@@ -480,11 +509,13 @@ export class FightScene implements ActRunner {
       case "fall": {
         const { fall } = this.model;
         this.hero(t).play("derrota", t, { restart: true });
-        d.fx.add(new Ribbon(t, 1700, { W, y: this.view.H * 0.36, title: "Você caiu", line: fall && fall.xp > 0 ? `A vida zerou: -${fall.xp} XP` : "A vida zerou", dark: true }));
+        d.lens.aim(t, { x: this.field.hero.x, y: this.field.hero.y - tall * 0.4, z: 1.18 }, { into: 260, hold: 1100, out: 520 });
+        d.titles.add(new Ribbon(t, 1700, { W, y: this.view.H * 0.36, title: "Você caiu", line: fall && fall.xp > 0 ? `A vida zerou: -${fall.xp} XP` : "A vida zerou", dark: true }));
         return;
       }
       case "windup": {
         const p = d.strikes.find((x) => x.key === c.key);
+        if (p) d.lens.aim(t, { x: p.tx + tall * 0.3, y: p.ty - tall * 0.5, z: 1.17 }, { into: c.ms * 0.85, hold: 380, out: 460 });
         if (p) d.fx.add(new Charge(t, c.ms, { x: p.tx, y: p.ty - tall * 0.5, r: tall * 0.75, seed: 5 }));
         return;
       }
@@ -514,6 +545,7 @@ export class FightScene implements ActRunner {
       case "bossDefeat": {
         const b = this.body(BOSS_KEY);
         if (!b) return;
+        d.lens.aim(t, { x: b.spot.x, y: b.spot.y - b.h * 0.5, z: 1.2 }, { into: 180, hold: 760, out: 520 });
         d.freeze(now, 160);
         d.camera.shake(now, 9 * k, 420);
         d.fx.add(new Slash(t, { x: b.spot.x, y: b.spot.y - b.h * 0.5, r: b.h * 0.6, special: true, up: false }));
@@ -581,7 +613,9 @@ export class FightScene implements ActRunner {
     const { xp, coins } = this.tally;
     this.tally = { n: 0, xp: 0, coins: 0 };
     const line = [xp > 0 ? `+${xp} XP` : "", coins > 0 ? `+${plural(coins, "moeda", "moedas")}` : ""].filter(Boolean).join("  ");
-    this.director.fx.add(new Ribbon(t, 1500, { W: this.view.W, y: this.view.H * 0.36, title: this.model.clean ? "Onda limpa!" : "Vitória!", line, dark: false }));
+    const { x, y } = this.field.hero;
+    this.director.lens.aim(t, { x, y: y - this.field.tall * 0.5, z: 1.13 }, { into: 260, hold: 760, out: 520 });
+    this.director.titles.add(new Ribbon(t, 1500, { W: this.view.W, y: this.view.H * 0.36, title: this.model.clean ? "Onda limpa!" : "Vitória!", line, dark: false }));
     const hero = this.hero(t);
     if (hero.play("vitoria", t, { restart: true })) hero.look("frente", t);
   }

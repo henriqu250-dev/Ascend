@@ -49,7 +49,6 @@ export const CREATURES: Record<CreatureId, Creature> = {
 };
 
 export const HERO = { lado: { file: "heroi-lado", w: 91, h: 217 }, frente: { file: "heroi-frente", w: 135, h: 224 }, costas: { file: "heroi-costas", w: 117, h: 220 } } as const;
-export const CAMPO = { file: "game/combate/campo.png", w: 1672, h: 941 } as const;
 export type HeroArt = (typeof HERO)[keyof typeof HERO]["file"];
 export const HERO_ART: readonly HeroArt[] = Object.values(HERO).map((h) => h.file);
 export const artFile = (id: CreatureId | HeroArt): string => `game/combate/${id}.png`;

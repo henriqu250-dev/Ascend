@@ -7,7 +7,7 @@ import { artFile, HERO, HERO_ART } from "../combate/elenco.ts";
 import { Mesh, type Figure, type Mark } from "../combate/malha.ts";
 import { prefersMotion } from "../GameCanvas.tsx";
 import { Hero, type HeroAct } from "../heroi/estados.ts";
-import { npcArt, vilaArt } from "../missoes/arte.ts";
+import { npcArt, vilaArt, vilaFrontArt } from "../missoes/arte.ts";
 import { loadFile } from "../sprites/assets.ts";
 import { along, lengthOf, overlap, restNear, route, standBy, type Point } from "./caminho.ts";
 import { depth, dialogSide, liftFor, placeOf, placesFor, scrollTo, SPOTS, VILA, worldFor, type Place, type Standing, type World } from "./lugares.ts";
@@ -250,6 +250,7 @@ export function Praca({ here, notices, talking, dialogHeight, start, gesture, on
         <div className="square__world" style={world ? { width: `${world.w}px`, height: `${world.h}px`, marginTop: `${world.H - world.h}px`, transform: lift ? `translateY(-${lift}px)` : undefined } : undefined} onClick={onLeave}>
           <img className="square__art" src={vilaArt()} alt="" />
           <canvas className="square__cast" ref={canvas} aria-hidden="true" />
+          <img className="square__art square__art--front" src={vilaFrontArt()} alt="" />
           {world
             ? placesFor(here, world).map((p) => {
                 const notice = p.npc === talking ? null : notices[p.npc];

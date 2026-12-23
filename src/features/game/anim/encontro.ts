@@ -5,7 +5,7 @@
 // cada momento ficam com quem pinta (ActRunner); o diretor só decide o que acontece e quando.
 import { finishAll, markStarted, mergeSeen, observe, planVisit, type Act, type EncounterSeen, type VisitInput } from "../../../domain/game/encontro.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
-import { Camera } from "./camera.ts";
+import { Camera, Lens } from "./camera.ts";
 import { HERO_STATES } from "./clips/hero.ts";
 import { GameClock } from "./clock.ts";
 import { FxSystem, slashImpactDelay } from "./fx.ts";
@@ -90,7 +90,11 @@ interface Scheduled {
 export class EncounterDirector {
   readonly dayKey: DayKey;
   readonly camera = new Camera();
+  /** O enquadramento da luta; quem pinta decide para onde olhar. */
+  readonly lens = new Lens();
   fx = new FxSystem();
+  /** As faixas de texto: por cima de tudo, fora da câmera. */
+  titles = new FxSystem();
   readonly hero = new Animator(HERO_STATES, "parado", 0);
   /** Planos do herói para os golpes já começados (tempo do jogo). */
   strikes: DefeatPlan[] = [];
@@ -279,6 +283,8 @@ export class EncounterDirector {
   skip(t: number, now: number, runner: ActRunner): void {
     const strikeKeys = [...this.awaiting];
     this.fx = new FxSystem();
+    this.titles = new FxSystem();
+    this.lens.reset();
     this.scheduled = [];
     this.strikes = [];
     if (strikeKeys.length > 0) {

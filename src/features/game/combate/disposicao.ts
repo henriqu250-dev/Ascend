@@ -1,6 +1,7 @@
 // Combate cartoon (RPG, Etapa 3): onde cada um fica no campo, em pixels da tela. O chão da arte vai de 61% a 91% da altura.
 // Cada inimigo ganha um lugar e fica nele até cair: quem sobra não troca de posição no meio da luta. Puro.
 import type { Strength } from "../../../domain/game/bestiario.ts";
+import { FLOOR, type Ambiente } from "../cenarios/ambientes.ts";
 import { CREATURES, HERO, type CreatureId } from "./elenco.ts";
 
 export interface Spot {
@@ -26,9 +27,9 @@ const STANDING = [[0.55, 0.885], [0.7, 0.795], [0.87, 0.885], [0.5, 0.715], [0.9
 const LYING = [[0.5, 0.9], [0.66, 0.815], [0.82, 0.91], [0.52, 0.735], [0.91, 0.765], [0.74, 0.7]] as const;
 const FRONT = [[0.45, 0.9], [0.66, 0.91], [0.88, 0.9]] as const;
 
-export function fieldFor(W: number, H: number): Field {
+export function fieldFor(W: number, H: number, floor: Ambiente["floor"] = FLOOR): Field {
   const wide = W > H;
-  const at = ([x, y]: readonly [number, number]): Spot => ({ x: Math.round(x * W), y: Math.round(y * H) });
+  const at = ([x, y]: readonly [number, number]): Spot => ({ x: Math.round(x * W), y: Math.round((floor.top + ((y - FLOOR.top) / (FLOOR.bottom - FLOOR.top)) * (floor.bottom - floor.top)) * H) });
   const tall = Math.round(Math.max(76, Math.min(250, wide ? Math.min(H * 0.27, W * 0.2) : Math.min(H * 0.205, W * 0.42))));
   return {
     W,

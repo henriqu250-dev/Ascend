@@ -17,7 +17,9 @@ import { loadFile } from "../sprites/assets.ts";
 import { BLEED, FightScene, type Art, type Fighter, type FightModel, type View } from "./cena.ts";
 import { SLOTS, SLOTS_WITH_BOSS } from "./disposicao.ts";
 import { Mesh } from "./malha.ts";
-import { artFile, CAMPO, creatureRig, HERO_ART, type CreatureId } from "./elenco.ts";
+import { AMBIENTES, available, battleOf, type BattleId } from "../cenarios/ambientes.ts";
+import { Passagem } from "../cenarios/Passagem.tsx";
+import { artFile, creatureRig, HERO_ART, type CreatureId } from "./elenco.ts";
 import "./Combate.css";
 
 const STATUS_LABEL: Record<TaskStatus, string> = { feito: "Derrubado", pendente: "De pé", perdido: "Perdido", coberto: "Coberto" };
@@ -35,13 +37,15 @@ interface Foe {
   go: { href: string; label: string; text: string };
 }
 
-/** Carrega os desenhos pedidos; o campo e o herói vêm sempre. */
-function useArt(ids: readonly CreatureId[]): Art | null | "erro" {
+/** Carrega os desenhos pedidos; o cenário e o herói vêm sempre. */
+function useArt(place: BattleId, ids: readonly CreatureId[]): Art | null | "erro" {
   const sig = [...new Set(ids)].sort().join("|");
   const [state, setState] = useState<{ sig: string; art: Art } | "erro" | null>(null);
   useEffect(() => {
     let alive = true;
-    const files: [string, string][] = [["campo", CAMPO.file], ...HERO_ART.map((id): [string, string] => [id, artFile(id)])];
+    const { art } = AMBIENTES[place];
+    const scenery: [string, string][] = art ? [["cenario", art.file], ...(art.front ? [["frente", art.front] as [string, string]] : [])] : [];
+    const files: [string, string][] = [...scenery, ...HERO_ART.map((id): [string, string] => [id, artFile(id)])];
     for (const id of sig ? (sig.split("|") as CreatureId[]) : []) files.push([id, artFile(id)]);
     Promise.all(files.map(async ([id, file]) => [id, await loadFile(file)] as const)).then(
       (list) => alive && setState({ sig, art: new Map(list) }),
@@ -50,7 +54,7 @@ function useArt(ids: readonly CreatureId[]): Art | null | "erro" {
     return () => {
       alive = false;
     };
-  }, [sig]);
+  }, [sig, place]);
   if (state === "erro") return "erro";
   // enquanto um desenho novo chega, a cena segue com os que já tem
   return state ? state.art : null;
@@ -136,12 +140,14 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [director, foes, visible, model, boss?.kind, boss?.state, prev, game.yesterday, today]);
 
-  const art = useArt(useMemo(() => [...[...model.fighters.values(), ...model.yesterday.values()].map((f) => f.id), ...(model.boss ? [model.boss] : [])], [model]));
+  // onde é a luta de hoje; sem a arte do lugar, na Floresta
+  const place = available(battleOf({ boss: boss !== null, training: tasks.some((t) => t.area === "treino") }));
+  const art = useArt(place, useMemo(() => [...[...model.fighters.values(), ...model.yesterday.values()].map((f) => f.id), ...(model.boss ? [model.boss] : [])], [model]));
   const [selected, setSelected] = useState<string | null>(null);
   const picked = foes.find((f) => f.key === selected) ?? null;
 
   // a cena vive enquanto o dia e os desenhos forem os mesmos; os dados novos entram nela
-  const scene = useMemo(() => (art && art !== "erro" ? new FightScene(model, director, art) : null), [art, director]); // eslint-disable-line react-hooks/exhaustive-deps
+  const scene = useMemo(() => (art && art !== "erro" ? new FightScene(model, director, art, AMBIENTES[place]) : null), [art, director]); // eslint-disable-line react-hooks/exhaustive-deps
   if (scene) scene.model = { ...model, selected: picked?.key ?? null };
   const stage = useStage(scene, scene?.model);
 
@@ -176,9 +182,10 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
   const shown = new Set(visible.map((f) => f.key));
 
   return (
-    <div className="fight" ref={stage.box}>
+    <div className="fight" data-ambiente={place} ref={stage.box}>
       <canvas ref={stage.campo} className="fight__field" style={{ inset: `-${BLEED}px` }} aria-hidden="true" />
       <canvas ref={stage.cast} aria-hidden="true" />
+      <canvas ref={stage.frente} className="fight__field" style={{ inset: `-${BLEED}px` }} aria-hidden="true" />
       <canvas ref={stage.fx} role="img" aria-label={label} />
       <div className="fight__hud" aria-hidden="true">
         <div className="fight__panel fight__hero">
@@ -257,6 +264,7 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
         </div>
       )}
       {presenting ? <button type="button" className="game-skip" aria-label="Pular apresentação" onClick={() => scene?.skip(performance.now())} /> : null}
+      <Passagem key={place} to={place} ready={scene !== null} />
     </div>
   );
 }
@@ -279,6 +287,7 @@ function Meter({ kind, name, value, max }: { kind: "hp" | "xp"; name: string; va
 function useStage(scene: FightScene | null, model: FightModel | undefined) {
   const node = useRef<HTMLDivElement | null>(null);
   const campo = useRef<HTMLCanvasElement | null>(null);
+  const frente = useRef<HTMLCanvasElement | null>(null);
   const cast = useRef<HTMLCanvasElement | null>(null);
   const fx = useRef<HTMLCanvasElement | null>(null);
   const mesh = useRef<Mesh | null>(null);
@@ -302,14 +311,14 @@ function useStage(scene: FightScene | null, model: FightModel | undefined) {
   if (scene && view) scene.resize(view);
 
   useEffect(() => {
-    if (campo.current && view && scene) scene.paintField(campo.current, view);
+    if (campo.current && frente.current && view && scene) scene.paintField({ campo: campo.current, frente: frente.current }, view);
   }, [scene, view]);
   // a memória de vídeo volta assim que a tela fecha
   useEffect(() => () => mesh.current?.release(), []);
 
   useEffect(() => {
     const ctx = fx.current?.getContext("2d");
-    if (!ctx || !campo.current || !cast.current || !view || !scene) return undefined;
+    if (!ctx || !campo.current || !frente.current || !cast.current || !view || !scene) return undefined;
     for (const c of [cast.current, ctx.canvas]) {
       const [w, h] = [Math.round(view.W * view.dpr), Math.round(view.H * view.dpr)];
       if (c.width === w && c.height === h) continue;
@@ -317,7 +326,7 @@ function useStage(scene: FightScene | null, model: FightModel | undefined) {
       c.height = h;
     }
     mesh.current ??= new Mesh(cast.current);
-    const layers = { campo: campo.current, mesh: mesh.current, fx: ctx };
+    const layers = { campo: campo.current, frente: frente.current, mesh: mesh.current, fx: ctx };
     const motion = prefersMotion();
     let raf = 0;
     let last = -Infinity;
@@ -338,5 +347,5 @@ function useStage(scene: FightScene | null, model: FightModel | undefined) {
     return () => cancelAnimationFrame(raf);
     // com "reduzir movimento" a tela só repinta quando os dados mudam
   }, [scene, view, model?.selected, model?.fighters]);
-  return { box, campo, cast, fx, view };
+  return { box, campo, frente, cast, fx, view };
 }
