@@ -11,7 +11,7 @@ import { MissionCheck, MissionDone, MissionTalk, TalkClose, VillagerChat, visite
 import { useGame } from "../useGame.ts";
 import { dialogSide, worldFor } from "./lugares.ts";
 import { takeRequest, type VillageRequest } from "./pedido.ts";
-import { Praca, type Notice } from "./Praca.tsx";
+import { Praca, type Gesture, type Notice } from "./Praca.tsx";
 import { usePraca } from "./usePraca.ts";
 import "./Vila.css";
 
@@ -31,6 +31,10 @@ export function VillageScreen() {
   const [saved, setSaved] = useState<MissionRecord | null>(null);
   const missions = useMemo(() => (loaded.status === "ready" ? loaded.game.missions.map((m) => (m.id === saved?.id ? saved : m)) : []), [loaded, saved]);
   const active = activeMission(missions, today);
+  // o herói vai até quem foi tocado, e a conversa abre quando ele chega
+  const [arrived, setArrived] = useState<NpcId | null>(null);
+  const [gesture, setGesture] = useState<Gesture | null>(null);
+  const react = (act: Gesture["act"]) => setGesture((g) => ({ id: (g?.id ?? 0) + 1, act }));
   const talking = talk ? (talk.kind === "visita" ? talk.npc : talk.record.npc) : null;
 
   // quem tem a missão fica na praça; quem veio entregar uma recompensa também
@@ -66,6 +70,7 @@ export function VillageScreen() {
         count.current += 1;
         setTalk({ id: count.current, kind: "entrega", record });
         setSaved(record);
+        react("vitoria");
       } else {
         showToast({ tone: "info", message: record.status === "concluida" ? "Esta missão já tinha sido concluída." : "O prazo desta missão terminou." });
         setTalk(null);
@@ -89,20 +94,25 @@ export function VillageScreen() {
       setRequest(null);
       count.current += 1;
       setTalk({ id: count.current, kind: "entrega", record: request.record });
+      react("vitoria");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request, loaded.status, square]);
 
-  // a altura da caixa: a vila sobe o bastante para o morador não ficar atrás dela, e não volta a descer no meio da conversa
+  // a altura da caixa: a vila sobe o bastante para o morador não ficar atrás dela, e desce quando a caixa encolhe
   useEffect(() => {
     const el = box.current;
-    if (!el || !talk) return undefined;
-    const measure = () => setHeight((h) => Math.max(h, el.offsetHeight));
+    if (!el || !talk || arrived !== talking) return undefined;
+    const measure = () => setHeight(el.offsetHeight);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [talk]);
+  }, [talk, arrived, talking]);
+
+  useEffect(() => {
+    if (!talking) setArrived(null);
+  }, [talking]);
 
   useEffect(() => {
     if (!talk) return undefined;
@@ -136,18 +146,21 @@ export function VillageScreen() {
         </LoadingRegion>
       ) : (
         <>
-          <Praca here={square.here} notices={notices} talking={talking} dialogHeight={height} start={start} onPick={open} onLeave={() => talk?.kind !== "entrega" && close()} />
+          <Praca here={square.here} notices={notices} talking={talking} dialogHeight={height} start={start} gesture={gesture} onArrive={setArrived} onPick={open} onLeave={() => talk?.kind !== "entrega" && close()} />
           <nav className="village__nav" aria-label="Sair da vila">
             <a href={gameHref("onda")}>‹ Jogo</a>
             <a href={gameHref("missoes")}>Missões</a>
           </nav>
-          {talk ? (
+          {talk && arrived === talking ? (
             <div className="village__dialog" data-side={side ?? "baixo"} ref={box}>
               <TalkClose.Provider value={close}>
                 {talk.kind === "visita" ? (
                   <VillagerChat key={talk.id} npc={talk.npc} records={missions} onClose={close} />
                 ) : talk.kind === "oferta" ? (
-                  <MissionTalk key={talk.id} record={talk.record} records={missions} onAnswer={setSaved} onClose={close} />
+                  <MissionTalk key={talk.id} record={talk.record} records={missions} onAnswer={(now) => {
+                      setSaved(now);
+                      if (now.status === "aceita" || now.status === "recusada") react(now.status === "aceita" ? "concordar" : "recusar");
+                    }} onClose={close} />
                 ) : talk.kind === "andamento" ? (
                   <MissionCheck key={talk.id} record={talk.record} records={missions} busy={busy} onFinish={() => void finish(talk.record.id)} onClose={close} />
                 ) : (

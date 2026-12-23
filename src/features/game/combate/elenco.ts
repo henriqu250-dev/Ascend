@@ -48,9 +48,11 @@ export const CREATURES: Record<CreatureId, Creature> = {
   lich: { w: 155, h: 185, tall: 1.35, arrival: "acende" },
 };
 
-export const HERO = { lado: { file: "heroi-lado", w: 91, h: 217 }, frente: { file: "heroi-frente", w: 135, h: 224 } } as const;
+export const HERO = { lado: { file: "heroi-lado", w: 91, h: 217 }, frente: { file: "heroi-frente", w: 135, h: 224 }, costas: { file: "heroi-costas", w: 117, h: 220 } } as const;
 export const CAMPO = { file: "game/combate/campo.png", w: 1672, h: 941 } as const;
-export const artFile = (id: CreatureId | "heroi-lado" | "heroi-frente"): string => `game/combate/${id}.png`;
+export type HeroArt = (typeof HERO)[keyof typeof HERO]["file"];
+export const HERO_ART: readonly HeroArt[] = Object.values(HERO).map((h) => h.file);
+export const artFile = (id: CreatureId | HeroArt): string => `game/combate/${id}.png`;
 
 /** Tempos (ms do jogo). O golpe do ataque sai no meio dele; o "pouso" da entrada, quando toca o chão. */
 export const TIMES = { entrance: 640, land: 520, attack: 760, strike: 380, hit: 260, defeat: 620, exit: 460 } as const;

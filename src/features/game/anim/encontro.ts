@@ -9,6 +9,7 @@ import { Camera } from "./camera.ts";
 import { HERO_STATES } from "./clips/hero.ts";
 import { GameClock } from "./clock.ts";
 import { FxSystem, slashImpactDelay } from "./fx.ts";
+import { FALL_MS } from "../heroi/estados.ts";
 import { COMBO_GAP, STRIKE, type DefeatPlan, type StrikeStyle } from "./golpe.ts";
 import { clipDuration } from "./clip.ts";
 import { Animator } from "./machine.ts";
@@ -31,7 +32,9 @@ export const BOSS_KEY = "chefe";
 export type Cue =
   | { kind: "entrance"; key: string }
   | { kind: "bossIntro" }
-  | { kind: "charge"; keys: string[]; amount: number }
+  | { kind: "charge"; keys: string[]; amount: number | null }
+  /** A cobrança zerou a vida: o herói cai e se levanta. */
+  | { kind: "fall" }
   | { kind: "slash"; key: string; order: string[] }
   /** Golpe especial: o herói prepara por `ms` antes de bater. */
   | { kind: "windup"; key: string; ms: number }
@@ -351,12 +354,14 @@ export class EncounterDirector {
         return;
       }
       case "charge": {
-        const end = this.beginCharge(act, at);
-        if (end === null) {
+        const charged = this.beginCharge(act, at);
+        const end = charged ?? at + ACT_MS.charge;
+        if (charged === null) {
           // ninguém de ontem tem quadros próprios: a cobrança da fase 1 (só o dano no herói)
-          runner.cue({ kind: "charge", keys: act.keys, amount: act.amount }, at, now);
-          this.finishAt(act, at + ACT_MS.charge);
-        } else this.finishAt(act, end);
+          runner.cue({ kind: "charge", keys: act.keys, amount: act.amount || null }, at, now);
+        }
+        if (act.fell) this.schedule(end, (n) => runner.cue({ kind: "fall" }, end, n));
+        this.finishAt(act, end + (act.fell ? FALL_MS + 100 : 0));
         return;
       }
       case "bossDefeat": {
@@ -431,7 +436,7 @@ export class EncounterDirector {
     });
     if (cast2.length === 0) return null;
     this.chargeKeys = cast2.map((c) => c.key);
-    this.chargeAmount = act.amount;
+    this.chargeAmount = act.amount || null;
     let t0 = at + CHARGE_MS.stand;
     let end = t0;
     for (const c of cast2) {

@@ -5,9 +5,10 @@
 // Coordenadas em alturas do desenho: x a partir do centro (positivo para a direita do arquivo), y a partir dos pés (0) até
 // o topo (1). Puro: sem canvas.
 import { NPC_IDS, type NpcId } from "../../../domain/game/missoes.ts";
+import type { HeroPiece } from "../heroi/pecas.ts";
 import type { CreatureId } from "./elenco.ts";
 
-export type BodyId = CreatureId | NpcId | "heroi-lado" | "heroi-frente";
+export type BodyId = CreatureId | NpcId | "heroi-lado" | "heroi-frente" | "heroi-costas" | HeroPiece;
 
 export interface Motion {
   /** Tempo do jogo (ms), já com a fase de cada um. */
@@ -21,6 +22,17 @@ export interface Motion {
   step?: number;
   /** O golpe: de -1 (braço para trás) a 1 (braço à frente). */
   swing?: number;
+  /** Só o herói (heroi/estados.ts). Joelhos: 0 em pé, 1 agachado. */
+  crouch?: number;
+  /** Pernas abertas, uma à frente da outra (a base do golpe). */
+  stance?: number;
+  /** Braços para o alto (de frente). */
+  raise?: number;
+  /** Cabeça: positivo baixa, negativo levanta; `shake` vira para os lados. */
+  nod?: number;
+  shake?: number;
+  /** Virando de um desenho para o outro: a largura do corpo no meio da volta (1 = inteiro). */
+  turn?: number;
 }
 
 export interface P {
@@ -61,26 +73,109 @@ const breathe = (p: P, m: Required<Motion>, ms: number, amp: number): void => {
   p.y *= 1 + amp * s;
 };
 
+/** Joelhos: a perna dobra entre a bota e o quadril, e o corpo todo desce com ela; os pés não saem do chão. */
+function crouch(p: P, m: Required<Motion>, y: number): void {
+  if (m.crouch === 0) return;
+  p.y -= smooth(0.09, 0.27, y) * 0.115 * m.crouch;
+  p.x *= 1 + 0.2 * m.crouch * smooth(0.02, 0.12, y) * smooth(0.3, 0.16, y);
+}
+
+/** O quadril das duas pernas e o ombro do herói de lado, e até onde a perna abre. */
+const HIP = { perto: { x: -0.002, y: 0.235 }, longe: { x: 0.048, y: 0.24 } } as const;
+const SHOULDER = { x: -0.045, y: 0.435 };
+const OPEN = 0.62;
+
+/** Ângulo de cada perna: a passada, mais a base do golpe (a de trás fica, a da frente avança). */
+const legAngle = (m: Required<Motion>, far: boolean): number => {
+  const phase = m.step + (far ? Math.PI : 0);
+  return Math.sin(phase) * OPEN * (0.75 + 0.45 * m.run) * m.run + (far ? 0.62 : -0.5) * m.stance;
+};
+
+/** Com as pernas abertas o quadril desce: o pé de apoio continua no chão. */
+const hipDrop = (m: Required<Motion>): number => HIP.perto.y * (1 - Math.cos(Math.min(Math.abs(legAngle(m, false)), Math.abs(legAngle(m, true)))));
+
+const sideLeg = (far: boolean): Body => (p, m) => {
+  const hip = far ? HIP.longe : HIP.perto;
+  const phase = m.step + (far ? Math.PI : 0);
+  const a = legAngle(m, far);
+  const y = p.y;
+  // a perna que vem para a frente dobra o joelho; a sola assenta quando toca o chão
+  const knee = Math.max(0, Math.cos(phase)) * (0.5 + 0.65 * m.run) * m.run;
+  turn(p, hip.x, 0.07, -a * (0.35 + 0.5 * Math.min(1, m.stance)) + knee * 0.2, smooth(0.09, 0.05, y));
+  turn(p, hip.x, 0.15, -knee, smooth(0.175, 0.125, y));
+  turn(p, hip.x, hip.y, a, 1);
+  crouch(p, m, y);
+  p.y -= hipDrop(m);
+};
+
+const sideArm: Body = (p, m) => {
+  turn(p, SHOULDER.x, SHOULDER.y - 0.13, 0.35 * m.run + 0.25 * Math.max(0, -m.swing), smooth(0.33, 0.27, p.y));
+  turn(p, SHOULDER.x, SHOULDER.y, m.swing * 1.25 - Math.sin(m.step) * 0.62 * m.run, 1);
+  upper(p, m);
+};
+
+/** O que vale para tudo do quadril para cima: descer com as pernas e respirar. */
+function upper(p: P, m: Required<Motion>): void {
+  p.y -= 0.115 * m.crouch + hipDrop(m);
+  breathe(p, m, 2600, 0.009);
+}
+
 const heroSide: Body = (p, m) => {
   const { x, y } = p;
   // capa: presa no pescoço, a barra voa para trás na corrida
-  const cape = smooth(-0.02, -0.13, x) * smooth(0.52, 0.14, y) * smooth(0.02, 0.12, y);
-  p.x += cape * (wave(m.t, 1900, y * 5) * 0.022 - m.run * (0.16 + 0.03 * wave(m.t, 190, y * 9)));
-  p.y += cape * m.run * 0.1;
-  // braço, no ombro
-  const arm = smooth(0.09, 0.03, Math.abs(x + 0.045)) * smooth(0.5, 0.44, y) * smooth(0.2, 0.27, y);
-  turn(p, -0.045, 0.47, m.swing * 0.9 + Math.sin(m.step) * 0.5 * m.run, arm);
-  legs(p, m, 0.27, 0.02, 0.11);
-  turn(p, 0, 0.55, wave(m.t, 2600, 0.6) * 0.018 - m.swing * 0.08, smooth(0.52, 0.62, y));
+  const cape = smooth(-0.06, -0.15, x) * smooth(0.52, 0.14, y) * smooth(0.02, 0.12, y);
+  p.x += cape * (wave(m.t, 1900, y * 5) * 0.022 - m.run * (0.15 + 0.03 * wave(m.t, 190, y * 9)) - Math.max(0, m.lean) * 0.25);
+  p.y += cape * (m.run * 0.1 + Math.max(0, m.lean) * 0.12);
+  turn(p, 0, 0.55, wave(m.t, 2600, 0.6) * 0.018 - m.swing * 0.05 - m.nod * 0.3, smooth(0.52, 0.62, y));
+  p.x += smooth(0.55, 0.75, y) * m.shake * 0.025;
   // pontas do cabelo
   p.x += smooth(0.72, 1, y) * smooth(0.05, -0.2, x) * (wave(m.t, 1500, y * 6) * 0.008 - m.run * 0.03);
-  breathe(p, m, 2600, 0.009);
+  upper(p, m);
 };
 
+/** De frente ou de costas: um pé sai do chão por vez, os braços alternam e o corpo pesa para o lado do apoio. */
+function march(p: P, m: Required<Motion>, x: number, y: number): void {
+  if (m.run === 0) return;
+  const s = Math.sin(m.step);
+  const side = Math.tanh(x * 30);
+  p.y += smooth(0.25, 0.04, y) * Math.max(0, s * side) * 0.075 * m.run;
+  p.y += smooth(0.1, 0.16, Math.abs(x)) * smooth(0.22, 0.3, y) * smooth(0.5, 0.42, y) * -s * side * 0.03 * m.run;
+  p.x -= smooth(0.05, 0.6, y) * s * 0.022 * m.run;
+}
+
+const heroBack: Body = (p, m) => {
+  const { x, y } = p;
+  const cape = smooth(0.52, 0.12, y) * smooth(0.1, 0.2, y) * smooth(-0.14, -0.04, x);
+  p.x += cape * (wave(m.t, 2000, y * 5) * 0.02 + m.run * wave(m.t, 430, y * 7) * 0.03);
+  p.y += cape * m.run * 0.035;
+  march(p, m, x + 0.02, y);
+  crouch(p, m, y);
+  turn(p, 0, 0.55, wave(m.t, 2800) * 0.016, smooth(0.52, 0.62, y));
+  breathe(p, m, 2600, 0.01);
+};
+
+const HEAD = (y: number): number => smooth(0.52, 0.62, y);
+
 const heroFront: Body = (p, m) => {
-  const cape = smooth(0.13, 0.28, Math.abs(p.x)) * smooth(0.55, 0.12, p.y);
-  p.x += cape * wave(m.t, 2100, p.y * 5 + Math.sign(p.x)) * 0.024;
-  turn(p, 0, 0.55, wave(m.t, 3000) * 0.022, smooth(0.52, 0.62, p.y));
+  const [x0, y0] = [p.x, p.y];
+  const cape = smooth(0.17, 0.3, Math.abs(x0)) * smooth(0.55, 0.12, y0);
+  p.x += cape * (wave(m.t, 2100, y0 * 5 + Math.sign(x0)) * 0.024 + Math.sign(x0) * m.raise * 0.035);
+  march(p, m, x0, y0);
+  crouch(p, m, y0);
+  turn(p, 0, 0.55, wave(m.t, 3000) * 0.022, HEAD(y0));
+  p.y -= HEAD(y0) * m.nod * 0.035;
+  p.x += HEAD(y0) * m.shake * 0.03;
+  breathe(p, m, 2600, 0.011);
+};
+
+/** Os dois braços: giram no ombro, cada um para o seu lado, até o alto. */
+const frontArms: Body = (p, m) => {
+  const [x0, y0] = [p.x, p.y];
+  const s = x0 < 0 ? -1 : 1;
+  turn(p, s * 0.15, 0.33, s * m.raise * 0.45, smooth(0.36, 0.3, y0));
+  turn(p, s * 0.13, 0.405, s * m.raise * 2.1, 1);
+  if (m.raise < 0.5) march(p, m, x0, y0);
+  p.y -= 0.115 * m.crouch;
   breathe(p, m, 2600, 0.011);
 };
 
@@ -193,6 +288,15 @@ const boar = beast({ x: -0.18, y: 0.4 }, { x: 0.52, y: 0.5 }, 0.12);
 const BODIES: Record<BodyId, Body> = {
   "heroi-lado": heroSide,
   "heroi-frente": heroFront,
+  "heroi-costas": heroBack,
+  "heroi-lado#longe": sideLeg(true),
+  "heroi-lado#perto": sideLeg(false),
+  "heroi-lado#fundo": heroSide,
+  "heroi-lado#braco": sideArm,
+  "heroi-lado#ombro": heroSide,
+  "heroi-frente#fundo": heroFront,
+  "heroi-frente#bracos": frontArms,
+  "heroi-frente#ombros": heroFront,
   "slime-verde": slime,
   "slime-azul": slime,
   "slime-roxo": slime,
@@ -221,7 +325,7 @@ const BODIES: Record<BodyId, Body> = {
 
 /** Onde vai parar o ponto (x, y) do desenho neste instante. */
 export function deform(id: BodyId, x: number, y: number, m: Motion): P {
-  const full: Required<Motion> = { t: m.t, lean: m.lean ?? 0, squash: m.squash ?? 1, run: m.run ?? 0, step: m.step ?? 0, swing: m.swing ?? 0 };
+  const full: Required<Motion> = { t: m.t, lean: m.lean ?? 0, squash: m.squash ?? 1, run: m.run ?? 0, step: m.step ?? 0, swing: m.swing ?? 0, crouch: m.crouch ?? 0, stance: m.stance ?? 0, raise: m.raise ?? 0, nod: m.nod ?? 0, shake: m.shake ?? 0, turn: m.turn ?? 1 };
   const p = { x, y };
   BODIES[id](p, full);
   if (full.lean !== 0) {
@@ -233,5 +337,6 @@ export function deform(id: BodyId, x: number, y: number, m: Motion): P {
     p.y *= full.squash;
     p.x /= Math.sqrt(Math.max(0.2, full.squash));
   }
+  p.x *= full.turn;
   return p;
 }

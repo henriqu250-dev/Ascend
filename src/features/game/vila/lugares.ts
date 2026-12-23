@@ -33,7 +33,7 @@ export const SPOTS: readonly { x: number; y: number }[] = [
 ];
 
 /** Quem está no fundo da praça é menor; a proporção do desenho nunca muda. */
-const depth = (y: number): number => 0.72 + ((y - 590) / 280) * 0.3;
+export const depth = (y: number): number => 0.72 + ((y - 590) / 280) * 0.3;
 
 export interface World {
   /** A janela e a vila inteira, em pixels da tela. */

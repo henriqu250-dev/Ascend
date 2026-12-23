@@ -4,9 +4,9 @@
 
 ## Estado atual
 
-**Praça dinâmica (22/12/2026), no ramo local `jogo/vila-dinamica` (sai de `cf282b9`), aguardando a avaliação de Henrique.** De 1 a 3 moradores por vez, com chegadas a cada 2 a 4 horas gravadas no aparelho. Regras: `docs/rpg-etapa2.md`, "Quem aparece".
+**RPG, Etapa 4: protagonista e animações (23/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. `docs/rpg-etapa4.md`.
 
-**Vila com os moradores na praça (22/12/2026), no ramo local `jogo/vila-moradores` (sai de `adb655b`), aguardando a avaliação de Henrique antes de entrar em `jogo/progressao`.** Os dez NPCs ficam no cenário, o jogador toca em quem quiser, e a conversa abre numa caixa embaixo. Detalhes: `docs/rpg-etapa2.md`, "A praça".
+**Vila com moradores e praça dinâmica: aprovadas em 23/12/2026 e integradas em `jogo/progressao`** (`cf282b9`, `f9c5931`). Regras: `docs/rpg-etapa2.md`.
 
 **RPG, Etapa 3: combate (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Como funciona, valores e limitações: `docs/rpg-etapa3.md`.
 - **Combate em cartoon 2D**, com o campo, o herói, 20 inimigos e os 3 chefes da prancha oficial, no mesmo diretor de encontros.

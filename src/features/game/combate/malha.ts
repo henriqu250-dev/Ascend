@@ -1,5 +1,6 @@
 // Combate cartoon (RPG, Etapa 3): a camada dos personagens. Cada um é uma malha (corpos.ts diz para onde vai cada ponto),
 // desenhada com WebGL, que já vem no navegador, direto numa tela transparente entre o campo e os efeitos.
+import { piecesOf } from "../heroi/pecas.ts";
 import { deform, type BodyId, type Motion } from "./corpos.ts";
 
 const COLS = 22;
@@ -194,10 +195,12 @@ export class Mesh {
         gl.enable(gl.SCISSOR_TEST);
         gl.scissor(0, Math.max(0, Math.round(height - f.ground - cam.y)), width, height);
       }
-      paint(f.img, f.alpha ?? 1, f.flash ?? 0, (u, v) => {
-        const p = deform(f.id, (u - 0.5) * aspect, 1 - v, f.motion);
-        return { x: f.x + (f.flip ? -p.x : p.x) * f.height, y: f.y - p.y * f.height };
-      });
+      // quase todos são um desenho só; o herói é um boneco articulado
+      for (const { id, art } of piecesOf(f.id, f.img) ?? [{ id: f.id, art: f.img }])
+        paint(art, f.alpha ?? 1, f.flash ?? 0, (u, v) => {
+          const p = deform(id, (u - 0.5) * aspect, 1 - v, f.motion);
+          return { x: f.x + (f.flip ? -p.x : p.x) * f.height, y: f.y - p.y * f.height };
+        });
       if (f.ground !== undefined) gl.disable(gl.SCISSOR_TEST);
     }
   }

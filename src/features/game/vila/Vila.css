@@ -18,6 +18,8 @@
 }
 .square__world {
   position: relative;
+  /* embaixo da vila, enquanto ela sobe ou desce (sombra não cria área para rolar) */
+  box-shadow: 0 60vh 0 #2b1d3a;
   transition: transform 320ms ease-out;
 }
 .square__art,

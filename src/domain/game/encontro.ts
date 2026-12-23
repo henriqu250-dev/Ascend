@@ -31,11 +31,12 @@ export interface VisitInput {
   visible: readonly string[];
   boss: "lutando" | "derrotado" | null;
   /** Ontem: as tarefas perdidas (na ordem da onda) e quanto XP o dia tirou. */
-  yesterday: { missed: readonly string[]; loss: number } | null;
+  /** `fell`: a vida zerou (a queda da regra que já existia). */
+  yesterday: { missed: readonly string[]; loss: number; fell?: boolean } | null;
 }
 
 export type Act =
-  | { id: "cobranca"; kind: "charge"; keys: string[]; amount: number }
+  | { id: "cobranca"; kind: "charge"; keys: string[]; amount: number; fell?: boolean }
   | { id: "chefe:intro"; kind: "bossIntro" }
   | { id: `golpe:${string}`; kind: "strike"; key: string }
   | { id: "chefe:derrota"; kind: "bossDefeat" }
@@ -70,7 +71,7 @@ export function seenForDay(stored: EncounterSeen | null, dayKey: DayKey): Encoun
 export function planVisit(seen: EncounterSeen, input: VisitInput): Act[] {
   const acts: Act[] = [];
   const y = input.yesterday;
-  if (!seen.chargeShown && y && y.loss > 0) acts.push({ id: "cobranca", kind: "charge", keys: y.missed.slice(0, CHARGE_MAX), amount: y.loss });
+  if (!seen.chargeShown && y && (y.loss > 0 || y.fell)) acts.push({ id: "cobranca", kind: "charge", keys: y.missed.slice(0, CHARGE_MAX), amount: y.loss, ...(y.fell ? { fell: true } : {}) });
   if (input.boss === "lutando" && !seen.bossIntro) acts.push({ id: "chefe:intro", kind: "bossIntro" });
   const fallen = input.tasks.filter((t) => awaitingStrike(seen, t)).map((t) => t.key);
   const rank = (k: string) => {

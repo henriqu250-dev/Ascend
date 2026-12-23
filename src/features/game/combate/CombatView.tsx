@@ -17,7 +17,7 @@ import { loadFile } from "../sprites/assets.ts";
 import { BLEED, FightScene, type Art, type Fighter, type FightModel, type View } from "./cena.ts";
 import { SLOTS, SLOTS_WITH_BOSS } from "./disposicao.ts";
 import { Mesh } from "./malha.ts";
-import { artFile, CAMPO, creatureRig, type CreatureId } from "./elenco.ts";
+import { artFile, CAMPO, creatureRig, HERO_ART, type CreatureId } from "./elenco.ts";
 import "./Combate.css";
 
 const STATUS_LABEL: Record<TaskStatus, string> = { feito: "Derrubado", pendente: "De pé", perdido: "Perdido", coberto: "Coberto" };
@@ -41,7 +41,7 @@ function useArt(ids: readonly CreatureId[]): Art | null | "erro" {
   const [state, setState] = useState<{ sig: string; art: Art } | "erro" | null>(null);
   useEffect(() => {
     let alive = true;
-    const files: [string, string][] = [["campo", CAMPO.file], ["heroi-lado", artFile("heroi-lado")], ["heroi-frente", artFile("heroi-frente")]];
+    const files: [string, string][] = [["campo", CAMPO.file], ...HERO_ART.map((id): [string, string] => [id, artFile(id)])];
     for (const id of sig ? (sig.split("|") as CreatureId[]) : []) files.push([id, artFile(id)]);
     Promise.all(files.map(async ([id, file]) => [id, await loadFile(file)] as const)).then(
       (list) => alive && setState({ sig, art: new Map(list) }),
@@ -76,6 +76,8 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
     ];
   }, [tasks, game.missions, mission, today]);
 
+  const prev = state.days.length >= 2 ? state.days.at(-2)! : null;
+  const fell = prev?.knockedOut ? prev : null;
   const model = useMemo<FightModel>(() => {
     const fighters = new Map<string, Fighter>();
     for (const t of tasks) {
@@ -93,9 +95,9 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
       const e = enemyFor(AREA_STRENGTH[t.area], t.key, game.yesterday!.dayKey);
       yesterday.set(t.key, { key: t.key, id: e.id, name: e.name, strength: e.strength, xp: t.xp, coins: 0 });
     }
-    return { fighters, boss: boss?.kind ?? null, yesterday, clean, selected: null };
+    return { fighters, boss: boss?.kind ?? null, yesterday, clean, selected: null, fall: fell ? { xp: fell.xpFall } : null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, foes, today, game.yesterday, boss?.kind, clean]);
+  }, [tasks, foes, today, game.yesterday, boss?.kind, clean, fell]);
 
   // O diretor do encontro do dia: decide o que apresentar e lembra o que este aparelho já mostrou.
   const director = useMemo(() => encounterDirector(today, game.seen, (seen) => services.encounter.save(seen)), [today, game.seen, services]);
@@ -118,14 +120,13 @@ export function CombatView({ game, mission, calling }: { game: LoadedGame; missi
   }, [foes, room]);
   const waiting = foes.filter((f) => f.status === "pendente").length - visible.length;
 
-  const prev = state.days.length >= 2 ? state.days.at(-2)! : null;
   useEffect(() => {
     const input: VisitInput = {
       dayKey: today,
       tasks: foes.map((f) => ({ key: f.key, status: f.status })),
       visible: visible.map((f) => f.key),
       boss: boss ? boss.state : null,
-      yesterday: prev && game.yesterday && prev.xpLost + prev.hpLost > 0 ? { missed: [...model.yesterday.keys()], loss: prev.xpLost } : null,
+      yesterday: prev && game.yesterday && prev.xpLost + prev.hpLost > 0 ? { missed: [...model.yesterday.keys()], loss: prev.xpLost, fell: prev.knockedOut } : null,
     };
     director.sync(
       input,

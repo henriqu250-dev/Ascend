@@ -32,7 +32,7 @@ XP, moedas, vida, níveis, chefes a cada 10 níveis, dia perfeito, histórico e 
 
 ## Limitações
 
-- **Herói sem pose de ataque e sem arma na arte cartoon:** o golpe usa a pose de lado, com o corpo se movendo e o corte como efeito. Poses próprias são assunto da Etapa 4.
+- **Herói sem arma na arte cartoon:** o corte é um efeito. Os movimentos dele estão na Etapa 4 (`docs/rpg-etapa4.md`).
 - **Duas aranhas da prancha ficaram de fora:** elas se encostam e não dá para separar sem redesenhar.
 - **O bichinho não aparece no combate:** só existe em pixel art. Continua na Casa e na Lojinha.
 - **Casa, Equipamento e Lojinha** ainda são em pixel art (Etapa 6).

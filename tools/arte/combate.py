@@ -18,6 +18,7 @@ from npcs import cut
 CAST = {
     "heroi-frente": ((20, 60, 160, 293), []),
     "heroi-lado": ((156, 64, 256, 293), []),
+    "heroi-costas": ((250, 60, 374, 293), []),
     "slime-verde": ((10, 480, 116, 564), []),
     "slime-azul": ((114, 480, 220, 564), []),
     "slime-roxo": ((210, 480, 322, 564), []),

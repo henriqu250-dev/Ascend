@@ -5,12 +5,13 @@ import { BOSS_TITLES, STRENGTH, type Strength } from "../../../domain/game/besti
 import { BOSS_NAMES, type BossKind } from "../../../domain/game/rules.ts";
 import { plural } from "../../../domain/shared/format.ts";
 import { BOSS_KEY, CHARGE_PREFIX, encounterStats, type ActRunner, type Cue, type EncounterDirector } from "../anim/encontro.ts";
-import { heroAt, HIT_STOP_MS, type DefeatPlan, type StrikeStyle } from "../anim/golpe.ts";
+import { heroAt, HIT_STOP_MS, type StrikeStyle } from "../anim/golpe.ts";
+import { ATTACK, Hero, HURT_MS } from "../heroi/estados.ts";
 import type { MonsterActor } from "../anim/monstros/actor.ts";
 import type { Motion } from "./corpos.ts";
 import { assignSlots, fieldFor, heroWidth, placed, sizeOf, SLOTS, SLOTS_WITH_BOSS, type Field, type Spot } from "./disposicao.ts";
 import { Charge, easeIn, easeOut, Impact, INK, NameTag, overshoot, Puffs, Ribbon, Rising, Slash, Sparkles } from "./efeitos.ts";
-import { CAMPO, CREATURES, TIMES, type CreatureId } from "./elenco.ts";
+import { CAMPO, CREATURES, HERO, TIMES, type CreatureId, type HeroArt } from "./elenco.ts";
 import { drawStill, type Figure, type Mark, type Mesh } from "./malha.ts";
 
 export interface Fighter {
@@ -30,6 +31,8 @@ export interface FightModel {
   yesterday: ReadonlyMap<string, Fighter>;
   clean: boolean;
   selected: string | null;
+  /** A queda de ontem: o que ela tirou da barra de XP. */
+  fall: { xp: number } | null;
 }
 
 export type Art = ReadonlyMap<string, HTMLImageElement>;
@@ -74,6 +77,10 @@ interface Pose {
 
 /** Os lugares de cada um sobrevivem à tela recriada, como o diretor. */
 const seats = new WeakMap<EncounterDirector, Map<string, number>>();
+/** O herói também: ele não recomeça quando os dados mudam. */
+const heroes = new WeakMap<EncounterDirector, Hero>();
+/** Voltar para o lugar quando a luta é pulada no meio. */
+const RETREAT_MS = 320;
 
 export class FightScene implements ActRunner {
   model: FightModel;
@@ -83,8 +90,11 @@ export class FightScene implements ActRunner {
   private view: View = { W: 390, H: 780, dpr: 1 };
   /** Quem caiu nesta sequência, para a faixa do fim. */
   private tally = { n: 0, xp: 0, coins: 0 };
-  private heroHurt = -Infinity;
-  private cheer = -Infinity;
+  /** Onde o herói está agora, e de onde volta correndo se a luta parar no meio. */
+  private feet: Spot | null = null;
+  private retreat: (Spot & { t: number }) | null = null;
+  /** O último golpe já começado (instante do impacto). */
+  private lastHit = -Infinity;
 
   constructor(model: FightModel, director: EncounterDirector, art: Art) {
     this.model = model;
@@ -143,6 +153,7 @@ export class FightScene implements ActRunner {
     if (this.view.W === v.W && this.view.H === v.H && this.view.dpr === v.dpr) return;
     this.view = v;
     this.field = fieldFor(v.W, v.H);
+    this.feet = this.retreat = null;
   }
 
   // ---------- o quadro ----------
@@ -172,7 +183,9 @@ export class FightScene implements ActRunner {
       cast.push({ pose, id: b.id, h: b.h, w: b.w, key: a.key });
     }
     const hero = this.heroPose(T, motion, cast.length > 0);
-    cast.push({ pose: hero.pose, id: hero.id, h: this.field.tall * (hero.id === "heroi-frente" ? 224 / 217 : 1), w: heroWidth(this.field), key: "heroi" });
+    // os três desenhos do herói estão na mesma escala na prancha
+    const native = Object.values(HERO).find((x) => x.file === hero.id)!.h;
+    cast.push({ pose: hero.pose, id: hero.id, h: (this.field.tall * native) / HERO.lado.h, w: heroWidth(this.field), key: "heroi" });
     const base = (c: (typeof cast)[number]) => c.pose.y + (c.pose.air ?? 0);
     cast.sort((p, q) => base(p) - base(q) || (p.key === "heroi" ? 1 : -1));
 
@@ -193,7 +206,7 @@ export class FightScene implements ActRunner {
     }
     ctx.restore();
     if (!motion) return 0;
-    const busy = d.presenting || d.fx.busy(t) || d.camera.busy(now) || d.isFrozen(now) || t < this.cheer + 700;
+    const busy = d.presenting || d.fx.busy(t) || d.camera.busy(now) || d.isFrozen(now) || heroes.get(d)?.act !== "parado";
     return busy ? 60 : IDLE_FPS;
   }
 
@@ -370,41 +383,62 @@ export class FightScene implements ActRunner {
     }
   }
 
-  private heroPose(t: number, motion: boolean, foes: boolean): { id: "heroi-lado" | "heroi-frente"; pose: Pose } {
-    const { x, y } = this.field.hero;
-    if (!motion) return { id: foes ? "heroi-lado" : "heroi-frente", pose: { x, y, motion: { t: 0 } } };
-    const d = this.director;
-    const plan = d.strikes.find((p) => t >= p.go && t < p.home);
-    if (plan) return { id: "heroi-lado", pose: this.striking(plan, t) };
-    const c = (t - this.cheer) / 700;
-    if (c >= 0 && c < 1) {
-      const up = Math.abs(Math.sin(c * Math.PI * 2)) * this.field.tall * 0.16 * (1 - c * 0.4);
-      return { id: "heroi-frente", pose: { x, y: y - up, air: up, motion: { t, squash: 0.94 + (up / this.field.tall) * 0.8 } } };
-    }
-    const h = t - this.heroHurt;
-    if (h < 320) return { id: "heroi-lado", pose: { x: x - Math.sin((h / 320) * Math.PI) * this.field.tall * 0.09, y, flash: Math.max(0, 0.6 - h / 200), motion: { t, lean: -0.26 * (1 - h / 320), swing: -0.5 } } };
-    return { id: foes || d.presenting ? "heroi-lado" : "heroi-frente", pose: { x, y, motion: { t } } };
+  private hero(t: number): Hero {
+    let h = heroes.get(this.director);
+    if (!h) heroes.set(this.director, (h = new Hero("frente", t)));
+    return h;
   }
 
-  /** O herói durante um golpe: corre, prepara, bate (uma ou mais vezes) e volta. */
-  private striking(p: DefeatPlan, t: number): Pose {
-    const { x, y } = this.field.hero;
-    const at = heroAt([p], x, t, y);
-    const pose: Pose = { x: x + at.dx, y: y + at.dy, flip: at.flip, motion: { t } };
-    if (at.state === "andar") return { ...pose, motion: { t, run: 1, step: t * 0.021, lean: 0.17 } };
-    const hits = p.hits ?? [p.impact];
-    const next = hits.find((h) => t < h);
-    if (next !== undefined) {
-      const wait = next - t;
-      if (wait > 70) {
-        const ready = easeOut(Math.min(1, (t - p.arrive) / 220));
-        return { ...pose, x: pose.x - ready * 8, motion: { t, lean: -0.16 * ready, swing: -ready, squash: 1 - 0.07 * ready } };
+  /** Onde o herói está, o que faz e para onde olha: o roteiro é do diretor; a passagem de um estado ao outro, do herói. */
+  private heroPose(t: number, motion: boolean, foes: boolean): { id: HeroArt; pose: Pose } {
+    const home = this.field.hero;
+    if (!motion) return { id: foes ? "heroi-lado" : "heroi-frente", pose: { ...home, motion: { t: 0 } } };
+    const d = this.director;
+    const hero = this.hero(t);
+    const { tall } = this.field;
+    const plan = d.strikes.find((p) => t >= p.go && t < p.home);
+    let at: Spot = home;
+    if (plan) {
+      this.retreat = null;
+      const step = heroAt([plan], home.x, t, home.y);
+      at = { x: home.x + step.dx, y: home.y + step.dy };
+      if (step.state === "andar") {
+        hero.play("correr", t);
+        hero.look(step.flip ? "esquerda" : "direita", t);
+      } else {
+        hero.look("direita", t);
+        const next = (plan.hits ?? [plan.impact]).find((h) => h > this.lastHit && t >= h - ATTACK.strike);
+        if (next !== undefined) {
+          this.lastHit = next;
+          hero.play("atacar", next - ATTACK.strike, { restart: true });
+        } else if (t < (plan.hits?.[0] ?? plan.impact)) hero.play("preparar", t);
       }
-      const k = 1 - wait / 70;
-      return { ...pose, x: pose.x + lerp(-8, 14, k), motion: { t, lean: lerp(-0.16, 0.34, k), swing: lerp(-1, 1, k), squash: lerp(0.93, 1.04, k) } };
+    } else {
+      // a luta parou no meio (alguém tocou para pular): ele volta correndo, sem sumir de um lugar e aparecer no outro
+      if (!this.retreat && this.feet && Math.hypot(this.feet.x - home.x, this.feet.y - home.y) > tall * 0.3) this.retreat = { ...this.feet, t };
+      const k = this.retreat ? (t - this.retreat.t) / RETREAT_MS : 1;
+      if (this.retreat && k < 1) {
+        at = { x: lerp(this.retreat.x, home.x, k), y: lerp(this.retreat.y, home.y, k) };
+        hero.play("correr", t, { force: hero.act === "preparar" || hero.act === "atacar" });
+        hero.look("esquerda", t);
+      } else {
+        this.retreat = null;
+        if (hero.act === "correr" || hero.act === "preparar") hero.play("parado", t, { force: true });
+        hero.look(hero.act !== "vitoria" && (foes || d.presenting) ? "direita" : "frente", t);
+      }
     }
-    const rest = Math.min(1, (t - p.impact) / 260);
-    return { ...pose, x: pose.x + 14 * (1 - rest), motion: { t, lean: 0.34 * (1 - rest), swing: 1 - rest } };
+    this.feet = at;
+    for (const e of hero.update(t, at.x, at.y, tall)) {
+      if (e === "passo") d.fx.add(new Puffs(t, { x: at.x, y: at.y, spread: tall * 0.07, n: 3, seed: Math.floor(t), size: tall * 0.028, color: "#f3dcb2", rise: 0.1 }));
+      if (e === "caiu") {
+        d.camera.shake(performance.now(), 5 * this.view.dpr, 220);
+        d.fx.add(new Puffs(t, { x: at.x, y: at.y, spread: tall * 0.26, n: 5, seed: 9, size: tall * 0.05, color: "#f3dcb2", rise: 0.12 }));
+      }
+    }
+    const p = hero.pose(t);
+    const e = hero.anim.elapsed(t);
+    const flash = hero.act === "dano" ? Math.max(0, 0.42 - e / HURT_MS) : 0;
+    return { id: p.art, pose: { x: at.x + p.dx * tall, y: at.y - p.up * tall, air: p.up * tall, flip: p.flip, flash, motion: p.motion } };
   }
 
   // ---------- o diretor manda ----------
@@ -436,11 +470,17 @@ export class FightScene implements ActRunner {
       case "charge":
       case "chargeHit": {
         const { x, y } = this.field.hero;
-        this.heroHurt = t;
+        this.hero(t).play("dano", t, { restart: true });
         d.freeze(now, 60);
         d.camera.shake(now, 4 * k, 200);
         d.fx.add(new Impact(t, { x: x + tall * 0.1, y: y - tall * 0.45, r: tall * 0.3, seed: Math.floor(t) }));
         if (c.amount !== null) d.fx.add(new Rising(t, { x, y: y - tall * 1.05, text: `-${c.amount} XP`, color: "#ff7a86", size: 22 }));
+        return;
+      }
+      case "fall": {
+        const { fall } = this.model;
+        this.hero(t).play("derrota", t, { restart: true });
+        d.fx.add(new Ribbon(t, 1700, { W, y: this.view.H * 0.36, title: "Você caiu", line: fall && fall.xp > 0 ? `A vida zerou: -${fall.xp} XP` : "A vida zerou", dark: true }));
         return;
       }
       case "windup": {
@@ -542,7 +582,8 @@ export class FightScene implements ActRunner {
     this.tally = { n: 0, xp: 0, coins: 0 };
     const line = [xp > 0 ? `+${xp} XP` : "", coins > 0 ? `+${plural(coins, "moeda", "moedas")}` : ""].filter(Boolean).join("  ");
     this.director.fx.add(new Ribbon(t, 1500, { W: this.view.W, y: this.view.H * 0.36, title: this.model.clean ? "Onda limpa!" : "Vitória!", line, dark: false }));
-    this.cheer = t;
+    const hero = this.hero(t);
+    if (hero.play("vitoria", t, { restart: true })) hero.look("frente", t);
   }
 
   /** Tocar na tela durante a apresentação: pula o que falta. */

@@ -346,6 +346,31 @@ describe("missões da vila", () => {
       assert.ok((await people(page)).length <= 3);
     }));
 
+  test("o herói vai até o morador antes de a conversa abrir; com reduzir movimento, abre na hora", () =>
+    levelTwo(async (page) => {
+      await go(page, "#/jogo/vila");
+      await npc(page, "cavaleiro").waitFor();
+      const wait = async (id: string) => {
+        await npc(page, id).click();
+        const t0 = Date.now();
+        const early = await talk(page).count();
+        await talk(page).waitFor();
+        return { early, ms: Date.now() - t0 };
+      };
+      for (const motion of ["no-preference", "reduce"] as const) {
+        await page.emulateMedia({ reducedMotion: motion });
+        await setSquare(page, [["cavaleiro", 0], ["mago", 9]]);
+        await page.reload();
+        await npc(page, "cavaleiro").waitFor();
+        await page.waitForTimeout(500);
+        // de uma ponta da praça à outra
+        const trip = await wait("mago");
+        assert.equal(await page.locator(".talk__name").innerText(), "Mago");
+        if (motion === "reduce") assert.ok(trip.ms < 700, `${trip.ms} ms`);
+        else assert.ok(trip.early === 0 && trip.ms > 500 && trip.ms < 5000, JSON.stringify(trip));
+      }
+    }));
+
   test("a missão aceita segura o morador na praça por mais chegadas que passem, e dá para concluir", () =>
     levelTwo(async (page) => {
       await toOffer(page);
