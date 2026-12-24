@@ -18,10 +18,9 @@ export interface GameEventsRepository {
 export function createGameEventsRepository(db: Database): GameEventsRepository {
   const store = (tx: IDBTransaction) => tx.objectStore(STORES.gameEvents);
   const put = async (tx: IDBTransaction, events: readonly GameEvent[]) => {
-    for (const e of events) {
-      if (!isGameEvent(e)) throw new DbError("transaction-failed", "Evento do jogo inválido não pode ser salvo.");
-      await requestToPromise(store(tx).put(e));
-    }
+    if (!events.every((e) => isGameEvent(e))) throw new DbError("transaction-failed", "Evento do jogo inválido não pode ser salvo.");
+    // todos de uma vez: na primeira abertura depois da atualização pode ser um ano inteiro
+    await Promise.all(events.map((e) => requestToPromise(store(tx).put(e))));
   };
   return {
     async load() {
