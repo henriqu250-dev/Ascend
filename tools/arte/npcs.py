@@ -80,6 +80,10 @@ def cut(sheet: np.ndarray, box, holes, dark=False):
         # só o que toca o fundo: o que fica para dentro do contorno é do personagem
         for y, x in zip(*np.nonzero(nd.binary_propagation(~body, mask=~body | pale) & body)):
             alpha[y, x], color[y, x] = thinnest(rgb[y, x], bg[y, x])
+        # e, no primeiro ponto da borda, o cinza que é só o contorno preto misturado ao papel
+        first = body & nd.binary_dilation(~body, np.ones((3, 3))) & (alpha == 1) & (lum > 52) & (rgb.max(2) - rgb.min(2) < 34)
+        for y, x in zip(*np.nonzero(first)):
+            alpha[y, x], color[y, x] = thinnest(rgb[y, x], bg[y, x])
     a8 = np.round(alpha * 255)
     c8 = np.clip(np.round(color), 0, 255)
     back_on_sheet = c8 * (a8 / 255)[..., None] + bg * (1 - a8 / 255)[..., None]

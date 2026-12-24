@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { NPC_IDS } from "../../src/domain/game/missoes.ts";
-import { dialogSide, liftFor, placeOf, placesFor, scrollTo, SPOTS, VILLAGERS, worldFor } from "../../src/features/game/vila/lugares.ts";
+import { restNear } from "../../src/features/game/vila/caminho.ts";
+import { depth, dialogSide, liftFor, openingScroll, placeOf, reachFor, placesFor, scrollTo, SPOTS, VILLAGERS, worldFor } from "../../src/features/game/vila/lugares.ts";
 
 const VIEWS = [[390, 780], [320, 500], [740, 300], [1166, 768], [768, 960], [1920, 1080]] as const;
 
@@ -45,6 +46,21 @@ test("a câmera e a caixa deixam à vista quem fala", () => {
         const box = Math.min(W * (H < 480 ? 0.52 : 0.46), 560) + 14;
         assert.ok(side === "direita" ? x + p.width / 2 <= W - box : x - p.width / 2 >= box, `${npc} em ${W}×${H}`);
       }
+    }
+  }
+});
+
+test("ao entrar, o herói e quem ele procura aparecem inteiros na tela, com qualquer turma na praça", () => {
+  for (const [W, H] of [...VIEWS, [360, 676], [430, 868]] as const) {
+    const v = worldFor(W, H);
+    for (let turn = 0; turn < SPOTS.length; turn++) {
+      const here = NPC_IDS.slice(0, 4).map((npc, i) => ({ npc, spot: (i * 2 + turn) % SPOTS.length }));
+      const hero = restNear(here[0]!, here, reachFor(v));
+      const left = openingScroll(here[0]!, hero, v);
+      const half = 60 * depth(hero.y) * v.scale;
+      const p = placeOf(here[0]!, v);
+      assert.ok(hero.x * v.scale - half >= left && hero.x * v.scale + half <= left + W, `herói em ${W}×${H}, vez ${turn}`);
+      assert.ok(p.x - p.width / 2 >= left - 1 && p.x + p.width / 2 <= left + W + 1, `morador em ${W}×${H}, vez ${turn}`);
     }
   }
 });

@@ -20,7 +20,7 @@ export function prefersMotion(): boolean {
   return !(typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 
-export function GameCanvas({ label, painter, children }: { label: string; painter: Painter | null; children?: (s: Stage) => ReactNode }) {
+export function GameCanvas({ label, painter, minCss = 0, children }: { label: string; painter: Painter | null; /** Ver `stageFor`. */ minCss?: number; children?: (s: Stage) => ReactNode }) {
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
@@ -29,14 +29,14 @@ export function GameCanvas({ label, painter, children }: { label: string; painte
     const el = wrap.current;
     if (!el) return undefined;
     const measure = () => {
-      const next = stageFor(el.clientWidth, el.clientHeight, window.devicePixelRatio || 1);
+      const next = stageFor(el.clientWidth, el.clientHeight, window.devicePixelRatio || 1, minCss);
       setStage((cur) => (cur && next && cur.W === next.W && cur.H === next.H && cur.factor === next.factor && cur.dpr === next.dpr ? cur : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [minCss]);
 
   useEffect(() => {
     const c = canvas.current;
@@ -70,7 +70,7 @@ export function GameCanvas({ label, painter, children }: { label: string; painte
   }, [stage, painter]);
 
   return (
-    <div ref={wrap} className="pixel-stage">
+    <div ref={wrap} className="pixel-stage" data-scroll={minCss > 0 ? "" : undefined}>
       <canvas ref={canvas} role="img" aria-label={label} />
       {stage && children ? children(stage) : null}
     </div>

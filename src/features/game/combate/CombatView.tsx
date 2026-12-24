@@ -192,6 +192,10 @@ export function CombatView({ game, mission, calling, covered = false }: { game: 
   const describe = (f: Foe) => `${f.name}: ${f.from}, ${f.xp} XP, ${STATUS_LABEL[f.status].toLowerCase()}`;
   const toggle = (key: string) => setSelected((cur) => (cur === key ? null : key));
   const shown = new Set(visible.map((f) => f.key));
+  // o toque vai para quem se vê na frente: os botões seguem a mesma ordem do desenho, do fundo para a frente
+  const hits = foes
+    .map((f) => ({ f, box: shown.has(f.key) && stage.view ? (scene?.hitBox(f.key) ?? null) : null }))
+    .sort((a, b) => (scene ? scene.ground(a.f.key) - scene.ground(b.f.key) : 0));
 
   return (
     <div className="fight" data-ambiente={place} data-traje={scene ? outfitKey(scene.wardrobe.outfit) : undefined} data-companheiro={scene?.model.pet ?? undefined} ref={stage.box}>
@@ -238,8 +242,7 @@ export function CombatView({ game, mission, calling, covered = false }: { game: 
       ) : null}
       {scene && stage.view && !presenting ? <a className="game-hit fight__merchant" href={gameHref("loja")} aria-label="Mercador: ver a loja" style={scene.merchantBox() as CSSProperties} /> : null}
       {picked ? <button type="button" className="game-hit game-hit--backdrop" aria-label="Fechar detalhes do monstro" onClick={() => setSelected(null)} /> : null}
-      {foes.map((f) => {
-        const box = shown.has(f.key) && stage.view ? scene?.hitBox(f.key) : null;
+      {hits.map(({ f, box }) => {
         return (
           <button
             key={f.key}

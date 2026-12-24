@@ -13,7 +13,7 @@ export type NutritionSection = (typeof NUTRITION_SECTIONS)[number];
 export const TRAINING_SECTIONS = ["semana", "fichas", "historico", "exercicios", "sessao"] as const;
 export type TrainingSection = (typeof TRAINING_SECTIONS)[number];
 
-/** Jogo: a onda de hoje, o Equipamento (atalho da espada), a Casa (casinha), a Lojinha (barraquinha), a Evolução, as Missões e a Vila. */
+/** Jogo: a onda de hoje, o Equipamento (atalho da espada), a Casa (casinha), a loja do mercador, a Evolução, as Missões e a Vila. */
 export const GAME_SECTIONS = ["onda", "equipamento", "casa", "loja", "evolucao", "missoes", "vila", "inventario", "moedas"] as const;
 export type GameSection = (typeof GAME_SECTIONS)[number];
 

@@ -73,9 +73,9 @@ export function standBy(who: Standing, here: readonly Standing[], from: Point): 
   return cost(a) <= cost(b) ? a : b;
 }
 
-/** Onde esperar, perto de alguém e sem tapar ninguém. */
-export function restNear(near: Standing | null, here: readonly Standing[]): Point {
+/** Onde esperar, perto de alguém e sem tapar ninguém; `reach` = o mais longe dele que ainda cabe na mesma tela. */
+export function restNear(near: Standing | null, here: readonly Standing[], reach = Infinity): Point {
   const at = near ? SPOTS[near.spot]! : { x: 860, y: 900 };
-  const cost = (p: Point) => here.reduce((s, r) => s + overlap(p, r), 0) * 40 + far(p, at);
+  const cost = (p: Point) => here.reduce((s, r) => s + overlap(p, r), 0) * 40 + far(p, at) + (near && Math.abs(p.x - at.x) > reach ? 1e6 : 0);
   return [...REST].sort((a, b) => cost(a) - cost(b))[0]!;
 }

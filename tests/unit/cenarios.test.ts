@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { Lens, lensView } from "../../src/features/game/anim/camera.ts";
 import { AMBIENTES, available, battleOf, type AmbienteId } from "../../src/features/game/cenarios/ambientes.ts";
 import { waveAt } from "../../src/features/game/combate/cena.ts";
-import { fieldFor, petHeight, placed, sizeOf } from "../../src/features/game/combate/disposicao.ts";
+import { assignSlots, fieldFor, heroWidth, nearFor, petHeight, placed, sizeOf } from "../../src/features/game/combate/disposicao.ts";
 import { CREATURES, type CreatureId } from "../../src/features/game/combate/elenco.ts";
 import { PRANCHA } from "../../src/features/game/itens-arte/prancha.manifest.ts";
 
@@ -44,7 +44,7 @@ describe("onde acontece", () => {
       const wall = id === "masmorra" ? 355 / 469 : 335 / 469;
       for (const [W, H] of VIEWS) {
         // presa pelo chão: numa tela mais larga que a arte, a parede desce
-        const drawn = Math.max(H, (W / art!.w) * art!.h);
+        const drawn = Math.max(H, (W / art!.w) * art!.h) * nearFor(W, H, floor);
         const line = H - drawn * (1 - wall);
         const f = fieldFor(W, H, floor);
         for (const s of [f.hero, f.boss, ...f.slots, ...f.slotsWithBoss]) assert.ok(s.y >= line && s.y <= H * 0.97, `${id} em ${W}×${H}: ${s.y} (parede até ${line.toFixed(0)})`);
@@ -60,7 +60,7 @@ describe("onde acontece", () => {
         const half = (m.h * PRANCHA.mercador.w) / PRANCHA.mercador.h / 2;
         // com o braço aberto no aceno ele passa um pouco mais para a esquerda
         assert.ok(m.x - half * 1.25 >= 0 && m.x + half <= W && m.y - m.h > 0, `${id} ${W}×${H}`);
-        assert.ok(m.y >= env.floor.top * H - 1, `${id} ${W}×${H}: no chão`);
+        assert.ok(m.y >= H - H * nearFor(W, H, env.floor) * (1 - env.floor.top) - 1, `${id} ${W}×${H}: no chão`);
         assert.ok(f.stall.x > m.x + half, "a barraca fica ao lado");
         for (const c of Object.keys(CREATURES) as CreatureId[])
           for (const spot of CREATURES[c].tall > 1 ? [f.boss] : [...f.slots, ...f.slotsWithBoss]) {
@@ -71,6 +71,50 @@ describe("onde acontece", () => {
             assert.ok((wide * tall) / (half * 2 * m.h) <= 0.15, `${id} ${W}×${H}: ${c} cobre ${((100 * wide * tall) / (half * 2 * m.h)).toFixed(0)}% do mercador`);
           }
       }
+  });
+
+  test("de pé, a câmera chega perto na Masmorra e na Arena sem esconder a chama da tocha; deitada, e na Floresta, nada muda", () => {
+    for (const [W, H] of VIEWS) for (const id of ["floresta", "masmorra", "arena"] as const) assert.equal(nearFor(W, H, AMBIENTES[id].floor) > 1, W < H && id !== "floresta", `${id} ${W}×${H}`);
+    // a ponta da chama (y 130 de 469 na arte) abaixo do painel e dos botões do topo, que terminam em 112 px no celular
+    const { art, floor } = AMBIENTES.masmorra;
+    for (const [W, H] of [[390, 780], [430, 868]] as const) assert.ok(H * (1 - (1 - 130 / art!.h) * nearFor(W, H, floor)) >= 112, `${W}×${H}`);
+  });
+
+  test("o herói não tapa o mercador, e os pés dele ficam acima do cartão da Vila", () => {
+    for (const id of ["floresta", "masmorra", "arena"] as const)
+      for (const [W, H] of [...VIEWS, [360, 676], [430, 868]] as const) {
+        const f = fieldFor(W, H, AMBIENTES[id].floor);
+        const half = (f.merchant.h * PRANCHA.mercador.w) / PRANCHA.mercador.h / 2;
+        const wide = Math.max(0, Math.min(f.hero.x + heroWidth(f) / 2, f.merchant.x + half) - Math.max(f.hero.x - heroWidth(f) / 2, f.merchant.x - half));
+        const tall = Math.max(0, f.merchant.y - (f.hero.y - f.tall));
+        assert.ok((wide * tall) / (half * 2 * f.merchant.h) <= 0.3, `${id} ${W}×${H}: caixa coberta ${((100 * wide * tall) / (half * 2 * f.merchant.h)).toFixed(0)}%`);
+        if (W < H) assert.ok(f.hero.y <= H - 70, `${id} ${W}×${H}`);
+      }
+  });
+
+  test("com a masmorra cheia, dá para tocar em qualquer inimigo: ninguém fica com menos da metade da área livre", () => {
+    const weak = (Object.keys(CREATURES) as CreatureId[]).filter((c) => CREATURES[c].tall < 0.75);
+    for (const [W, H] of VIEWS) {
+      const f = fieldFor(W, H, AMBIENTES.masmorra.floor);
+      const at = assignSlots(new Map(), Array.from({ length: 6 }, (_, i) => ({ key: `${i}`, strength: i === 0 ? ("forte" as const) : ("normal" as const) })), 6);
+      for (let turn = 0; turn < weak.length; turn++) {
+        const boxes = [...at.entries()].map(([key, slot]) => {
+          const s = sizeOf(key === "0" ? "lobo-esquerda" : weak[(turn + Number(key)) % weak.length]!, f);
+          const p = placed(f.slots[slot]!, s.w, f);
+          const [w, h] = [Math.max(48, s.w * 0.92), Math.max(48, s.h)];
+          return { slot, ground: p.y, x: p.x - w / 2, y: p.y - s.hover - h, w, h };
+        }).sort((a, b) => a.ground - b.ground);
+        boxes.forEach((b, i) => {
+          let free = 0;
+          for (let u = 0.5; u < 10; u++)
+            for (let v = 0.5; v < 10; v++) {
+              const [x, y] = [b.x + (b.w * u) / 10, b.y + (b.h * v) / 10];
+              if (!boxes.slice(i + 1).some((o) => x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h)) free++;
+            }
+          assert.ok(free >= 50, `${W}×${H}, lugar ${b.slot}: ${free}% livre`);
+        });
+      }
+    }
   });
 
   test("o companheiro fica no chão, acima do cartão da Vila e longe dos inimigos", () => {

@@ -52,6 +52,9 @@ export function worldFor(W: number, H: number): World {
   return { W, H, scale, w: Math.round(VILA.w * scale), h: Math.round(VILA.h * scale) };
 }
 
+/** Meia largura do herói vestido e com a espada, em pixels da arte. */
+const HERO_HALF = 68;
+
 export interface Place {
   npc: NpcId;
   /** Pés, em pixels da tela, dentro da vila (a origem é o canto da arte). */
@@ -91,6 +94,18 @@ export function scrollTo(who: Standing, v: World, side: Side | null): number {
   const at = side === "direita" ? 0.26 : side === "esquerda" ? 0.74 : 0.5;
   return Math.round(clamp(placeOf(who, v).x - v.W * at, 0, Math.max(0, v.w - v.W)));
 }
+
+/** Ao entrar: o morador e o herói, os dois inteiros na tela. */
+export function openingScroll(who: Standing, hero: { x: number; y: number }, v: World): number {
+  const a = placeOf(who, v);
+  const half = HERO_HALF * depth(hero.y) * v.scale;
+  const x = hero.x * v.scale;
+  const [left, right] = [Math.min(a.x - a.width / 2, x - half), Math.max(a.x + a.width / 2, x + half)];
+  return Math.round(clamp((left + right) / 2 - v.W / 2, 0, Math.max(0, v.w - v.W)));
+}
+
+/** Até onde, na arte, o herói pode esperar para os dois caberem juntos na tela. */
+export const reachFor = (v: World): number => v.W / v.scale - 2 * HERO_HALF;
 
 /** Quanto a vila sobe para a caixa embaixo não cobrir o morador (o vão que sobra fica atrás da caixa). */
 export function liftFor(who: Standing, v: World, side: Side | null, dialogHeight: number): number {
