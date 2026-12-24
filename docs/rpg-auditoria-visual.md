@@ -1,6 +1,6 @@
 # Auditoria visual e funcional: as 12 correções (23/12/2026)
 
-Ramo local `jogo/auditoria-visual`, criado de `jogo/progressao`. Nenhuma arte foi redesenhada; dados, moedas, compras e backup não mudaram de formato.
+Feitas no ramo local `jogo/auditoria-visual` e integradas em `jogo/progressao` em 24/12/2026 (merge `716bb04`, sem conflitos). Nenhuma arte foi redesenhada; dados, moedas, compras e backup não mudaram de formato.
 
 | # | Defeito | Correção | Onde |
 | --- | --- | --- | --- |
@@ -32,3 +32,5 @@ Em 320 px de largura o painel ocupa quase um quarto da tela e ainda cobre a pont
 ## Testes
 
 `npm test` de uma cópia limpa: 791 de unidade e 288 no navegador, sem falhas. Dados de três versões anteriores (bancos 10 e 13) abertos sem perda. Inspeção nas nove telas, de 320 × 568 a 1920 × 1080. Na primeira rodada um teste falhou porque o histórico novo escrevia em todas as telas e às vezes cancelava um recarregar; agora só as telas da loja escrevem.
+
+Na integração, dois testes da demonstração dos exercícios falharam uma vez. A corrida era antiga (repetida também na versão anterior ao merge): o teste saía da tela antes de o app abrir a ficha recém-adicionada. Os testes agora esperam a ficha abrir (`8b376f1`), e a suíte foi refeita inteira.
