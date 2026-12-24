@@ -9,7 +9,7 @@ import { formatBytes, plural } from "../../src/domain/shared/format.ts";
 test("migrações começam em 1, são contíguas e a última define a versão atual", () => {
   assert.doesNotThrow(() => assertMigrationsValid(MIGRATIONS));
   assert.equal(LATEST_VERSION, MIGRATIONS.length);
-  assert.equal(LATEST_VERSION, 13);
+  assert.equal(LATEST_VERSION, 14);
   const broken = [MIGRATIONS[0], { ...MIGRATIONS[1], version: 3 }] as Migration[];
   assert.throws(() => assertMigrationsValid(broken), /fora de ordem/);
 });

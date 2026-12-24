@@ -42,7 +42,7 @@ async function fresh() {
   sv = {
     db, settings: await r("settingsRepository", "createSettingsRepository"), nutrition: await r("nutritionRepository", "createNutritionRepository"), training: await r("trainingRepository", "createTrainingRepository"),
     routine: await r("routineRepository", "createRoutineRepository"), game: await r("gameRepository", "createGameRepository"), gameDays: await r("gameDaysRepository", "createGameDaysRepository"),
-    gameJournal: await r("gameJournalRepository", "createGameJournalRepository"), encounter: await r("encounterRepository", "createEncounterRepository"), missions: await r("missionsRepository", "createMissionsRepository"),
+    gameJournal: await r("gameJournalRepository", "createGameJournalRepository"), encounter: await r("encounterRepository", "createEncounterRepository"), missions: await r("missionsRepository", "createMissionsRepository"), gameEvents: await r("gameEventsRepository", "createGameEventsRepository"),
   } as unknown as AppServices;
   clock("2026-12-14");
   await open(today);

@@ -408,6 +408,19 @@ export const MIGRATIONS: readonly Migration[] = [
       return data;
     },
   },
+  {
+    version: 14,
+    description: "Jogo: cria a store dos eventos das atividades, vazia. Nada é apagado; o jogo a completa ao abrir o app.",
+    upgrade(db) {
+      const store = db.createObjectStore("gameEvents", { keyPath: "id" });
+      store.createIndex("by_day", "dayKey");
+      store.createIndex("by_state", "state");
+    },
+    // Backups das versões 1–13 não têm eventos: a store ausente é tratada como vazia.
+    upgradeBackupData(data) {
+      return data;
+    },
+  },
 ];
 
 export const LATEST_VERSION: number = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

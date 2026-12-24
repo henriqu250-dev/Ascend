@@ -21,7 +21,7 @@ test("backup da v10: item sem atributo, curva por começar, nenhum dia gravado; 
   if (!r.ok) return;
   assert.deepEqual(r.backup.data.routineItems, [{ ...oldItem, attribute: null, activity: item.id }]);
   assert.deepEqual(r.backup.data.game, [{ ...oldGame, curveFrom: null }]);
-  assert.deepEqual([r.backup.data.gameDays, r.backup.data.routineChecks, r.backup.schemaVersion, r.backup.sourceSchemaVersion], [[], [check], 13, 10]);
+  assert.deepEqual([r.backup.data.gameDays, r.backup.data.routineChecks, r.backup.schemaVersion, r.backup.sourceSchemaVersion], [[], [check], 14, 10]);
 });
 
 test("ida e volta da v11 com os dias gravados; dia repetido ou quebrado é recusado", async () => {
@@ -47,7 +47,7 @@ test("v12: backup da v11 ganha a identidade de atividade; ida e volta com o diá
   const { activity: _i, ...oldItem } = item;
   const old = await read({ routineItems: [oldItem], routineChecks: [check], game: [newGameRecord("2026-12-15", NOW)] }, 11);
   assert.ok(old.ok, JSON.stringify(old));
-  if (old.ok) assert.deepEqual([old.backup.data.routineItems, old.backup.data.gameJournal, old.backup.schemaVersion], [[{ ...oldItem, activity: "r1" }], [], 13]);
+  if (old.ok) assert.deepEqual([old.backup.data.routineItems, old.backup.data.gameJournal, old.backup.schemaVersion], [[{ ...oldItem, activity: "r1" }], [], 14]);
 
   const day = { id: "dia:2026-12-18", kind: "dia", dayKey: "2026-12-18", changes: [{ activity: "r1", duty: { itemId: "r1", name: "Ler", times: 1 }, award: { key: "rotina:r1|2026-12-18", attribute: "sabedoria", xp: 10, checkId: "r1|2026-12-18", count: 1, task: { key: "rotina:r1", area: "rotina", name: "Ler", status: "feito", xp: 10 } } }] };
   const gone = { id: "atividade:velha", kind: "atividade", activity: "velha", names: ["faxina"], deletedOn: "2026-12-17" };
