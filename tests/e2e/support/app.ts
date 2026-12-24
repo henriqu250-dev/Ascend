@@ -57,3 +57,14 @@ export async function passOffer(page: Page | Frame): Promise<void> {
   await next.click();
   await page.locator(".talk").waitFor({ state: "detached" });
 }
+
+/**
+ * A folha que se fecha devolve a entrada dela no histórico um instante depois de sumir; navegar nesse meio-tempo seria
+ * desfeito. Com uma folha aberta de propósito, não espera. Uma página recarregada com a folha aberta fica com a entrada
+ * para sempre: aí segue depois de 2 s, porque não há volta a caminho.
+ */
+export async function sheetSettled(page: Page): Promise<void> {
+  // pergunta de fora da página: em alguns testes o relógio dela está parado
+  const leaving = () => page.evaluate(() => Boolean((history.state as Record<string, unknown> | null)?.ascendSheet) && document.querySelector("dialog[open]") === null).catch(() => false);
+  for (const end = Date.now() + 2000; Date.now() < end && (await leaving()); ) await new Promise((ok) => setTimeout(ok, 20));
+}

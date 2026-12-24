@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
-import { buildApp, screenTitle, waitForServiceWorkerControl } from "./support/app.ts";
+import { buildApp, screenTitle, waitForServiceWorkerControl, sheetSettled } from "./support/app.ts";
 import { auditLayout } from "./support/layout.ts";
 
 let browser: Browser;
@@ -35,6 +35,7 @@ after(async () => {
 
 const text = async (l: Locator) => (await l.innerText()).replace(/\s+/g, " ").trim();
 async function go(hash: string) {
+  await sheetSettled(page);
   const url = `${server.url}/${hash}`;
   if (page.url() === url) await page.reload();
   else await page.goto(url);
@@ -239,7 +240,7 @@ describe("Evolução", () => {
     await go("#/ajustes");
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exportar backup" }).click()]);
     const file = JSON.parse(readFileSync((await download.path())!, "utf8")) as { schemaVersion: number; content: { data: { gameDays: unknown[] } } };
-    assert.equal(file.schemaVersion, 13);
+    assert.equal(file.schemaVersion, 14);
     assert.deepEqual(file.content.data.gameDays, days);
     assert.deepEqual(await evolution(), before);
   });

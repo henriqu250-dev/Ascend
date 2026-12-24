@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
-import { buildApp } from "./support/app.ts";
+import { buildApp, sheetSettled } from "./support/app.ts";
 import { auditLayout } from "./support/layout.ts";
 
 let browser: Browser;
@@ -34,6 +34,7 @@ const text = async (l: Locator) => (await l.innerText()).replace(/\s+/g, " ").tr
 const sheet = (p: Page = page) => p.getByRole("dialog");
 
 async function go(hash: string, p: Page = page) {
+  await sheetSettled(p);
   const url = `${server.url}/${hash}`;
   if (p.url() === url) await p.reload();
   else await p.goto(url);

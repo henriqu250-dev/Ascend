@@ -36,6 +36,8 @@ export const STORES = {
   gameJournal: "gameJournal",
   /** Jogo (v13): as missões secundárias oferecidas, com o estado de cada uma. */
   missions: "missions",
+  /** Jogo (v14): um evento por atividade que rendeu algo, com o estado da luta dela. Não guarda XP nem moedas. */
+  gameEvents: "gameEvents",
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -65,6 +67,7 @@ export const BACKUP_STORES = [
   STORES.gameDays,
   STORES.gameJournal,
   STORES.missions,
+  STORES.gameEvents,
 ] as const;
 export type BackupStoreName = (typeof BACKUP_STORES)[number];
 

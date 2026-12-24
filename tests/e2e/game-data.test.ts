@@ -56,12 +56,12 @@ test("banco v9 vira v11: as stores do jogo nascem vazias, o item ganha só o atr
     const after = await storeNames("j-v9-v11");
     return { version: db.version, added: after.filter((s) => !before.includes(s)), item, items, empty, same: JSON.stringify(loaded) === JSON.stringify(record), backupGame: backup.counts.game, schema: backup.schemaVersion };
   });
-  assert.equal(r.version, 13);
-  assert.deepEqual(r.added, ["game", "gameDays", "gameJournal", "missions"]);
+  assert.equal(r.version, 14);
+  assert.deepEqual(r.added, ["game", "gameDays", "gameEvents", "gameJournal", "missions"]);
   assert.deepEqual(r.items, [{ ...r.item, attribute: null, activity: "r1" }], "a Rotina continua lá");
   assert.equal(r.empty, null, "o jogo só começa quando for ativado");
   assert.ok(r.same);
-  assert.equal(r.schema, 13);
+  assert.equal(r.schema, 14);
   assert.equal(r.backupGame, 1, "o registro vai no backup");
 });
 
@@ -143,7 +143,7 @@ test("banco v10 vira v11 sem perder nada; se a atualização falhar no meio, o b
   const each = Object.fromEntries(Object.entries(r.rows).map(([k, v]) => [k, [v]]));
   assert.ok(r.failed, "a falha simulada aconteceu");
   assert.deepEqual(r.after, { version: 10, data: each }, "nada mudou no banco antigo");
-  assert.equal(r.done.version, 13);
+  assert.equal(r.done.version, 14);
   assert.deepEqual(r.done.data, { ...each, routineItems: [{ ...r.rows.routineItems, attribute: null, activity: "r1" }], game: [{ ...r.rows.game, curveFrom: null }] });
   assert.deepEqual(r.done.days, []);
   assert.equal(r.done.game?.companion, "raposa");
@@ -210,7 +210,56 @@ test("banco v11 vira v12 sem perder nada: dias fechados, registro do jogo, itens
   const each = Object.fromEntries(Object.entries(r.rows).map(([k, v]) => [k, [v]]));
   assert.ok(r.failed);
   assert.deepEqual(r.untouched, each);
-  assert.equal(r.version, 13);
+  assert.equal(r.version, 14);
   assert.deepEqual(r.data, { ...each, routineItems: [{ ...r.rows.routineItems, activity: "r1" }] });
   assert.deepEqual(r.days, [r.rows.gameDays], "o dia fechado continua valendo");
+});
+
+// ---------- Etapa 7: banco v14 (eventos das atividades) ----------
+
+test("banco v13 vira v14 sem perder nada; se a atualização falhar no meio, fica como estava; duas abas conferindo ao mesmo tempo dão um evento de cada", async () => {
+  const r = await page.evaluate(async () => {
+    const x = (window as unknown as W).__harness;
+    const name = "j-v13-v14";
+    const at = "2026-12-23T12:00:00.000Z";
+    const rows = {
+      routineItems: { id: "r1", activity: "r1", name: "Ler", kind: "habito", period: "dia", times: 1, weekdays: null, dueWeekday: null, dueMonthDay: null, time: null, onceDate: null, attribute: null, order: 1, paused: false, createdAt: at, updatedAt: at },
+      routineChecks: { id: "r1|2026-12-23", itemId: "r1", periodKey: "2026-12-23", count: 1, lastDay: "2026-12-23", lastAt: at },
+      game: { id: "game", startDay: "2026-12-15", seen: { level: 7, swordTier: 2, armorTier: 3 }, pets: [], companion: null, curveFrom: "2026-12-15", createdAt: at, updatedAt: at },
+      trainingSessions: { id: "s1", dayKey: "2026-12-15", status: "concluido", exerciseIds: [], marca: "intacta" },
+      missions: { id: "missao:2026-12-22", marca: "intacta" },
+      gameJournal: { id: "dia:2026-12-23", marca: "intacta" },
+    } as const;
+    type Store = keyof typeof rows;
+    const names = Object.keys(rows) as Store[];
+    const dump = async (db: Awaited<ReturnType<typeof x.openDatabase>>) => Object.fromEntries(await Promise.all(names.map(async (s) => [s, await db.transaction([s], "readonly", (tx) => x.requestToPromise(tx.objectStore(s).getAll()))])));
+    const v13 = await x.openDatabase({ name, migrations: x.MIGRATIONS.slice(0, 13) });
+    await v13.transaction(names, "readwrite", async (tx) => {
+      for (const s of names) await x.requestToPromise(tx.objectStore(s).put(rows[s]));
+    });
+    v13.close();
+    const broken = [...x.MIGRATIONS.slice(0, 13), { ...x.MIGRATIONS[13]!, upgrade(db: IDBDatabase, tx: IDBTransaction) { x.MIGRATIONS[13]!.upgrade(db, tx); throw new Error("queda simulada no meio da atualização"); } }];
+    let failed = false;
+    await x.openDatabase({ name, migrations: broken }).then((d) => d.close(), () => { failed = true; });
+    const still = await x.openDatabase({ name, migrations: x.MIGRATIONS.slice(0, 13) });
+    const after = { version: still.version, data: await dump(still) };
+    still.close();
+    const a = await x.openDatabase({ name });
+    const b = await x.openDatabase({ name });
+    const done = { version: a.version, data: await dump(a), events: await x.createGameEventsRepository(a).load() };
+    const activity = { id: "rotina:r1|2026-12-24", category: "habito" as const, origin: "rotina" as const, name: "Ler", dayKey: "2026-12-24", at: "2026-12-24T12:00:00.000Z", foe: "rotina:r1", wave: true, xp: 10 };
+    const now = new Date("2026-12-24T12:01:00.000Z");
+    const [ra, rb] = [x.createGameEventsRepository(a), x.createGameEventsRepository(b)];
+    await Promise.all([ra.sync([activity], "2026-12-24", now), rb.sync([activity], "2026-12-24", now), ra.sync([activity], "2026-12-24", now)]);
+    await Promise.all([ra.present([activity.id], now), rb.present([activity.id], new Date(now.getTime() + 9000)), rb.sync([activity], "2026-12-24", now)]);
+    const events = await rb.load();
+    a.close();
+    b.close();
+    return { rows, failed, after, done, events };
+  });
+  const each = Object.fromEntries(Object.entries(r.rows).map(([k, v]) => [k, [v]]));
+  assert.ok(r.failed, "a falha simulada aconteceu");
+  assert.deepEqual(r.after, { version: 13, data: each }, "nada mudou no banco antigo");
+  assert.deepEqual(r.done, { version: 14, data: each, events: [] });
+  assert.deepEqual(r.events.map((e) => [e.id, e.state, e.shownAt]), [["rotina:r1|2026-12-24", "apresentado", "2026-12-24T12:01:00.000Z"]]);
 });

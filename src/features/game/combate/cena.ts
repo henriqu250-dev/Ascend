@@ -200,7 +200,7 @@ export class FightScene implements ActRunner {
     const d = this.director;
     const t = motion ? d.clockAt(now) : Number.MAX_SAFE_INTEGER;
     d.update(motion ? t : 0, now, this, motion);
-    if (motion && this.tally.n > 0 && !d.presenting) this.victory(t);
+    if (motion && this.tally.n > 0 && !d.presenting && !d.more) this.victory(t);
     const T = motion ? t : 0;
     const cam = motion ? d.camera.offset(now) : { x: 0, y: 0 };
     if (motion && !this.opened) {

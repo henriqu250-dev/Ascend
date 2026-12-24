@@ -4,6 +4,7 @@ import type { BackupLogRepository } from "../data/repositories/backupLogReposito
 import type { SquareRepository } from "../data/repositories/squareRepository.ts";
 import type { EncounterRepository } from "../data/repositories/encounterRepository.ts";
 import type { GameDaysRepository } from "../data/repositories/gameDaysRepository.ts";
+import type { GameEventsRepository } from "../data/repositories/gameEventsRepository.ts";
 import type { MissionsRepository } from "../data/repositories/missionsRepository.ts";
 import type { GameJournalRepository } from "../data/repositories/gameJournalRepository.ts";
 import type { GameRepository } from "../data/repositories/gameRepository.ts";
@@ -27,6 +28,7 @@ export interface AppServices {
   gameJournal: GameJournalRepository;
   /** As missões secundárias oferecidas. */
   missions: MissionsRepository;
+  gameEvents: GameEventsRepository;
   /** O que este aparelho já mostrou hoje na aba Jogo (fora do backup). */
   encounter: EncounterRepository;
   square: SquareRepository;

@@ -6,7 +6,7 @@ import type { Browser, BrowserContext, BrowserContextOptions, Page } from "playw
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
 import { auditLayout } from "./support/layout.ts";
-import { buildApp, waitForServiceWorkerControl } from "./support/app.ts";
+import { buildApp, waitForServiceWorkerControl, sheetSettled } from "./support/app.ts";
 
 let browser: Browser;
 let server: StaticServer;
@@ -20,6 +20,7 @@ after(async () => {
 });
 
 async function go(page: Page, hash: string) {
+  await sheetSettled(page);
   await page.goto(`${server.url}/${hash}`);
   await page.locator('[data-route="jogo"]').waitFor();
 }

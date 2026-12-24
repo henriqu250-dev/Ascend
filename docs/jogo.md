@@ -189,6 +189,10 @@ Um registro (`id: "game"`):
 
 Entra no backup. Um backup sem ele continua válido, e nesse caso o jogo começa do zero. Um registro de antes da lojinha (do aparelho ou de backup) é aceito e ganha `pets: []` e `companion: null`.
 
+### Eventos das atividades (store `gameEvents`, v14; Etapa 7, 24/12/2026)
+
+Um registro por recompensa ganha: identificador, categoria, origem, nome, dia, horário e estado da luta (`pendente`, `apresentado`, `encerrado`, `desfeito`). Serve para toda atividade feita hoje lutar uma vez, mesmo concluída antes de abrir o Jogo, e para as de dias passados serem encerradas sem aparecer. Não guarda nem decide XP e moedas. Entra no backup; um backup da v14 não abre em versões anteriores. Regras e limites: `docs/rpg-etapa7.md`.
+
 ### O que este aparelho já mostrou hoje (store `meta`, chave `game-encounter`)
 
 Monstros vivos, fase 1 (`docs/monstros-animacao.md`, seção 7.1). Um registro por aparelho, só do dia lógico de hoje

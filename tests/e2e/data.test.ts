@@ -38,10 +38,10 @@ describe("IndexedDB: schema e migrações", () => {
       db.close();
       return { version: db.version, stores, schema, install };
     });
-    assert.equal(r.version, 13);
-    assert.deepEqual(r.stores.sort(), ["backupLog", "customExercises", "dayMeals", "diets", "exercisePrefs", "foodPrefs", "foods", "game", "gameDays", "gameJournal", "mealPlan", "meta", "missions", "nutritionDays", "nutritionGoals", "nutritionPrefs", "routineChecks", "routineItems", "settings", "trainingPrefs", "trainingPrograms", "trainingSessions"]);
-    assert.equal(r.schema?.version, 13);
-    assert.deepEqual(r.schema?.history.map((h) => [h.from, h.to]), [[0, 13]]);
+    assert.equal(r.version, 14);
+    assert.deepEqual(r.stores.sort(), ["backupLog", "customExercises", "dayMeals", "diets", "exercisePrefs", "foodPrefs", "foods", "game", "gameDays", "gameEvents", "gameJournal", "mealPlan", "meta", "missions", "nutritionDays", "nutritionGoals", "nutritionPrefs", "routineChecks", "routineItems", "settings", "trainingPrefs", "trainingPrograms", "trainingSessions"]);
+    assert.equal(r.schema?.version, 14);
+    assert.deepEqual(r.schema?.history.map((h) => [h.from, h.to]), [[0, 14]]);
     assert.match(r.install?.installId ?? "", /^[0-9a-f-]{36}$/);
   });
 
@@ -60,11 +60,11 @@ describe("IndexedDB: schema e migrações", () => {
       v2.close();
       return { version: v2.version, settings, history: schema?.history.map((x) => [x.from, x.to]), stores };
     });
-    assert.equal(r.version, 13);
+    assert.equal(r.version, 14);
     assert.deepEqual(r.settings, { id: "app", displayName: "Ana", updatedAt: "2026-12-01T10:00:00.000Z", weekStartsOn: 1 });
     assert.deepEqual(r.history, [
       [0, 1],
-      [1, 13],
+      [1, 14],
     ]);
     assert.ok(r.stores.includes("backupLog"));
   });
@@ -137,7 +137,7 @@ describe("IndexedDB: schema e migrações", () => {
       return { notified, version: fresh.version, closedCode };
     });
     assert.equal(r.notified, true);
-    assert.equal(r.version, 13);
+    assert.equal(r.version, 14);
     assert.equal(r.closedCode, "closed");
   });
 });
@@ -239,7 +239,7 @@ describe("Alimentação no banco (v4)", () => {
       v4.close();
       return { version: v4.version, name: settings.displayName, foods: nutrition.foods.length, diets: nutrition.diets.length, plan: nutrition.plan.length, history: schema?.history.map((x) => [x.from, x.to]) };
     });
-    assert.deepEqual(r, { version: 13, name: "Fase Zero", foods: 0, diets: 0, plan: 0, history: [[0, 2], [2, 13]] });
+    assert.deepEqual(r, { version: 14, name: "Fase Zero", foods: 0, diets: 0, plan: 0, history: [[0, 2], [2, 14]] });
   });
 
   test("banco da Fase 1 (v3) com dados reais migra para a v4: o plano vira a dieta ativa, nada se perde", async () => {
@@ -267,7 +267,7 @@ describe("Alimentação no banco (v4)", () => {
       v4.close();
       return { all, records, history: schema?.history.map((x) => [x.from, x.to]), indexes };
     });
-    assert.deepEqual(r.history, [[0, 3], [3, 13]]);
+    assert.deepEqual(r.history, [[0, 3], [3, 14]]);
     assert.deepEqual(r.all.diets.map((d) => [d.id, d.name]), [["dieta-inicial", "Minha dieta"]]);
     assert.equal(r.all.prefs?.activeDietId, "dieta-inicial");
     // Salto v3 → v7 numa atualização só: as mudanças da v4 (dieta, medida) e da v7 (trocas) valem juntas.
@@ -403,7 +403,7 @@ describe("Backup na camada de dados", () => {
       db.close();
       return { name: restored.displayName, counts: file.counts };
     });
-    assert.deepEqual(r, { name: "Original", counts: { settings: 1, foods: 0, foodPrefs: 0, diets: 0, mealPlan: 0, dayMeals: 0, nutritionGoals: 0, nutritionPrefs: 0, nutritionDays: 0, customExercises: 0, exercisePrefs: 0, trainingPrograms: 0, trainingPrefs: 0, trainingSessions: 0, routineItems: 0, routineChecks: 0, game: 0, gameDays: 0, gameJournal: 0, missions: 0 } });
+    assert.deepEqual(r, { name: "Original", counts: { settings: 1, foods: 0, foodPrefs: 0, diets: 0, mealPlan: 0, dayMeals: 0, nutritionGoals: 0, nutritionPrefs: 0, nutritionDays: 0, customExercises: 0, exercisePrefs: 0, trainingPrograms: 0, trainingPrefs: 0, trainingSessions: 0, routineItems: 0, routineChecks: 0, game: 0, gameDays: 0, gameJournal: 0, missions: 0, gameEvents: 0 } });
   });
 
   test("restauração que falha no meio não altera os dados existentes", async () => {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { gameHref } from "../../../app/router.ts";
 import { useServices } from "../../../app/services.ts";
 import { AREA_STRENGTH, enemyFor, missionStrength } from "../../../domain/game/bestiario.ts";
+import type { EventOrigin } from "../../../domain/game/eventos.ts";
 import type { VisitInput } from "../../../domain/game/encontro.ts";
 import { leftUndone, type GameArea, type TaskStatus } from "../../../domain/game/engine.ts";
 import type { MissionRecord } from "../../../domain/game/missoes.ts";
@@ -29,6 +30,9 @@ import "./Combate.css";
 const STATUS_LABEL: Record<TaskStatus, string> = { feito: "Derrubado", pendente: "De pé", perdido: "Perdido", coberto: "Coberto" };
 const AREA_HREF: Record<GameArea, string> = { rotina: "#/rotina", treino: "#/treino", alimentacao: "#/alimentacao" };
 const AREA_LABEL: Record<GameArea, string> = { rotina: "Rotina", treino: "Treino", alimentacao: "Alimentação" };
+
+/** De que aba é cada evento que não é da onda (as missões têm o caminho delas). */
+const AREA_OF: Record<EventOrigin, GameArea> = { rotina: "rotina", treino: "treino", alimentacao: "alimentacao", vila: "rotina" };
 
 /** Uma atividade em campo: tarefa de uma aba ou missão da vila. */
 interface Foe {
@@ -86,11 +90,17 @@ export function CombatView({ game, mission, calling, covered = false }: { game: 
   const outfit = useMemo(() => outfitOf(wornOn(gearOf(game.record).changes, today)), [game.record, today]);
   const foes = useMemo<Foe[]>(() => {
     const quests = game.missions.filter((m) => (mission ? m.id === mission.id : false) || (m.status === "concluida" && m.completedOn === today));
+    // semanais, mensais, deveres pontuais e treinos de outros dias: também lutam quando são feitos, fora do placar
+    const others = game.events.filter((e) => !e.wave && e.category !== "missao");
     return [
       ...tasks.map((t): Foe => ({ key: t.key, name: t.name, from: AREA_LABEL[t.area], xp: t.xp, coins: 0, status: t.status, go: { href: AREA_HREF[t.area], label: `Abrir ${t.name} na aba ${AREA_LABEL[t.area]}`, text: `Ir para ${AREA_LABEL[t.area]}` } })),
       ...quests.map((m): Foe => ({ key: m.id, name: m.title, from: "Missão", xp: m.xp, coins: m.coins, status: m.status === "concluida" ? "feito" : "pendente", go: { href: gameHref("missoes"), label: `Abrir a missão ${m.title}`, text: "Ver missão" } })),
+      ...others.map((e): Foe => {
+        const area = AREA_OF[e.origin];
+        return { key: e.foe, name: e.name, from: AREA_LABEL[area], xp: e.xp, coins: 0, status: "feito", go: { href: AREA_HREF[area], label: `Abrir ${e.name} na aba ${AREA_LABEL[area]}`, text: `Ir para ${AREA_LABEL[area]}` } };
+      }),
     ];
-  }, [tasks, game.missions, mission, today]);
+  }, [tasks, game.missions, game.events, mission, today]);
 
   const prev = state.days.length >= 2 ? state.days.at(-2)! : null;
   const fell = prev?.knockedOut ? prev : null;
@@ -100,9 +110,11 @@ export function CombatView({ game, mission, calling, covered = false }: { game: 
       const e = enemyFor(AREA_STRENGTH[t.area], t.key, today);
       fighters.set(t.key, { key: t.key, id: e.id, name: e.name, strength: e.strength, xp: t.xp, coins: 0 });
     }
+    const others = new Map(game.events.map((e) => [e.foe, e]));
     for (const f of foes) {
       if (fighters.has(f.key)) continue;
-      const e = enemyFor(missionStrength(f), f.key, today);
+      const other = f.from === "Missão" ? undefined : others.get(f.key);
+      const e = enemyFor(other ? AREA_STRENGTH[AREA_OF[other.origin]] : missionStrength(f), f.key, today);
       fighters.set(f.key, { key: f.key, id: e.id, name: e.name, strength: e.strength, xp: f.xp, coins: f.coins });
     }
     const yesterday = new Map<string, Fighter>();
@@ -113,10 +125,20 @@ export function CombatView({ game, mission, calling, covered = false }: { game: 
     }
     return { fighters, boss: boss?.kind ?? null, yesterday, clean, selected: null, fall: fell ? { xp: fell.xpFall } : null, pet };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, foes, today, game.yesterday, boss?.kind, clean, fell, pet]);
+  }, [tasks, foes, game.events, today, game.yesterday, boss?.kind, clean, fell, pet]);
 
   // O diretor do encontro do dia: decide o que apresentar e lembra o que este aparelho já mostrou.
-  const director = useMemo(() => encounterDirector(today, game.seen, (seen) => services.encounter.save(seen)), [today, game.seen, services]);
+  // Primeiro o encontro, depois o evento: se o app fechar entre os dois, a próxima leitura do jogo conclui.
+  const director = useMemo(() => {
+    const due = new Map(game.events.filter((e) => e.state === "pendente").map((e) => [e.foe, e.id]));
+    return encounterDirector(today, game.seen, async (seen) => {
+      await services.encounter.save(seen);
+      const shown = [...due].filter(([foe]) => seen.statuses[foe] === "feito");
+      if (shown.length === 0) return;
+      await services.gameEvents.present(shown.map(([, id]) => id), new Date());
+      for (const [foe] of shown) due.delete(foe);
+    });
+  }, [today, game.seen, game.events, services]);
   const [presenting, setPresenting] = useState(director.presenting);
   useEffect(() => {
     setPresenting(director.presenting);
@@ -126,23 +148,37 @@ export function CombatView({ game, mission, calling, covered = false }: { game: 
     };
   }, [director]);
 
-  const room = boss?.state === "lutando" ? SLOTS_WITH_BOSS : SLOTS;
-  const visible = useMemo(() => {
+  // As lutas de hoje que faltam mostrar: quem já estava de pé primeiro, depois quem foi feito sem nunca aparecer.
+  const owed = useMemo(() => {
+    const due = game.events.filter((e) => e.state === "pendente" && director.seen.statuses[e.foe] !== "feito" && foes.some((f) => f.key === e.foe)).map((e) => e.foe);
+    const standing = (key: string) => director.seen.statuses[key] === "pendente";
+    return [...due.filter(standing), ...due.filter((k) => !standing(k))];
+    // a cada apresentação que termina, sai quem já caiu
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.events, foes, director, presenting]);
+  const still = !prefersMotion();
+  const { visible, arriving } = useMemo(() => {
     const pending = foes.filter((f) => f.status === "pendente");
     // a missão aceita sempre tem lugar em campo
     const quest = pending.filter((f) => f.from === "Missão");
-    const rest = pending.filter((f) => f.from !== "Missão").slice(0, Math.max(0, room - quest.length));
-    return pending.filter((f) => quest.includes(f) || rest.includes(f));
-  }, [foes, room]);
+    const room = (boss?.state === "lutando" ? SLOTS_WITH_BOSS : SLOTS) - quest.length;
+    // quem foi feito luta antes de os pendentes tomarem o campo; parado, não há luta para esperar
+    const arriving = still ? [] : owed.slice(0, Math.max(0, boss ? SLOTS_WITH_BOSS - quest.length : room));
+    const rest = pending.filter((f) => f.from !== "Missão").slice(0, Math.max(0, room - arriving.length));
+    return { visible: pending.filter((f) => quest.includes(f) || rest.includes(f)), arriving };
+  }, [foes, boss?.state, owed, still]); // eslint-disable-line react-hooks/exhaustive-deps
   const waiting = foes.filter((f) => f.status === "pendente").length - visible.length;
 
-  useEffect(() => {
+  // antes de pintar: entre um grupo de lutas e o seguinte, a tela não pisca
+  useLayoutEffect(() => {
     const input: VisitInput = {
       dayKey: today,
       tasks: foes.map((f) => ({ key: f.key, status: f.status })),
       visible: visible.map((f) => f.key),
       boss: boss ? boss.state : null,
       yesterday: prev && game.yesterday && prev.xpLost + prev.hpLost > 0 ? { missed: [...model.yesterday.keys()], loss: prev.xpLost, fell: prev.knockedOut } : null,
+      owed,
+      arriving,
     };
     director.sync(
       input,
@@ -150,7 +186,7 @@ export function CombatView({ game, mission, calling, covered = false }: { game: 
       director.peekTime(performance.now()),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [director, foes, visible, model, boss?.kind, boss?.state, prev, game.yesterday, today]);
+  }, [director, foes, visible, owed, arriving, model, boss?.kind, boss?.state, prev, game.yesterday, today]);
 
   // onde é a luta de hoje; sem a arte do lugar, na Floresta
   const place = available(battleOf({ boss: boss !== null, training: tasks.some((t) => t.area === "treino") }));

@@ -91,6 +91,7 @@ test("sequências sorteadas: XP e dias perfeitos iguais aos do modelo de referê
     let sv = good;
     const M = new Model();
     const trail: string[] = [];
+    const shown = new Set<string>();
     for (let step = 0; step < 45; step++) {
       const d = today();
       const items = all();
@@ -225,6 +226,16 @@ test("sequências sorteadas: XP e dias perfeitos iguais aos do modelo de referê
       const where = `rodada ${round}\n  ${trail.slice(-25).join("\n  ")}`;
       assert.deepEqual(g.days.flatMap((x) => x.awards.map((a) => `${x.dayKey} ${a.xp} ${a.attribute}`)).sort(), M.grants.map((x) => `${x.day} ${x.xp} ${x.attr}`).sort(), `XP, ${where}`);
       assert.deepEqual(g.state.days.filter((x) => x.outcome === "limpa").map((x) => x.dayKey), [...M.perfect, ...(M.isPerfect(today()) ? [today()] : [])].sort(), `dias perfeitos, ${where}`);
+      // Etapa 7: um evento por XP ganho, nem a mais nem a menos; a luta já apresentada não volta a ser devida.
+      const events = await good.gameEvents.load();
+      assert.deepEqual(events.filter((e) => e.state !== "desfeito" && e.dayKey <= today()).map((e) => `${e.dayKey} ${e.id}`).sort(), g.days.flatMap((x) => x.awards.map((w) => `${x.dayKey} ${w.key}`)).sort(), `eventos, ${where}`);
+      for (const e of events) assert.ok(e.state !== "pendente" || (e.dayKey === today() && e.shownAt === null), `pendente indevido: ${JSON.stringify(e)}, ${where}`);
+      const due = g.events.filter((e) => e.state === "pendente").map((e) => e.id);
+      for (const id of due) assert.ok(!shown.has(id), `luta repetida: ${id}, ${where}`);
+      if (due.length > 0 && rnd(2) === 0) {
+        await good.gameEvents.present(due, new Date());
+        for (const id of due) shown.add(id);
+      }
       if (seen && op === "virar") assert.equal(reads(g), reads(seen), `abrir deu algo, ${where}`);
       if (seen && op === "relógio") assert.equal(reads(g), reads(seen), `o relógio mudou algo, ${where}`);
       assert.deepEqual(await orphans(good), [], where);

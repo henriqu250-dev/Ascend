@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import type { Browser, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
-import { buildApp } from "./support/app.ts";
+import { buildApp, sheetSettled } from "./support/app.ts";
 
 let browser: Browser;
 let server: StaticServer;
@@ -34,6 +34,7 @@ class App {
     await this.page.locator(".evolution__level").waitFor();
   }
   async go(hash: string) {
+    await sheetSettled(this.page);
     await this.page.goto(`${server.url}/${hash}`);
     await this.page.waitForSelector(`[data-route="${hash.replace(/^#\//, "").split("/")[0]}"]`);
   }

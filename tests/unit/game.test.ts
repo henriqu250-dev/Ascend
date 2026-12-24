@@ -375,6 +375,6 @@ describe("jogo: registro e backup", () => {
     const old = await createBackupFile({ data: { settings: [defaultSettings(T0)] }, schemaVersion: 9, appVersion: "0.5.0-dev.3", now: T0 });
     const r9 = await readBackupFile(JSON.stringify(old));
     assert.ok(r9.ok);
-    if (r9.ok) assert.deepEqual([r9.backup.schemaVersion, r9.backup.data.game ?? []], [13, []]);
+    if (r9.ok) assert.deepEqual([r9.backup.schemaVersion, r9.backup.data.game ?? []], [14, []]);
   });
 });

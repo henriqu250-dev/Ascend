@@ -25,6 +25,8 @@ function downloadText(text: string, fileName: string): void {
 }
 
 export async function exportCurrentData(services: AppServices, now = new Date()): Promise<BackupLogEntry> {
+  // O que foi feito desde a última vez que o jogo foi lido também vai no arquivo.
+  await ensureGameDays(services, now);
   const file = await exportBackup(services.db, { appVersion: services.appVersion, now });
   const tz = deviceTimeZone();
   const fileName = backupFileName(dayKey(now, tz), formatTime(now, tz));
@@ -98,6 +100,7 @@ const STORE_LABELS: Record<string, { name: string; one: string; many: string }> 
   gameDays: { name: "Dias do jogo", one: "dia", many: "dias" },
   gameJournal: { name: "Diário do jogo", one: "registro", many: "registros" },
   missions: { name: "Missões da vila", one: "missão", many: "missões" },
+  gameEvents: { name: "Eventos do jogo", one: "evento", many: "eventos" },
 };
 
 export function storeLabel(store: string): { name: string; one: string; many: string } {
