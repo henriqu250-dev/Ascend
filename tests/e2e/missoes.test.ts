@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import type { Browser, BrowserContextOptions, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
-import { buildApp, waitForServiceWorkerControl } from "./support/app.ts";
+import { buildApp, waitForServiceWorkerControl, sheetSettled } from "./support/app.ts";
 
 let browser: Browser;
 let server: StaticServer;
@@ -21,6 +21,7 @@ after(async () => {
 const DESKTOP: BrowserContextOptions = { viewport: { width: 1366, height: 768 }, locale: "pt-BR", timezoneId: "America/Sao_Paulo" };
 
 async function go(page: Page, hash: string) {
+  await sheetSettled(page);
   await page.goto(`${server.url}/${hash}`);
   await page.waitForSelector(`[data-route="${hash.replace(/^#\//, "").split("/")[0]}"]`);
 }

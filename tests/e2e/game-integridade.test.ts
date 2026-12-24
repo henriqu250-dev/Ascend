@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import type { Browser, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
-import { buildApp } from "./support/app.ts";
+import { buildApp, sheetSettled } from "./support/app.ts";
 
 let browser: Browser;
 let server: StaticServer;
@@ -34,6 +34,7 @@ class App {
     await this.page.locator(".evolution__level").waitFor();
   }
   async go(hash: string) {
+    await sheetSettled(this.page);
     await this.page.goto(`${server.url}/${hash}`);
     await this.page.waitForSelector(`[data-route="${hash.replace(/^#\//, "").split("/")[0]}"]`);
   }
@@ -62,10 +63,6 @@ class App {
   async answer(which: RegExp) {
     await this.page.getByRole("dialog", { name: "É a mesma atividade?" }).getByRole("button", { name: which }).click();
   }
-  /** A folha fechada devolve a entrada dela no histórico logo depois; navegar antes disso seria desfeito. */
-  async settled() {
-    await this.page.waitForFunction(() => !(history.state as Record<string, unknown> | null)?.ascendSheet);
-  }
   async create(p: Period, name: string, o: { times?: number; attribute?: string; answer?: RegExp } = {}) {
     await this.tab(p);
     await this.page.getByRole("button", { name: "Novo hábito, dever ou lembrete" }).click();
@@ -75,7 +72,6 @@ class App {
     await this.sheet().getByRole("button", { name: "Salvar" }).click();
     if (o.answer) await this.answer(o.answer);
     await this.sheet().waitFor({ state: "hidden" });
-    await this.settled();
   }
   async edit(p: Period, name: string, o: { times?: number; attribute?: string; period?: Period; name?: string }) {
     await this.tab(p);
@@ -86,14 +82,12 @@ class App {
     if (o.attribute) await this.sheet().getByRole("button", { name: o.attribute, exact: true }).click();
     await this.sheet().getByRole("button", { name: "Salvar" }).click();
     await this.sheet().waitFor({ state: "hidden" });
-    await this.settled();
   }
   async pause(p: Period, name: string) {
     await this.tab(p);
     await this.item(name).locator(".routine__text").click();
     await this.sheet().getByRole("button", { name: "Pausar" }).click();
     await this.item(name).waitFor({ state: "detached" });
-    await this.settled();
   }
   async remove(p: Period, name: string) {
     await this.tab(p);
@@ -101,7 +95,6 @@ class App {
     await this.sheet().getByRole("button", { name: "Excluir" }).click();
     await this.page.getByRole("dialog", { name: /^Excluir/ }).getByRole("button", { name: "Excluir" }).click();
     await this.item(name).waitFor({ state: "detached" });
-    await this.settled();
   }
   /** Toca no check e espera ele ficar como pedido. */
   async tap(p: Period, name: string, want: "feito" | "vazio" | "parcial" = "feito") {

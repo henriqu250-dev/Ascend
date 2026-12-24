@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
-import { buildApp, screenTitle, waitForServiceWorkerControl } from "./support/app.ts";
+import { buildApp, screenTitle, waitForServiceWorkerControl, sheetSettled } from "./support/app.ts";
 import { auditLayout } from "./support/layout.ts";
 
 let browser: Browser;
@@ -35,6 +35,7 @@ after(async () => {
 
 const text = async (l: Locator) => (await l.innerText()).replace(/\s+/g, " ").trim();
 async function go(hash: string) {
+  await sheetSettled(page);
   const url = `${server.url}/${hash}`;
   if (page.url() === url) await page.reload();
   else await page.goto(url);

@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
-import { buildApp, waitForServiceWorkerControl } from "./support/app.ts";
+import { buildApp, waitForServiceWorkerControl, sheetSettled } from "./support/app.ts";
 import { auditLayout } from "./support/layout.ts";
 
 let browser: Browser;
@@ -37,6 +37,7 @@ after(async () => {
 });
 
 async function go(hash: string, p: Page = page) {
+  await sheetSettled(p);
   const url = `${server.url}/${hash}`;
   // Mesmo endereço: goto só trocaria o hash; recarrega para a tela ler o relógio simulado de novo.
   if (p.url() === url) await p.reload();
