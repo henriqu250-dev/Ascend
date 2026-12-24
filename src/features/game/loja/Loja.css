@@ -316,7 +316,8 @@
 .wares {
   display: grid;
   grid-auto-rows: 1fr; /* todos os cards com a altura do maior */
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  /* com a letra muito grande, uma coluna: em duas o nome e o preço não cabem */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(130px, 6.5rem)), 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -324,6 +325,7 @@
 }
 .ware {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto auto;
   box-sizing: border-box;
   width: 100%;
@@ -421,7 +423,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: max(38px, 1.75rem);
   padding: 2px 8px;
   background: linear-gradient(#ffd973, #f2b445);
   color: #2b1608;
@@ -995,7 +997,7 @@
 .bag__items {
   display: grid;
   grid-auto-rows: 1fr;
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(116px, 6rem)), 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -1010,6 +1012,7 @@
 .goods {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto auto;
   box-sizing: border-box;
   width: 100%;
@@ -1071,6 +1074,10 @@
 @container (max-width: 7.5rem) {
   .goods__count {
     top: calc(14px + 1.75rem);
+  }
+  .goods .goods__name {
+    padding-inline: 4px;
+    font-size: 0.875rem;
   }
   .ware .ware__price {
     gap: 4px;

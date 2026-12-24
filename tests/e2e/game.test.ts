@@ -283,8 +283,8 @@ describe("Jogo", () => {
     assert.equal(await sheet.getByRole("button", { name: "Faltam 2 moedas" }).isDisabled(), true, "1 moeda não compra o gato");
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "hidden" });
-    await cards.filter({ hasText: "Coruja Sábia" }).click();
-    const soon = page.getByRole("dialog", { name: "Coruja Sábia" });
+    await cards.filter({ hasText: "Pinguim de Gelo" }).click();
+    const soon = page.getByRole("dialog", { name: "Pinguim de Gelo" });
     await soon.getByText("Bloqueado: o preço ainda não foi definido.").waitFor();
     assert.equal(await soon.getByRole("button", { name: /Comprar|Faltam/ }).count(), 0);
     await page.keyboard.press("Escape");

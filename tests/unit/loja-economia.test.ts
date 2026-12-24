@@ -112,6 +112,17 @@ describe("conjunto de Aprendiz", () => {
     assert.deepEqual([wornOn(gearOf(r).changes, T0).armadura, wornOn(gearOf(r).changes, T0).chapeu], ["armadura", null]);
     assert.ok(isGameRecord(r));
   });
+  test("vestir uma peça de Aprendiz deixa um registro que a versão publicada antes desta também lê, sem gastar nem aparecer no extrato", () => {
+    // a regra dela: toda peça usada ou é a espada e a túnica, ou está entre as compradas
+    const readable = (r: GameRecord) => gearOf(r).changes.every((c) => c.item === null || ["espada", "armadura"].includes(c.item) || gearOf(r).bought.some((b) => b.id === c.item));
+    let r = setInUse(itemById("elmo-tecido"), fresh(), true, T0, NOW)!;
+    assert.ok(readable(r) && isGameRecord(r));
+    r = setInUse(itemById("elmo-tecido"), r, false, "2026-12-25", NOW)!;
+    r = setInUse(itemById("elmo-tecido"), r, true, "2026-12-26", NOW)!;
+    assert.ok(readable(r) && isGameRecord(r), "vestir de novo não repete a peça");
+    assert.deepEqual([spentOf(r), coinEntries([], [], r)], [0, []]);
+    assert.deepEqual(setInUse(itemById("espada"), setInUse(itemById("espada"), fresh(), false, T0, NOW)!, true, T0, NOW)!.gear!.bought, [], "a espada e a túnica não precisam disso");
+  });
   test("um registro das cópias de teste que comprou uma peça de Aprendiz continua abrindo, com o que foi pago", () => {
     const old: GameRecord = { ...fresh(), gear: { bought: [{ id: "armadura-tecido", price: 2, day: T0 }], changes: [{ slot: "armadura", item: "armadura-tecido", day: T0 }] } };
     assert.ok(isGearRecord(old.gear) && isGameRecord(old));

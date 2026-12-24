@@ -8,9 +8,9 @@ Pedida e aprovada por Henrique em 24/12/2026, no ramo local `jogo/economia-loja`
 - **Compras antigas:** a compra guarda o que foi pago (`price` no registro). Mudar a tabela não muda compra, extrato nem saldo de ninguém, e nada foi recalculado.
 - **Raridades:** cinco. Comum cinza, incomum verde, rara azul, épica roxa, lendária dourada. Só a cor da comum mudou (era amarronzada).
 - **Inicial não é raridade.** É uma etiqueta neutra para o que é do herói desde o começo: Espada de Treino, Túnica do Herói e as três peças de Aprendiz.
-- **Conjunto de Aprendiz:** do herói desde o começo, também para quem já jogava, sem gravar nada no registro (`starting` no catálogo). A Túnica continua sendo a roupa padrão.
+- **Conjunto de Aprendiz:** do herói desde o começo, também para quem já jogava, sem mexer no registro (`starting` no catálogo). A Túnica continua sendo a roupa padrão.
 - **Gato, Raposa, Dragão e Lobo:** preço de antes, sem raridade. **Pinguim e Tartaruga:** à espera, com "Preço a definir".
-- **Patinho, Capivara, Caramelo, Biscoito e Panda:** fora da loja. Antes apareciam nela como caixas fechadas, "A caminho"; agora não aparecem. Quem já tem o Patinho ou o Caramelo continua com eles no inventário e no Equipamento.
+- **Patinho, Capivara, Caramelo, Biscoito e Panda:** fora da loja. Antes apareciam nela como caixas fechadas, "A caminho"; agora não aparecem. Quem já tem o Patinho ou o Caramelo continua com eles no inventário e no Equipamento. A lista de companheiros do Equipamento não mudou: os cinco seguem nela, bloqueados.
 - **Nomes:** os do app. "Ouriço Cristalino" e "Espírito da Árvore", na tabela dele, são o Ouriço das Fadas e o Pequeno Treant.
 
 ## Preços e raridades
@@ -79,24 +79,25 @@ Pedida e aprovada por Henrique em 24/12/2026, no ramo local `jogo/economia-loja`
 
 ## Quanto tempo leva
 
-Simulado com o motor do jogo numa rotina fictícia (5 hábitos e 5 refeições por dia, 5 treinos por semana, 4 dias perfeitos por semana, cerca de 0,84 moeda por dia no ano). Sem missões e com todas as missões feitas:
+Simulado com o motor do jogo numa rotina fictícia (5 hábitos e 5 refeições por dia, 5 treinos por semana, 4 dias perfeitos por semana, três quartos das tarefas feitas nos outros dias, cerca de 0,84 moeda por dia no ano). Sem missões e com todas as missões feitas:
 
 | Item | Sem missões | Com missões |
 | --- | --- | --- |
-| Comum (8) | 8 dias | 6 dias |
-| Épico (44) | 43 dias | 30 dias |
-| Lendário (100) | 4 meses | 71 dias |
+| Comum (8) | 9 dias | 6 dias |
+| Épico (44) | 44 dias | 30 dias |
+| Lendário (100) | 109 dias | 71 dias |
 
 Quem quase nunca fecha um dia perfeito ganha muito menos, porque a maior parte das moedas vem do nível que o dia perfeito dá.
 
 ## Dados e versões
 
 - Uma peça de Aprendiz comprada numa cópia de teste (onde já teve preço) continua válida no registro, com o que foi pago.
-- Um backup com uma peça de Aprendiz equipada sem ter sido comprada é recusado, com aviso, por versões do app anteriores a esta.
+- A peça de Aprendiz entra em `gear.bought` com preço 0 na primeira vez que é vestida. Não gasta nada nem aparece no extrato. É o que permite à versão publicada em 24/12/2026 (`8058994`) ler o registro e o backup: ela só aceita peça usada que esteja entre as compradas.
 
 ## Tela
 
 - Os cards de uma aba têm todos a altura do maior, na loja e no inventário, com a faixa do preço numa linha só e um respiro entre o nome e ela.
+- Com a letra muito grande em tela estreita, os cards ficam numa coluna só.
 - Com letra grande em tela estreita, a quantidade desce para não ficar por cima da raridade (isso já acontecia antes).
 
 ## Falta definir

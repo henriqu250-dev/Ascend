@@ -65,7 +65,7 @@ export interface Item {
   rarity: Rarity | null;
   /** Tem desenho oficial no estilo do jogo. Sem ele, não está à venda. */
   drawn: boolean;
-  /** Do herói desde o começo, sem passar pelo registro; nunca está à venda. */
+  /** Do herói desde o começo; nunca está à venda. */
   starting?: true;
   /** O conjunto da peça. */
   set?: ArmorSet;
@@ -159,7 +159,7 @@ export function wornOn(changes: readonly EquipChange[], day: DayKey): Record<Slo
 const hasKeys = (o: Record<string, unknown>, keys: string): boolean => Object.keys(o).sort().join(",") === keys;
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** O que nunca esteve à venda em versão nenhuma. As peças de Aprendiz já tiveram preço nas cópias de teste: quem as comprou continua com o registro válido. */
+/** O que nunca entra em `bought`. As peças de Aprendiz já tiveram preço nas cópias de teste: quem as comprou continua com o registro válido. */
 const NEVER_SOLD: readonly GearId[] = ["espada", "armadura"];
 
 export function isGearRecord(v: unknown): v is GearRecord {
@@ -218,11 +218,16 @@ export function setInUse(item: Item, r: GameRecord, on: boolean, day: DayKey, no
   if (!slot) return null;
   const gear = gearOf(r);
   if ((wornOn(gear.changes, day)[slot] === item.id) === on) return r;
+  // a peça de Aprendiz entra no registro na primeira vez que é vestida, de graça: a versão publicada em 24/12/2026 só lê
+  // um registro em que toda peça usada (fora a espada e a túnica) está entre as compradas
+  const id = item.id;
+  const listed = NEVER_SOLD.includes(id) || gear.bought.some((b) => b.id === id);
+  const bought = listed ? gear.bought : [...gear.bought, { id, price: 0, day }];
   // relógio adiantado e corrigido: o que foi trocado "no futuro" neste espaço dá lugar à escolha de agora
   const kept = gear.changes.filter((c) => c.slot !== slot || c.day < day);
   const value = on ? item.id : null;
   const changes = wornOn(kept, day)[slot] === value ? kept : [...kept, { slot, item: value, day }].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
-  return { ...r, gear: { ...gear, changes }, updatedAt: at };
+  return { ...r, gear: { bought, changes }, updatedAt: at };
 }
 
 /** O que o equipamento dá no total. Só entram efeitos já definidos: a força dos recordes com uma espada na mão, e a proteção das ondas limpas com uma armadura. */

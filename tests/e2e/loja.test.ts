@@ -324,7 +324,7 @@ describe("loja e equipamento", { concurrency: false }, () => {
 
   test("cada aba mostra os preços e as raridades do catálogo, com a cor de cada uma; inicial não é raridade; os sem desenho não aparecem", () =>
     withPage(async (page) => {
-      await seed(page, 150 * 60);
+      await seed(page, 150 * 60, { pets: ["patinho"] });
       await balance(page, "60");
       const colors = new Map<string, Set<string>>();
       for (const [tab, category] of [["Espadas", "arma"], ["Elmos", "elmo"], ["Armaduras", "armadura"], ["Botas", "botas"], ["Companheiros", "companheiro"]] as const) {
@@ -360,6 +360,11 @@ describe("loja e equipamento", { concurrency: false }, () => {
       await card(page, "Companheiros", /^Épica Fênix Bebê 56 moedas$/).click();
       assert.equal(await page.locator("dialog[open] .rarity").innerText(), "Épica");
       assert.match((await page.locator("dialog[open]").innerText()).replace(/\s+/g, " "), /Seu saldo 60 → 4 moedas/);
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+      // quem já tinha um dos que saíram da loja continua com ele
+      await go(page, "#/jogo/inventario");
+      await card(page, "Tudo", /^Patinho Companheiro Descansando/).waitFor();
     }));
 
   test("comprar uma espada: dois toques seguidos gastam uma vez só, ela já vem equipada, sai uma linha no extrato e tudo continua sem internet", () =>
@@ -421,6 +426,7 @@ describe("loja e equipamento", { concurrency: false }, () => {
     }));
 
   for (const [name, options, font] of [
+    ["320 com letra enorme", { viewport: { width: 320, height: 568 }, locale: "pt-BR" }, "24px"],
     ["320 com letra grande", { viewport: { width: 320, height: 568 }, locale: "pt-BR" }, "20px"],
     ["320", { viewport: { width: 320, height: 568 }, locale: "pt-BR" }, ""],
     ["390", MOBILE, ""],
@@ -429,7 +435,7 @@ describe("loja e equipamento", { concurrency: false }, () => {
   ] as [string, BrowserContextOptions, string][]) {
     test(`os cards têm todos a mesma altura em cada aba e no inventário, sem texto cortado nem etiqueta por cima de outra: ${name}`, () =>
       withPage(async (page) => {
-        await seed(page, 900, { bought: ["espada-celestial", "elmo-magico", "armadura-cacador", "botas-couro"], pets: ["coruja", "gato"], companion: "coruja" });
+        await seed(page, 900, { bought: ["espada-celestial", "elmo-magico", "armadura-cacador", "botas-couro"], pets: ["coruja", "lobo", "slime"], companion: "coruja" });
         if (font) await page.addInitScript((f) => addEventListener("DOMContentLoaded", () => (document.documentElement.style.fontSize = f)), font);
         await page.reload();
         await balance(page, "6");
@@ -454,7 +460,11 @@ describe("loja e equipamento", { concurrency: false }, () => {
                 const texts = [...c.querySelectorAll<HTMLElement>(".rarity, .inicial, .goods__count, .ware__name, .goods__name, .goods__kind, .ware__price, .goods__state")];
                 for (const t of texts) {
                   const r = t.getBoundingClientRect();
-                  if (t.scrollWidth > t.clientWidth + 1 || r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) out.push(`cortado: ${t.textContent}`);
+                  // o texto em si, e não só a caixa: o card esconde o que passa da borda
+                  const range = document.createRange();
+                  range.selectNodeContents(t);
+                  const ink = range.getBoundingClientRect();
+                  if (ink.left < box.left || ink.right > box.right || t.scrollWidth > t.clientWidth + 1 || r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) out.push(`cortado: ${t.textContent}`);
                 }
                 texts.forEach((a, i) =>
                   texts.slice(i + 1).forEach((b) => {
