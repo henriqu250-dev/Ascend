@@ -33,6 +33,10 @@ export interface VisitInput {
   /** Ontem: as tarefas perdidas (na ordem da onda) e quanto XP o dia tirou. */
   /** `fell`: a vida zerou (a queda da regra que já existia). */
   yesterday: { missed: readonly string[]; loss: number; fell?: boolean } | null;
+  /** Feitas hoje com a luta por mostrar, mesmo que nunca tenham sido vistas de pé (Etapa 7). Sem isso, só cai quem foi visto. */
+  owed?: readonly string[];
+  /** As de `owed` com lugar em campo agora; as outras esperam a vez. */
+  arriving?: readonly string[];
 }
 
 export type Act =
@@ -67,19 +71,35 @@ export function seenForDay(stored: EncounterSeen | null, dayKey: DayKey): Encoun
   return stored && stored.dayKey === dayKey ? stored : emptySeen(dayKey);
 }
 
-/** Os atos desta visita, em ordem: cobrança, chefe, golpes, derrota do chefe, entradas. */
+/** A luta que falta mostrar de quem foi feita sem nunca ter sido vista de pé. */
+const unseen = (seen: EncounterSeen, input: VisitInput, key: string): boolean =>
+  seen.statuses[key] === undefined && (input.owed?.includes(key) ?? false) && input.tasks.some((t) => t.key === key && t.status === "feito");
+
+/** Pode levar o golpe agora: foi vista de pé, ou acabou de ter a vez dela em campo. */
+export const canFall = (seen: EncounterSeen, input: VisitInput, key: string): boolean =>
+  input.tasks.some((t) => t.key === key && awaitingStrike(seen, t)) || ((input.arriving?.includes(key) ?? false) && unseen(seen, input, key));
+
+/** Pode entrar em campo agora: está pendente com lugar, ou já foi feita e chega para lutar. */
+export const canEnter = (seen: EncounterSeen, input: VisitInput, key: string): boolean =>
+  !seen.entered.includes(key) && (input.visible.includes(key) || ((input.arriving?.includes(key) ?? false) && unseen(seen, input, key)));
+
+/** Ainda há lutas esperando lugar em campo. */
+export const moreToCome = (seen: EncounterSeen, input: VisitInput): boolean => (input.owed ?? []).some((k) => !input.arriving?.includes(k) && unseen(seen, input, k));
+
+/** Os atos desta visita, em ordem: cobrança, chefe, chegada de quem já foi feita, golpes, derrota do chefe, entradas. */
 export function planVisit(seen: EncounterSeen, input: VisitInput): Act[] {
   const acts: Act[] = [];
   const y = input.yesterday;
   if (!seen.chargeShown && y && (y.loss > 0 || y.fell)) acts.push({ id: "cobranca", kind: "charge", keys: y.missed.slice(0, CHARGE_MAX), amount: y.loss, ...(y.fell ? { fell: true } : {}) });
   if (input.boss === "lutando" && !seen.bossIntro) acts.push({ id: "chefe:intro", kind: "bossIntro" });
-  const fallen = input.tasks.filter((t) => awaitingStrike(seen, t)).map((t) => t.key);
+  for (const key of input.arriving ?? []) if (!input.visible.includes(key) && canEnter(seen, input, key)) acts.push({ id: `entrada:${key}`, kind: "entrance", key });
+  const fallen = input.tasks.filter((t) => canFall(seen, input, t.key)).map((t) => t.key);
   const rank = (k: string) => {
     const i = seen.order.indexOf(k);
     return i < 0 ? seen.order.length + fallen.indexOf(k) : i;
   };
   for (const key of [...fallen].sort((a, b) => rank(a) - rank(b))) acts.push({ id: `golpe:${key}`, kind: "strike", key });
-  if (input.boss === "derrotado" && !seen.bossDefeatShown) acts.push({ id: "chefe:derrota", kind: "bossDefeat" });
+  if (input.boss === "derrotado" && !seen.bossDefeatShown && !moreToCome(seen, input)) acts.push({ id: "chefe:derrota", kind: "bossDefeat" });
   for (const key of input.visible) if (!seen.entered.includes(key)) acts.push({ id: `entrada:${key}`, kind: "entrance", key });
   return acts;
 }
@@ -127,7 +147,8 @@ export function observe(seen: EncounterSeen, input: VisitInput): EncounterSeen {
 /** Pular ou "reduzir movimento": tudo o que a visita apresentaria passa a contar como mostrado. */
 export function finishAll(seen: EncounterSeen, input: VisitInput): EncounterSeen {
   let s = seen;
-  for (const act of planVisit(s, input)) s = markStarted(s, act, input);
+  const all = { ...input, arriving: input.owed };
+  for (const act of planVisit(s, all)) s = markStarted(s, act, all);
   return observe(s, input);
 }
 

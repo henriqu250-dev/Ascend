@@ -3,7 +3,7 @@
 // câmera, os efeitos, o herói, os atores dos monstros e a fila de atos da visita (cobrança, chefe, golpes, derrota do
 // chefe, entradas), um por vez. Cada ato conta como mostrado quando começa e é gravado no aparelho. Os efeitos de
 // cada momento ficam com quem pinta (ActRunner); o diretor só decide o que acontece e quando.
-import { finishAll, markStarted, mergeSeen, observe, planVisit, type Act, type EncounterSeen, type VisitInput } from "../../../domain/game/encontro.ts";
+import { canEnter, canFall, finishAll, markStarted, mergeSeen, moreToCome, observe, planVisit, type Act, type EncounterSeen, type VisitInput } from "../../../domain/game/encontro.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
 import { Camera, Lens } from "./camera.ts";
 import { HERO_STATES } from "./clips/hero.ts";
@@ -21,8 +21,8 @@ export const CHARGE_PREFIX = "ontem:";
 /** Cobrança com quadros: de pé antes do 1º ataque, intervalo entre o fim de um ataque e o próximo, folga no fim. */
 export const CHARGE_MS = { stand: 300, between: 150, after: 120 } as const;
 
-/** Duração de cada ato (ms do jogo). A entrada de quem tem quadros próprios dura o que o rig diz (MonsterRig.entranceMs). */
-export const ACT_MS = { first: 250, entrance: 520, bossIntro: 520, charge: 1100, bossDefeat: 700, rest: 200 } as const;
+/** Duração de cada ato (ms do jogo). `clear`: o campo se esvazia antes de as próximas lutas de hoje chegarem. A entrada de quem tem quadros próprios dura o que o rig diz (MonsterRig.entranceMs). */
+export const ACT_MS = { first: 250, entrance: 520, bossIntro: 520, charge: 1100, bossDefeat: 700, rest: 200, clear: 900 } as const;
 /** Golpes um a um, no máximo; os que sobram se desfazem juntos. */
 export const STRIKES_ONE_BY_ONE = 3;
 /** O ator do chefe. */
@@ -103,7 +103,7 @@ export class EncounterDirector {
   onPresentingChange: ((presenting: boolean) => void) | null = null;
 
   private seenNow: EncounterSeen;
-  private readonly persist: (seen: EncounterSeen) => Promise<unknown>;
+  private persist: (seen: EncounterSeen) => Promise<unknown>;
   private clock: GameClock | null = null;
   private input: VisitInput | null = null;
   private cast: Cast | null = null;
@@ -139,6 +139,16 @@ export class EncounterDirector {
 
   get presenting(): boolean {
     return this.presentingNow;
+  }
+
+  /** Há lutas de hoje que ainda vão ter a vez delas, depois das que estão em campo. */
+  get more(): boolean {
+    return this.input !== null && moreToCome(this.seenNow, this.input);
+  }
+
+  /** Quem guarda o registro daqui em diante (os dados do jogo foram relidos). */
+  keepWith(persist: (seen: EncounterSeen) => Promise<unknown>): void {
+    this.persist = persist;
   }
 
   /** Os monstros de ontem na cobrança (chaves "ontem:..."), na ordem dos lugares da fileira da frente. */
@@ -190,9 +200,14 @@ export class EncounterDirector {
   /** Os dados mudaram: planeja o que falta apresentar (sem repetir nada) e acerta os atores. */
   sync(input: VisitInput, cast: Cast, t: number): void {
     if (input.dayKey !== this.dayKey) throw new Error(`dados de outro dia (${input.dayKey}) para o diretor de ${this.dayKey}`);
+    const wasIdle = this.queue.length === 0 && this.current === null;
+    // um grupo de lutas que continua o anterior não ganha outros golpes um a um
+    if (wasIdle && !this.more) this.strikesInRun = 0;
     this.input = input;
     this.cast = cast;
-    const wasIdle = this.queue.length === 0 && this.current === null;
+    // quem saiu do dia não espera mais o golpe
+    for (const key of this.awaiting) if (!input.tasks.some((x) => x.key === key)) this.awaiting.delete(key);
+    if (this.more) this.finishedStill = false;
     for (const act of planVisit(this.seenNow, input)) {
       if (this.known.has(act.id)) continue;
       this.known.add(act.id);
@@ -228,7 +243,7 @@ export class EncounterDirector {
   private syncBoss(input: VisitInput, cast: Cast, t: number): void {
     const boss = this.actors.get(BOSS_KEY);
     const defeatPending = this.queue.some((a) => a.kind === "bossDefeat") || this.current?.act.kind === "bossDefeat";
-    const wanted = cast.boss !== null && (input.boss === "lutando" || defeatPending);
+    const wanted = cast.boss !== null && (input.boss === "lutando" || defeatPending || (input.boss === "derrotado" && !this.seenNow.bossDefeatShown));
     if (!wanted) {
       if (boss && (boss.state === "idle" || boss.state === "hidden")) this.actors.delete(BOSS_KEY);
       return;
@@ -329,9 +344,9 @@ export class EncounterDirector {
     const s = this.seenNow;
     switch (act.kind) {
       case "entrance":
-        return inp.visible.includes(act.key) && !s.entered.includes(act.key) && this.actors.has(act.key);
+        return canEnter(s, inp, act.key) && this.actors.has(act.key);
       case "strike":
-        return inp.tasks.some((x) => x.key === act.key && x.status === "feito") && s.statuses[act.key] === "pendente";
+        return canFall(s, inp, act.key);
       case "bossIntro":
         return inp.boss === "lutando" && !s.bossIntro;
       case "bossDefeat":
@@ -343,7 +358,7 @@ export class EncounterDirector {
 
   private begin(act: Act, at: number, now: number, runner: ActRunner): void {
     this.mark(act);
-    if (act.kind !== "strike") this.strikesInRun = 0;
+    if (act.kind !== "strike" && !(act.kind === "entrance" && this.awaiting.has(act.key))) this.strikesInRun = 0;
     switch (act.kind) {
       case "entrance": {
         const a = this.actors.get(act.key)!;
@@ -395,7 +410,7 @@ export class EncounterDirector {
       }
       runner.cue({ kind: "rest", keys: rest, order }, at, now);
       for (const k of rest) this.knockOut(k, at, order);
-      this.finishAt(act, at + ACT_MS.rest);
+      this.finishAt(act, at + (this.more ? ACT_MS.clear : ACT_MS.rest));
       return;
     }
     this.strikesInRun += 1;
@@ -423,7 +438,7 @@ export class EncounterDirector {
       this.knockOut(act.key, impact, order);
     });
     this.busyUntil = Math.max(this.busyUntil, plan.home);
-    this.finishAt(act, Math.max(go + STRIKE.gap, plan.home + 80));
+    this.finishAt(act, Math.max(go + STRIKE.gap, plan.home + 80, this.more ? impact + ACT_MS.clear : 0));
   }
 
   /**
@@ -527,6 +542,7 @@ let active: EncounterDirector | null = null;
 export function encounterDirector(dayKey: DayKey, seen: EncounterSeen, persist: (seen: EncounterSeen) => Promise<unknown>): EncounterDirector {
   if (active && active.dayKey === dayKey) {
     active.adopt(seen);
+    active.keepWith(persist);
     return active;
   }
   const next = new EncounterDirector(dayKey, seen, persist);
