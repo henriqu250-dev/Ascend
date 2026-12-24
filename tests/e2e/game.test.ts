@@ -276,7 +276,7 @@ describe("Jogo", () => {
       "Raposa Mágica 3 moedas",
       "Pequeno Dragão 10 moedas",
       "Lobo Companheiro 15 moedas",
-      "Coruja Sábia Preço a definir",
+      "Rara Coruja Sábia 24 moedas",
     ]);
     await page.getByRole("button", { name: /^Gato Místico/ }).click();
     const sheet = page.getByRole("dialog", { name: "Gato Místico" });

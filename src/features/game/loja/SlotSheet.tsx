@@ -5,7 +5,7 @@ import type { DayKey } from "../../../domain/time/dates.ts";
 import { BottomSheet } from "../../../ui/index.ts";
 import { IconCheck, IconLock } from "../../../ui/icons.ts";
 import type { LoadedGame } from "../load.ts";
-import { ItemAction, ItemDetails, RarityTag, shortEffect } from "./ItemSheet.tsx";
+import { ItemAction, ItemDetails, ItemTag, shortEffect } from "./ItemSheet.tsx";
 import { ItemArt } from "./Shell.tsx";
 import { useItemUse } from "./uso.ts";
 
@@ -74,7 +74,7 @@ export function SlotSheet({ place, game, today, onClose, onChanged, onUsed }: Pr
           />
           <div className="chosen" data-status={s.kind}>
             <h3 className="ficha__name">{item.name}</h3>
-            <RarityTag item={item} />
+            <ItemTag item={item} />
             <p>{shortEffect(item, game.state)}</p>
           </div>
         </>

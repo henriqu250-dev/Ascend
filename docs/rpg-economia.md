@@ -1,0 +1,104 @@
+# Economia da loja
+
+Pedida e aprovada por Henrique em 24/12/2026, no ramo local `jogo/economia-loja` (sai de `8058994`). Preços e raridades moram em `src/domain/game/precos.ts`; nada paralelo foi criado, o banco não mudou de versão e o que dá moeda continua igual.
+
+## Decisões
+
+- **Preços:** a tabela original dele dividida por 5, em todos os itens. Todos os preços originais são múltiplos de 5, então a divisão é exata e as proporções são as mesmas.
+- **Compras antigas:** a compra guarda o que foi pago (`price` no registro). Mudar a tabela não muda compra, extrato nem saldo de ninguém, e nada foi recalculado.
+- **Raridades:** cinco. Comum cinza, incomum verde, rara azul, épica roxa, lendária dourada. Só a cor da comum mudou (era amarronzada).
+- **Inicial não é raridade.** É uma etiqueta neutra para o que é do herói desde o começo: Espada de Treino, Túnica do Herói e as três peças de Aprendiz.
+- **Conjunto de Aprendiz:** do herói desde o começo, também para quem já jogava, sem gravar nada no registro (`starting` no catálogo). A Túnica continua sendo a roupa padrão.
+- **Gato, Raposa, Dragão e Lobo:** preço de antes, sem raridade. **Pinguim e Tartaruga:** à espera, com "Preço a definir".
+- **Patinho, Capivara, Caramelo, Biscoito e Panda:** fora da loja. Antes apareciam nela como caixas fechadas, "A caminho"; agora não aparecem. Quem já tem o Patinho ou o Caramelo continua com eles no inventário e no Equipamento.
+- **Nomes:** os do app. "Ouriço Cristalino" e "Espírito da Árvore", na tabela dele, são o Ouriço das Fadas e o Pequeno Treant.
+
+## Preços e raridades
+
+| Item | Categoria | Raridade | Antes no app | Tabela original | Agora |
+| --- | --- | --- | --- | --- | --- |
+| Espada de Treino | Arma | Inicial (não é raridade) | do herói | 0 | do herói, não se vende |
+| Espada Curta de Ferro | Arma | Comum | sem preço | 40 | 8 |
+| Espada de Aço Medieval | Arma | Incomum | sem preço | 75 | 15 |
+| Lâmina Élfica | Arma | Incomum | sem preço | 95 | 19 |
+| Espada do Cavaleiro | Arma | Rara | sem preço | 140 | 28 |
+| Lâmina Rúnica Sombria | Arma | Épica | sem preço | 220 | 44 |
+| Espada Cristalina Gélida | Arma | Épica | sem preço | 250 | 50 |
+| Espada de Fogo Vulcânico | Arma | Épica | sem preço | 250 | 50 |
+| Espada do Relâmpago | Arma | Épica | sem preço | 280 | 56 |
+| Espada Elemental Mágica | Arma | Épica | sem preço | 330 | 66 |
+| Espada Lendária Celestial | Arma | Lendária | sem preço | 500 | 100 |
+| Túnica do Herói | Armadura | Inicial (não é raridade) | do herói | não estava | do herói, não se vende |
+| Capuz de Aprendiz | Elmo | Inicial (não é raridade) | sem preço | 0 | do herói, não se vende |
+| Traje de Aprendiz | Armadura | Inicial (não é raridade) | sem preço | 0 | do herói, não se vende |
+| Botas de Aprendiz | Botas | Inicial (não é raridade) | sem preço | 0 | do herói, não se vende |
+| Elmo de Couro | Elmo | Comum | sem preço | 40 | 8 |
+| Armadura de Couro | Armadura | Comum | sem preço | 50 | 10 |
+| Botas de Couro | Botas | Comum | sem preço | 35 | 7 |
+| Elmo do Caçador | Elmo | Incomum | sem preço | 70 | 14 |
+| Armadura do Caçador | Armadura | Incomum | sem preço | 80 | 16 |
+| Botas do Caçador | Botas | Incomum | sem preço | 65 | 13 |
+| Elmo do Veterano | Elmo | Incomum | sem preço | 90 | 18 |
+| Armadura do Veterano | Armadura | Incomum | sem preço | 100 | 20 |
+| Botas do Veterano | Botas | Incomum | sem preço | 85 | 17 |
+| Elmo de Aço Medieval | Elmo | Rara | sem preço | 130 | 26 |
+| Armadura de Aço Medieval | Armadura | Rara | sem preço | 150 | 30 |
+| Botas de Aço Medieval | Botas | Rara | sem preço | 120 | 24 |
+| Elmo do Paladino | Elmo | Rara | sem preço | 170 | 34 |
+| Armadura do Paladino | Armadura | Rara | sem preço | 180 | 36 |
+| Botas do Paladino | Botas | Rara | sem preço | 160 | 32 |
+| Capuz das Sombras | Elmo | Épica | sem preço | 220 | 44 |
+| Armadura das Sombras | Armadura | Épica | sem preço | 240 | 48 |
+| Botas das Sombras | Botas | Épica | sem preço | 200 | 40 |
+| Elmo do Druida | Elmo | Épica | sem preço | 220 | 44 |
+| Armadura do Druida | Armadura | Épica | sem preço | 240 | 48 |
+| Botas do Druida | Botas | Épica | sem preço | 200 | 40 |
+| Elmo de Cristal Gélido | Elmo | Épica | sem preço | 280 | 56 |
+| Armadura de Cristal Gélido | Armadura | Épica | sem preço | 300 | 60 |
+| Botas de Cristal Gélido | Botas | Épica | sem preço | 260 | 52 |
+| Elmo do Cavaleiro Mágico | Elmo | Épica | sem preço | 330 | 66 |
+| Armadura do Cavaleiro Mágico | Armadura | Épica | sem preço | 350 | 70 |
+| Botas do Cavaleiro Mágico | Botas | Épica | sem preço | 300 | 60 |
+| Elmo Celestial | Elmo | Lendária | sem preço | 450 | 90 |
+| Armadura Celestial | Armadura | Lendária | sem preço | 550 | 110 |
+| Botas Celestiais | Botas | Lendária | sem preço | 420 | 84 |
+| Gato Místico | Companheiro | sem raridade | 3 | não estava | 3 |
+| Raposa Mágica | Companheiro | sem raridade | 3 | não estava | 3 |
+| Pequeno Dragão | Companheiro | sem raridade | 10 | não estava | 10 |
+| Lobo Companheiro | Companheiro | sem raridade | 15 | não estava | 15 |
+| Coruja Sábia | Companheiro | Rara | sem preço | 120 | 24 |
+| Slime Companheiro | Companheiro | Comum | sem preço | 50 | 10 |
+| Coelho Fantástico | Companheiro | Comum | sem preço | 60 | 12 |
+| Pequeno Golem | Companheiro | Rara | sem preço | 180 | 36 |
+| Fênix Bebê | Companheiro | Épica | sem preço | 280 | 56 |
+| Grifo Bebê | Companheiro | Épica | sem preço | 300 | 60 |
+| Ouriço das Fadas | Companheiro | Rara | sem preço | 180 | 36 |
+| Pequeno Treant | Companheiro | Rara | sem preço | 200 | 40 |
+| Pinguim de Gelo | Companheiro | sem raridade | sem preço | não estava | preço a definir |
+| Tartaruga de Cristal | Companheiro | sem raridade | sem preço | não estava | preço a definir |
+
+## Quanto tempo leva
+
+Simulado com o motor do jogo numa rotina fictícia (5 hábitos e 5 refeições por dia, 5 treinos por semana, 4 dias perfeitos por semana, cerca de 0,84 moeda por dia no ano). Sem missões e com todas as missões feitas:
+
+| Item | Sem missões | Com missões |
+| --- | --- | --- |
+| Comum (8) | 8 dias | 6 dias |
+| Épico (44) | 43 dias | 30 dias |
+| Lendário (100) | 4 meses | 71 dias |
+
+Quem quase nunca fecha um dia perfeito ganha muito menos, porque a maior parte das moedas vem do nível que o dia perfeito dá.
+
+## Dados e versões
+
+- Uma peça de Aprendiz comprada numa cópia de teste (onde já teve preço) continua válida no registro, com o que foi pago.
+- Um backup com uma peça de Aprendiz equipada sem ter sido comprada é recusado, com aviso, por versões do app anteriores a esta.
+
+## Tela
+
+- Os cards de uma aba têm todos a altura do maior, na loja e no inventário, com a faixa do preço numa linha só e um respiro entre o nome e ela.
+- Com letra grande em tela estreita, a quantidade desce para não ficar por cima da raridade (isso já acontecia antes).
+
+## Falta definir
+
+Preço e raridade do Pinguim e da Tartaruga; raridade do Gato, da Raposa, do Dragão e do Lobo; desenho novo dos cinco que estão fora da loja.

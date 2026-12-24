@@ -315,6 +315,7 @@
 }
 .wares {
   display: grid;
+  grid-auto-rows: 1fr; /* todos os cards com a altura do maior */
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 12px;
   margin: 0;
@@ -362,9 +363,10 @@
   max-height: 106px;
   filter: drop-shadow(0 3px 0 rgba(20, 8, 6, 0.35));
 }
-/* a raridade, só em quem já tem uma definida */
-.rarity {
-  --r: #b9a79c;
+/* a raridade, só em quem já tem uma definida; "Inicial" não é raridade: mesma forma, sem contorno nem cor */
+.rarity,
+.inicial {
+  --r: #bfc0c4;
   padding: 2px 9px 3px;
   border: 1.5px solid var(--r);
   border-radius: 999px;
@@ -373,6 +375,11 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.3;
+}
+.inicial {
+  border-color: transparent;
+  background: rgba(20, 10, 12, 0.78);
+  color: var(--cream);
 }
 .rarity[data-rarity="incomum"] {
   --r: #9fdc84;
@@ -386,9 +393,7 @@
 .rarity[data-rarity="lendaria"] {
   --r: #ffd25e;
 }
-.ware__stand .rarity,
-.goods__stand .rarity,
-.ficha__stand .rarity {
+:is(.ware__stand, .goods__stand, .ficha__stand) :is(.rarity, .inicial) {
   position: absolute;
   top: 8px;
   left: 8px;
@@ -398,7 +403,7 @@
   align-items: center;
   gap: 10px;
 }
-.ware:is([data-status="sem-preco"], [data-status="sem-desenho"]) .ware__price {
+.ware[data-status="sem-preco"] .ware__price {
   background: #1b1318;
   color: var(--soft);
   font-size: var(--text-sm);
@@ -406,7 +411,7 @@
 }
 .ware__name {
   align-self: center;
-  padding: 10px 8px 0;
+  padding: 10px 8px 9px;
   font-size: var(--text-md);
   font-weight: 600;
   line-height: 1.2;
@@ -421,6 +426,7 @@
   background: linear-gradient(#ffd973, #f2b445);
   color: #2b1608;
   font-weight: 600;
+  white-space: nowrap;
 }
 .ware[data-status="sem-moedas"] .ware__price {
   background: var(--plum-3);
@@ -988,6 +994,7 @@
 }
 .bag__items {
   display: grid;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
   gap: 10px;
   margin: 0;
@@ -1021,7 +1028,7 @@
 }
 .goods__name {
   align-self: center;
-  padding: 10px 8px 0;
+  padding: 10px 8px 4px;
   font-weight: 600;
   line-height: 1.2;
 }
@@ -1055,6 +1062,24 @@
   background: rgba(20, 10, 12, 0.78);
   font-size: 0.8125rem;
   font-weight: 600;
+}
+/* card estreito para o tamanho da letra: a quantidade desce, para não ficar por cima da raridade, e o preço fica numa linha só */
+.wares > li,
+.bag__items > li {
+  container-type: inline-size;
+}
+@container (max-width: 7.5rem) {
+  .goods__count {
+    top: calc(14px + 1.75rem);
+  }
+  .ware .ware__price {
+    gap: 4px;
+    padding-inline: 4px;
+    font-size: 0.875rem;
+  }
+  .ware[data-status="sem-preco"] .ware__price {
+    font-size: 0.8125rem;
+  }
 }
 .bag__none {
   margin: 14px 6px 0;

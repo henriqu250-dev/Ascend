@@ -23,24 +23,9 @@ Etapa pedida em 23/12/2026, com a prancha "Master Asset Concept Board" (`art/ref
 
 ## À espera de Henrique
 
-1. **Preço** das 10 espadas, das 33 peças e dos 10 companheiros novos. Proposta, usada só no HTML de teste (referência: 1 moeda por nível, 3 por chefe):
-
-   | Espada | Moedas | Conjunto | Elmo / Armadura / Botas | Companheiro | Moedas |
-   | --- | --- | --- | --- | --- | --- |
-   | Ferro | 3 | Tecido | 1 / 2 / 1 | Slime, Coelho | 4 |
-   | Aço | 5 | Couro | 1 / 3 / 1 | Coruja | 5 |
-   | Élfica | 7 | Caçador | 2 / 4 / 2 | Ouriço, Pinguim | 6 |
-   | Cavaleiro | 8 | Veterano | 2 / 5 / 2 | Tartaruga, Treant | 8 |
-   | Rúnica | 10 | Aço | 3 / 7 / 3 | Golem | 9 |
-   | Gélida | 11 | Gélido, Druida | 4 / 8 / 3 | Grifo | 12 |
-   | Vulcânica | 13 | Paladino | 5 / 9 / 4 | Fênix | 14 |
-   | Relâmpago | 14 | Sombras | 5 / 10 / 4 | | |
-   | Elemental | 16 | Mágico | 6 / 12 / 5 | | |
-   | Celestial | 20 | Celestial | 8 / 14 / 6 | | |
-
-2. **Raridade**: a prancha só diz a de cinco conjuntos (couro comum, caçador incomum, aço rara, mágico épica, celestial lendária) e a da espada celestial. As outras não mostram nenhuma.
-3. **Materiais** (madeira a cromática): os pontos continuam valendo, mas o desenho da espada agora é o do item. A barra de progresso para o próximo material aparece só na Espada de Treino e na Túnica do Herói.
-4. **Efeito** de elmos e botas, e diferença de atributo entre espadas e entre armaduras.
+1. **Preço e raridade**: definidos em 24/12/2026 (`docs/rpg-economia.md`). Faltam os do Pinguim e da Tartaruga, e a raridade do Gato, da Raposa, do Dragão e do Lobo.
+2. **Materiais** (madeira a cromática): os pontos continuam valendo, mas o desenho da espada agora é o do item. A barra de progresso para o próximo material aparece só na Espada de Treino e na Túnica do Herói.
+3. **Efeito** de elmos e botas, e diferença de atributo entre espadas e entre armaduras.
 
 ## Artes que faltam
 

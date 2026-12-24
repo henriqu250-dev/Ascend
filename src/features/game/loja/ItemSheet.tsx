@@ -12,8 +12,9 @@ import type { LoadedGame } from "../load.ts";
 import { Balance, Coin, ItemArt } from "./Shell.tsx";
 import { coins, useItemUse, type ItemUse } from "./uso.ts";
 
-/** A raridade, só quando está definida. */
-export function RarityTag({ item }: { item: Item }) {
+/** A raridade, só quando está definida. O que é do herói desde o começo diz "Inicial", que não é raridade e não tem cor de uma. */
+export function ItemTag({ item }: { item: Item }) {
+  if (item.starting) return <span className="inicial">Inicial</span>;
   return item.rarity ? (
     <span className="rarity" data-rarity={item.rarity}>
       {RARITY_NAMES[item.rarity]}
@@ -39,8 +40,8 @@ export function statusText(item: Item, s: ItemStatus): string {
 
 /** Quanto os recordes e as ondas limpas já renderam e o que falta para o próximo material. */
 function growth(item: Item, state: GameState): { text: string; value: number } | null {
-  // a barra é das peças de sempre, que dão nome aos materiais; nas outras valem os mesmos pontos, já ditos na lista
-  if (!item.starting) return null;
+  // a barra é da Espada de Treino e da Túnica, que dão nome aos materiais; nas outras valem os mesmos pontos, já ditos na lista
+  if (!item.starting || item.set) return null;
   const e = item.category === "arma" ? state.sword : state.armor;
   if (e.nextAt === null || e.nextMaterial === null) return { text: "Material mais alto alcançado", value: 1 };
   const next = MATERIAL_NAMES[e.nextMaterial];
@@ -218,7 +219,7 @@ export function ItemSheet({ item, game, today, onClose, onChanged, onBought }: P
         <p className="ficha__kind">{won ? (shown.category === "companheiro" ? `${shown.name} agora anda com você` : `${shown.name}, já em uso`) : `${CATEGORY_NAMES[shown.category]}${status.kind === "em-uso" || status.kind === "guardado" ? `, ${statusText(shown, status).toLowerCase()}` : ""}`}</p>
         <div className="ficha__stand">
           <ItemArt item={shown} owned={status.kind === "em-uso" || status.kind === "guardado"} />
-          {won ? null : <RarityTag item={shown} />}
+          {won ? null : <ItemTag item={shown} />}
         </div>
         {won ? (
           <p className="ficha__purse" role="status">

@@ -18,5 +18,5 @@ export const CHAT: readonly string[] = [
 ];
 
 export const sayMissing = (name: string, missing: number): string => `${name}? Bom gosto. Só ${missing === 1 ? "falta" : "faltam"} ${plural(missing, "moeda", "moedas")}.`;
-export const saySoon = (drawn: boolean): string => (drawn ? "Essa ainda não tem preço. Olhe à vontade." : "Esse ainda está na estrada. Volte outro dia.");
+export const SOON = "Esse ainda não tem preço. Olhe à vontade.";
 export const sayBought = (name: string): string => `Negócio fechado! ${name} vai com você.`;

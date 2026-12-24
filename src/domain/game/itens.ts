@@ -29,7 +29,7 @@ const SWORDS = {
 } as const;
 export type SwordArt = keyof typeof SWORDS;
 
-/** Os conjuntos de armadura da mesma prancha, cada um em três peças que se combinam com as dos outros. */
+/** Os conjuntos de armadura da mesma prancha, cada um em três peças que se combinam com as dos outros. O de Aprendiz é inicial. */
 const SETS = {
   tecido: ["de Aprendiz", "Aprendiz"],
   couro: ["de Couro", "Couro"],
@@ -61,11 +61,11 @@ export interface Item {
   about: string;
   /** null = ainda sem preço definido: não está à venda. */
   price: number | null;
-  /** null = ainda sem raridade definida. */
+  /** null = sem raridade: ainda não definida, ou item inicial (inicial não é raridade). */
   rarity: Rarity | null;
   /** Tem desenho oficial no estilo do jogo. Sem ele, não está à venda. */
   drawn: boolean;
-  /** Do herói desde o começo; nunca está à venda. */
+  /** Do herói desde o começo, sem passar pelo registro; nunca está à venda. */
   starting?: true;
   /** O conjunto da peça. */
   set?: ArmorSet;
@@ -104,7 +104,7 @@ const armorItem = (part: ArmorPart, set: ArmorSet): Item => {
   const id: GearId = `${part}-${set}`;
   const [of, title] = SETS[set];
   const noun = part === "elmo" ? (HOODS.includes(set) ? "Capuz" : "Elmo") : part === "armadura" ? (set === "tecido" ? "Traje" : "Armadura") : "Botas";
-  return { id, name: `${noun} ${of === "Celestial" && part === "botas" ? "Celestiais" : of}`, category: part, about: `Do conjunto ${title}. Combina com peças de outros conjuntos.`, price: PRICES[id] ?? null, rarity: ITEM_RARITY[set] ?? null, drawn: true, set };
+  return { id, name: `${noun} ${of === "Celestial" && part === "botas" ? "Celestiais" : of}`, category: part, about: `Do conjunto ${title}. Combina com peças de outros conjuntos.`, price: PRICES[id] ?? null, rarity: ITEM_RARITY[set] ?? null, drawn: true, set, ...(set === "tecido" ? { starting: true as const } : {}) };
 };
 
 export const ITEMS: readonly Item[] = [
@@ -159,10 +159,13 @@ export function wornOn(changes: readonly EquipChange[], day: DayKey): Record<Slo
 const hasKeys = (o: Record<string, unknown>, keys: string): boolean => Object.keys(o).sort().join(",") === keys;
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** O que nunca esteve à venda em versão nenhuma. As peças de Aprendiz já tiveram preço nas cópias de teste: quem as comprou continua com o registro válido. */
+const NEVER_SOLD: readonly GearId[] = ["espada", "armadura"];
+
 export function isGearRecord(v: unknown): v is GearRecord {
   if (!isObject(v) || !hasKeys(v, "bought,changes") || !Array.isArray(v.bought) || !Array.isArray(v.changes)) return false;
   const bought = v.bought as unknown[];
-  if (!bought.every((b) => isObject(b) && hasKeys(b, "day,id,price") && isGearId(b.id) && !itemById(b.id).starting && Number.isInteger(b.price) && (b.price as number) >= 0 && isDayKey(b.day))) return false;
+  if (!bought.every((b) => isObject(b) && hasKeys(b, "day,id,price") && isGearId(b.id) && !NEVER_SOLD.includes(b.id) && Number.isInteger(b.price) && (b.price as number) >= 0 && isDayKey(b.day))) return false;
   const ids = (bought as GearPurchase[]).map((b) => b.id);
   if (new Set(ids).size !== ids.length) return false;
   const seen = new Set<string>();

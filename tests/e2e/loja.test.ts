@@ -6,6 +6,8 @@ import type { Browser, BrowserContext, BrowserContextOptions, Page } from "playw
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
 import { auditLayout } from "./support/layout.ts";
+import { itemById, ITEMS, type ItemId } from "../../src/domain/game/itens.ts";
+import { RARITY_NAMES } from "../../src/domain/game/precos.ts";
 import { buildApp, waitForServiceWorkerControl, sheetSettled } from "./support/app.ts";
 
 let browser: Browser;
@@ -129,14 +131,14 @@ describe("loja e equipamento", { concurrency: false }, () => {
       const tags = () => rack.evaluateAll((l) => l.map((b) => b.textContent!.trim()));
 
       await page.getByRole("button", { name: /^Arma: / }).click();
-      assert.deepEqual((await tags()).slice(0, 2), ["Espada de Treino, Equipado", "Espada Curta de Ferro, Bloqueado"]);
+      assert.deepEqual((await tags()).slice(0, 2), ["Espada de Treino, Equipado", "Espada Curta de Ferro, Na loja"]);
       assert.equal((await tags()).length, 11);
       // os nomes estão à vista debaixo de cada peça, sem corte, e a escolhida vem descrita junto do botão
       assert.deepEqual(await page.locator("dialog[open] .rack__name").evaluateAll((l) => l.filter((e) => e.getBoundingClientRect().height < 10 || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), []);
       await page.locator("dialog[open] .sheet__actions h3", { hasText: "Espada de Treino" }).waitFor();
       await rack.nth(1).click();
-      await page.locator("dialog[open]").getByText("Bloqueado: o preço ainda não foi definido.").waitFor();
-      assert.equal(await page.locator("dialog[open]").getByRole("button", { name: /Equipar|Comprar/ }).count(), 0, "peça bloqueada não tem ação");
+      await page.locator("dialog[open] .sheet__actions h3", { hasText: "Espada Curta de Ferro" }).waitFor();
+      assert.equal(await page.locator("dialog[open]").getByRole("button", { name: /Equipar|Comprar/ }).count(), 0, "peça que não é dele não tem ação aqui");
       await rack.nth(0).click();
       await act(page, "Desequipar");
       await page.getByText("0 dos treinos, sem espada").waitFor();
@@ -153,12 +155,12 @@ describe("loja e equipamento", { concurrency: false }, () => {
       await page.getByRole("button", { name: "Arma: Espada de Treino" }).waitFor();
 
       await go(page, "#/jogo/inventario");
-      await card(page, "Tudo", /^Espada de Treino Arma Equipado/).waitFor();
-      await page.getByRole("button", { name: "Armaduras, 1" }).click();
-      await card(page, "Armaduras", /^Túnica do Herói Armadura Guardado/).click();
+      await card(page, "Tudo", /^Inicial Espada de Treino Arma Equipado/).waitFor();
+      await page.getByRole("button", { name: "Armaduras, 2" }).click();
+      await card(page, "Armaduras", /^Inicial Túnica do Herói Armadura Guardado/).click();
       await act(page, "Equipar");
-      await card(page, "Armaduras", /^Túnica do Herói Armadura Equipado/).waitFor();
-      await page.getByRole("button", { name: "Elmos, 0" }).click();
+      await card(page, "Armaduras", /^Inicial Túnica do Herói Armadura Equipado/).waitFor();
+      await page.getByRole("button", { name: "Companheiros, 0" }).click();
       await page.getByText("Nada aqui ainda.").waitFor();
       await go(page, "#/jogo/equipamento");
       await page.locator(".slot").first().waitFor();
@@ -273,8 +275,9 @@ describe("loja e equipamento", { concurrency: false }, () => {
       await card(page, "Companheiros", /^Lobo/).click();
       await close();
       assert.match(await speech.innerText(), /Só faltam 9 moedas/);
-      await shelf(page, "Espadas");
-      await card(page, "Espadas", /^Lâmina Élfica Preço a definir/).click();
+      await card(page, "Companheiros", /^Pinguim de Gelo Preço a definir/).click();
+      await page.locator("dialog[open]").getByText("Bloqueado: o preço ainda não foi definido.").waitFor();
+      assert.equal(await page.locator("dialog[open]").getByRole("button", { name: /Comprar/ }).count(), 0);
       await close();
       assert.match(await speech.innerText(), /ainda não tem preço/);
 
@@ -318,6 +321,163 @@ describe("loja e equipamento", { concurrency: false }, () => {
       await page.locator(".slot").first().waitFor();
       assert.equal(await page.evaluate(() => location.hash), "#/jogo/equipamento");
     }));
+
+  test("cada aba mostra os preços e as raridades do catálogo, com a cor de cada uma; inicial não é raridade; os sem desenho não aparecem", () =>
+    withPage(async (page) => {
+      await seed(page, 150 * 60);
+      await balance(page, "60");
+      const colors = new Map<string, Set<string>>();
+      for (const [tab, category] of [["Espadas", "arma"], ["Elmos", "elmo"], ["Armaduras", "armadura"], ["Botas", "botas"], ["Companheiros", "companheiro"]] as const) {
+        await shelf(page, tab);
+        await page.getByRole("list", { name: tab }).waitFor();
+        const shown = await page.locator(".ware").evaluateAll((l) =>
+          l.map((b) => {
+            const tag = b.querySelector<HTMLElement>(".rarity, .inicial");
+            return { id: b.getAttribute("data-item")!, tag: tag?.textContent ?? null, kind: tag?.className ?? null, color: tag ? getComputedStyle(tag).color : "", price: b.querySelector(".ware__price")!.textContent!.trim(), coin: b.querySelector(".ware__price .coin") !== null };
+          }),
+        );
+        const want = ITEMS.filter((i) => i.category === category && i.drawn && i.id !== "armadura");
+        assert.deepEqual(shown.map((s) => s.id).sort(), want.map((i) => i.id).sort(), tab);
+        for (const s of shown) {
+          const item = itemById(s.id as ItemId);
+          assert.equal(s.tag, item.starting ? "Inicial" : item.rarity ? RARITY_NAMES[item.rarity] : null, s.id);
+          assert.equal(s.kind, item.starting ? "inicial" : item.rarity ? "rarity" : null, s.id);
+          assert.deepEqual([s.price, s.coin], item.starting ? [s.id === "espada" ? "Equipado" : "Guardado", false] : item.price === null ? ["Preço a definir", false] : [`${item.price} moedas`, true], s.id);
+          if (item.rarity) colors.set(item.rarity, (colors.get(item.rarity) ?? new Set()).add(s.color));
+        }
+      }
+      // cinza, verde, azul, roxo e dourado: uma cor só por raridade, no matiz certo
+      const hue = (rarity: string) => {
+        assert.equal(colors.get(rarity)?.size, 1, rarity);
+        const [r, g, b] = [...colors.get(rarity)!][0]!.match(/\d+/g)!.map(Number) as [number, number, number];
+        const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+        if (max - min <= 10) return "cinza";
+        const h = (60 * (max === r ? (g - b) / (max - min) : max === g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min)) + 360) % 360;
+        return h < 60 ? "dourado" : h < 170 ? "verde" : h < 240 ? "azul" : "roxo";
+      };
+      assert.deepEqual(["comum", "incomum", "rara", "epica", "lendaria"].map(hue), ["cinza", "verde", "azul", "roxo", "dourado"]);
+      // a ficha traz a mesma etiqueta
+      await card(page, "Companheiros", /^Épica Fênix Bebê 56 moedas$/).click();
+      assert.equal(await page.locator("dialog[open] .rarity").innerText(), "Épica");
+      assert.match((await page.locator("dialog[open]").innerText()).replace(/\s+/g, " "), /Seu saldo 60 → 4 moedas/);
+    }));
+
+  test("comprar uma espada: dois toques seguidos gastam uma vez só, ela já vem equipada, sai uma linha no extrato e tudo continua sem internet", () =>
+    withPage(async (page, context) => {
+      await seed(page, 150 * 20);
+      await balance(page, "20");
+      await card(page, "Espadas", /^Comum Espada Curta de Ferro 8 moedas$/).click();
+      await page.locator("dialog[open]").getByRole("button", { name: "Comprar por 8 moedas" }).dblclick();
+      await page.getByRole("dialog", { name: "Compra feita!" }).getByText("12 moedas").waitFor();
+      await act(page, "Continuar");
+      await balance(page, "12");
+      await card(page, "Espadas", /^Comum Espada Curta de Ferro Equipado$/).waitFor();
+      await card(page, "Espadas", /^Incomum Espada de Aço Medieval 15 moedas$/).click();
+      assert.equal(await page.locator("dialog[open]").getByRole("button", { name: "Faltam 3 moedas" }).isDisabled(), true);
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+      await waitForServiceWorkerControl(page);
+      await context.setOffline(true);
+      await page.reload();
+      await balance(page, "12");
+      await card(page, "Espadas", /^Comum Espada Curta de Ferro Equipado$/).waitFor();
+      // e, ainda sem internet, comprar também funciona
+      await shelf(page, "Botas");
+      await card(page, "Botas", /^Comum Botas de Couro 7 moedas$/).click();
+      await page.locator("dialog[open]").getByRole("button", { name: "Comprar por 7 moedas" }).click();
+      await act(page, "Continuar");
+      await balance(page, "5");
+      await go(page, "#/jogo/moedas");
+      await page.getByText("Ganhou 20 moedas e gastou 15 moedas.").waitFor();
+      await page.getByRole("button", { name: "Gastos" }).click();
+      assert.equal(await page.getByRole("list", { name: "Movimentações" }).locator("li").count(), 2);
+    }));
+
+  test("o conjunto de Aprendiz já está no inventário, a Túnica é a roupa de sempre; vestir e tirar funciona e continua sem internet", () =>
+    withPage(async (page, context) => {
+      await go(page, "#/jogo/inventario");
+      for (const [name, kind] of [["Capuz de Aprendiz", "Elmo"], ["Traje de Aprendiz", "Armadura"], ["Botas de Aprendiz", "Botas"]]) await card(page, "Tudo", new RegExp(`^Inicial ${name} ${kind} Guardado`)).waitFor();
+      await card(page, "Tudo", /^Inicial Túnica do Herói Armadura Equipado/).waitFor();
+      // só as peças que crescem têm a barra de material
+      await card(page, "Tudo", /^Inicial Capuz de Aprendiz/).click();
+      assert.equal(await page.locator("dialog[open] .grow").count(), 0);
+      assert.equal(await page.locator("dialog[open]").getByRole("button", { name: /Comprar/ }).count(), 0);
+      await act(page, "Equipar");
+      await card(page, "Tudo", /^Inicial Traje de Aprendiz/).click();
+      await act(page, "Equipar");
+      await card(page, "Tudo", /^Inicial Túnica do Herói Armadura Guardado/).waitFor();
+      await waitForServiceWorkerControl(page);
+      await context.setOffline(true);
+      await page.reload();
+      await card(page, "Tudo", /^Inicial Traje de Aprendiz Armadura Equipado/).waitFor();
+      await go(page, "#/jogo/equipamento");
+      await page.locator('.hero-portrait[data-outfit="madeira|tecido|tecido|"]').waitFor();
+      await page.getByRole("button", { name: "Elmo: Capuz de Aprendiz" }).click();
+      await act(page, "Desequipar");
+      await page.getByRole("button", { name: /^Armadura: / }).click();
+      await page.locator("dialog[open] .rack__item", { hasText: "Túnica do Herói" }).click();
+      await act(page, "Equipar");
+      await page.locator('.hero-portrait[data-outfit="madeira|||"]').waitFor();
+    }));
+
+  for (const [name, options, font] of [
+    ["320 com letra grande", { viewport: { width: 320, height: 568 }, locale: "pt-BR" }, "20px"],
+    ["320", { viewport: { width: 320, height: 568 }, locale: "pt-BR" }, ""],
+    ["390", MOBILE, ""],
+    ["deitado", { viewport: { width: 844, height: 390 }, locale: "pt-BR" }, ""],
+    ["computador", { viewport: { width: 1366, height: 768 }, locale: "pt-BR" }, ""],
+  ] as [string, BrowserContextOptions, string][]) {
+    test(`os cards têm todos a mesma altura em cada aba e no inventário, sem texto cortado nem etiqueta por cima de outra: ${name}`, () =>
+      withPage(async (page) => {
+        await seed(page, 900, { bought: ["espada-celestial", "elmo-magico", "armadura-cacador", "botas-couro"], pets: ["coruja", "gato"], companion: "coruja" });
+        if (font) await page.addInitScript((f) => addEventListener("DOMContentLoaded", () => (document.documentElement.style.fontSize = f)), font);
+        await page.reload();
+        await balance(page, "6");
+        const check = async (where: string) =>
+          assert.deepEqual(
+            await page.evaluate(() => {
+              const cards = [...document.querySelectorAll<HTMLElement>(".ware, .goods, .bag__free")];
+              const out: string[] = [];
+              const heights = new Set(cards.map((c) => Math.round(c.getBoundingClientRect().height)));
+              if (heights.size !== 1) out.push(`alturas ${[...heights]}`);
+              // a faixa do preço numa linha só, igual em todos, e o nome com um respiro antes dela
+              const bars = new Set([...document.querySelectorAll(".ware__price")].map((b) => Math.round(b.getBoundingClientRect().height)));
+              if (bars.size > 1) out.push(`faixas do preço ${[...bars]}`);
+              for (const name of document.querySelectorAll(".ware__name, .goods__name")) {
+                const text = document.createRange();
+                text.selectNodeContents(name);
+                const gap = name.nextElementSibling!.getBoundingClientRect().top - text.getBoundingClientRect().bottom;
+                if (gap < (name.matches(".ware__name") ? 6 : 2)) out.push(`nome encostado (${gap.toFixed(1)}): ${name.textContent}`);
+              }
+              for (const c of cards) {
+                const box = c.getBoundingClientRect();
+                const texts = [...c.querySelectorAll<HTMLElement>(".rarity, .inicial, .goods__count, .ware__name, .goods__name, .goods__kind, .ware__price, .goods__state")];
+                for (const t of texts) {
+                  const r = t.getBoundingClientRect();
+                  if (t.scrollWidth > t.clientWidth + 1 || r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) out.push(`cortado: ${t.textContent}`);
+                }
+                texts.forEach((a, i) =>
+                  texts.slice(i + 1).forEach((b) => {
+                    const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+                    if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) out.push(`por cima: ${a.textContent} e ${b.textContent}`);
+                  }),
+                );
+              }
+              return out;
+            }),
+            [],
+            where,
+          );
+        for (const tab of ["Espadas", "Elmos", "Armaduras", "Botas", "Companheiros"]) {
+          await shelf(page, tab);
+          await page.getByRole("list", { name: tab }).waitFor();
+          await check(tab);
+        }
+        await go(page, "#/jogo/inventario");
+        await page.locator(".goods").first().waitFor();
+        await check("inventário");
+      }, options));
+  }
 
   test("duas abas com o mesmo saldo: só uma compra passa, e o saldo não fica negativo", () =>
     withPage(async (page, context) => {
