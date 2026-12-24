@@ -2,6 +2,7 @@
 // Na primeira visita, o jogo começa: o registro é criado com o dia de hoje (onda 1).
 import type { AppServices } from "../../app/services.ts";
 import { buildLedger, type GameSources } from "../../domain/game/ledger.ts";
+import { activitiesOf, alreadyShown, eventsOfToday, type TodayEvent } from "../../domain/game/eventos.ts";
 import { emptySeen, seenForDay, type EncounterSeen } from "../../domain/game/encontro.ts";
 import { simulate, type DayLedger, type GameState } from "../../domain/game/engine.ts";
 import { CLOCK_GUARD_DAYS, daysToFreeze, type FrozenDay, type GameDay } from "../../domain/game/days.ts";
@@ -43,6 +44,8 @@ export interface LoadedGame {
   yesterday: DayLedger | null;
   /** O que este aparelho já mostrou hoje na aba Jogo. */
   seen: EncounterSeen;
+  /** As atividades feitas hoje e o estado da luta de cada uma. */
+  events: TodayEvent[];
 }
 
 /** O registro do que já foi mostrado; se não der para ler, começa do zero (no pior caso uma entrada repete). */
@@ -51,6 +54,23 @@ async function loadSeen(services: AppServices, today: DayKey): Promise<Encounter
     return seenForDay(await services.encounter.load(), today);
   } catch {
     return emptySeen(today);
+  }
+}
+
+/**
+ * O registro de eventos fica igual ao que as atividades dizem. Ele só decide que lutas mostrar: se não der para gravar, o
+ * jogo abre com o mesmo XP e as mesmas moedas, sem lutas a mais, e a próxima vez tenta de novo.
+ */
+async function syncEvents(services: AppServices, ledger: readonly GameDay[], sources: GameSources, seen: EncounterSeen, now: Date): Promise<TodayEvent[]> {
+  try {
+    const done = activitiesOf(ledger, sources);
+    const events = eventsOfToday(done, await services.gameEvents.sync(done, sources.today, now), sources.today);
+    const shown = alreadyShown(events, (foe) => seen.statuses[foe] === "feito");
+    if (shown.length === 0) return events;
+    await services.gameEvents.present(shown, now);
+    return events.map((e) => (shown.includes(e.id) ? { ...e, state: "apresentado" } : e));
+  } catch {
+    return [];
   }
 }
 
@@ -138,7 +158,9 @@ export async function loadGame(services: AppServices, now: Date, timeZone: strin
   const spent = journal.filter((r) => (r.kind === "dia" && r.dayKey < oldest && written.has(r.dayKey)) || (r.kind === "rotina" && (r.dayKey >= today || written.has(r.dayKey))));
   if (spent.length > 0) await services.gameJournal.prune(spent.map((r) => r.id));
   const state = simulate(ledger, record.curveFrom, gearOf(record).changes);
-  return { record, sources, missions, coins: state.coinsEarned - spentOf(record) + missionCoins(missions), state, days: ledger, yesterday: ledger.at(-2) ?? null, seen: await loadSeen(services, today) };
+  const seen = await loadSeen(services, today);
+  const events = await syncEvents(services, ledger, sources, seen, now);
+  return { record, sources, missions, coins: state.coinsEarned - spentOf(record) + missionCoins(missions), state, days: ledger, yesterday: ledger.at(-2) ?? null, seen, events };
 }
 
 /**

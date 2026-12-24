@@ -25,6 +25,8 @@ function downloadText(text: string, fileName: string): void {
 }
 
 export async function exportCurrentData(services: AppServices, now = new Date()): Promise<BackupLogEntry> {
+  // O que foi feito desde a última vez que o jogo foi lido também vai no arquivo.
+  await ensureGameDays(services, now);
   const file = await exportBackup(services.db, { appVersion: services.appVersion, now });
   const tz = deviceTimeZone();
   const fileName = backupFileName(dayKey(now, tz), formatTime(now, tz));

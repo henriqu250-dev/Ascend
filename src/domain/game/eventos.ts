@@ -110,6 +110,23 @@ export function activitiesOf(days: readonly GameDay[], src: GameSources): Activi
   return out;
 }
 
+/** Uma atividade de hoje com o estado da luta dela. */
+export interface TodayEvent extends ActivityDone {
+  state: EventState;
+}
+
+/** As atividades de hoje que têm evento gravado, na ordem em que aconteceram. Sem registro, sem luta a mais. */
+export function eventsOfToday(done: readonly ActivityDone[], events: readonly GameEvent[], today: DayKey): TodayEvent[] {
+  const states = new Map(events.map((e) => [e.id, e.state]));
+  return done
+    .filter((a) => a.dayKey === today && states.has(a.id))
+    .map((a) => ({ ...a, state: states.get(a.id)! }))
+    .sort((a, b) => (a.at ?? "").localeCompare(b.at ?? ""));
+}
+
+/** Os que ainda esperam a luta, mas o aparelho já mostrou: o app fechou entre guardar o encontro e guardar o evento. */
+export const alreadyShown = (events: readonly TodayEvent[], shown: (foe: string) => boolean): string[] => events.filter((e) => e.state === "pendente" && shown(e.foe)).map((e) => e.id);
+
 /** Quantos dias para trás são conferidos por inteiro; antes disso, só se completa o que falta e se fecha o que ficou aberto. */
 export const EVENT_WINDOW_DAYS = 31;
 export const windowStart = (today: DayKey): DayKey => addDays(today, -EVENT_WINDOW_DAYS);
