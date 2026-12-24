@@ -97,8 +97,8 @@ interface Range {
 
 const inside = (day: DayKey, r: Range): boolean => day >= r.start && day <= r.end;
 
-const activityOf = (key: string): string => key.slice(PREFIX.length, key.lastIndexOf("|"));
-const periodOf = (key: string): string => key.slice(key.lastIndexOf("|") + 1);
+export const activityOf = (key: string): string => key.slice(PREFIX.length, key.lastIndexOf("|"));
+export const periodOf = (key: string): string => key.slice(key.lastIndexOf("|") + 1);
 
 /** O trecho do calendário de uma chave de semana ou de mês; null nas outras. */
 export function rangeOfKey(periodKey: string): Range | null {
