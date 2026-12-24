@@ -120,6 +120,7 @@ describe("Demonstrações", () => {
     await go("#/treino/fichas");
     await page.getByRole("region", { name: `Rotina pronta: ${PROGRAM}` }).getByRole("button", { name: "Adicionar às minhas fichas" }).click();
     await page.getByRole("heading", { name: PROGRAM, exact: true }).waitFor();
+    await page.waitForFunction(() => location.hash.includes("ficha=")); // só então o app terminou de abrir a ficha
   });
 
   test("supino reto com barra: boneco desenhado e animado, com as fases do movimento", async () => {

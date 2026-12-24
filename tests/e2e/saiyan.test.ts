@@ -151,6 +151,7 @@ describe("Rotina pronta", () => {
     await template.getByRole("button", { name: "Adicionar às minhas fichas" }).click();
     await page.getByRole("heading", { name: NAME, exact: true }).waitFor();
     await page.getByText("Ficha ativa", { exact: true }).waitFor();
+    await page.waitForFunction(() => location.hash.includes("ficha=")); // só então o app terminou de abrir a ficha
     await expectTitles(DAYS);
     assert.deepEqual(await page.locator(".glist__detail").allInnerTexts(), ["Seg, 6 exercícios", "Ter, 5 exercícios", "Qua, 9 exercícios", "Sex, 8 exercícios", "Sáb, 5 exercícios"], "qui e dom de descanso");
 

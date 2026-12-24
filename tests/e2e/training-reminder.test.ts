@@ -120,6 +120,7 @@ describe("Aviso do treino no app", () => {
     await open("#/treino/fichas", "treino");
     await page.getByRole("region", { name: `Rotina pronta: ${PROGRAM}`, exact: true }).getByRole("button", { name: "Adicionar às minhas fichas" }).click();
     await page.getByRole("heading", { name: PROGRAM, exact: true }).waitFor();
+    await page.waitForFunction(() => location.hash.includes("ficha=")); // só então o app terminou de abrir a ficha
     await open("#/inicio", "inicio");
     assert.equal(await reminderShown(), false, "13:00");
 

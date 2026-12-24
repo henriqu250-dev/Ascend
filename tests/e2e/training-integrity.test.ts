@@ -97,6 +97,7 @@ describe("Primeiro Pull: nada preenchido e séries sem registro", () => {
     await go("#/treino/fichas");
     await card(`Rotina pronta: ${PROGRAM}`).getByRole("button", { name: "Adicionar às minhas fichas" }).click();
     await page.getByRole("heading", { name: PROGRAM, exact: true }).waitFor();
+    await page.waitForFunction(() => location.hash.includes("ficha=")); // só então o app terminou de abrir a ficha
   });
 
   test("primeiro treino: carga e repetições vazias, a meta só como dica, Anterior vazio", async () => {
