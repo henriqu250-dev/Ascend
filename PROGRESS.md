@@ -1,8 +1,11 @@
 # ASCEND — PROGRESS
 
-Última atualização: 23/12/2026
+Última atualização: 24/12/2026
 
 ## Estado atual
+
+**RPG, Etapa 7: integração com a rotina (24/12/2026), no ramo local `jogo/integracao-rotina`, em andamento.** Plano aprovado por Henrique em 24/12: seis fases (0 a 5). Sem push, deploy nem mudança na `main`. `docs/rpg-etapa7.md`.
+- **Fica para a etapa de polimento, sem misturar com a 7:** `docs/rpg-polimento.md`.
 
 **RPG: Etapa 6, reformulação visual, equipamentos, companheiros e loja na batalha: integradas em `jogo/progressao` em 23/12/2026** (`8576156`, `b49f7b8`, `c2cec1c`; merge `72fa29e`). Só local. 11 espadas, 33 peças de armadura e 14 companheiros da prancha oficial no inventário, vestidos no herói; mercador e barraca na cena da luta; extrato de moedas. `docs/rpg-etapa6.md` e `docs/rpg-equipamentos.md`.
 - Bateria completa sobre o merge: 786 testes de lógica e 287 no navegador, todos passando. Dados da versão anterior abrem iguais na integrada (nível, XP, vida, moedas, compras).
@@ -11,11 +14,11 @@
 
 **RPG, Etapa 5: cenários: aprovada em 23/12/2026 e integrada em `jogo/progressao`** (`c41d78a`, `00e3c2e`). `docs/rpg-etapa5.md`.
 
-**RPG, Etapa 4: protagonista e animações (23/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. `docs/rpg-etapa4.md`.
+**RPG, Etapa 4: protagonista e animações (23/12/2026), no ramo `jogo/progressao`, concluída; as etapas seguintes foram autorizadas por Henrique.** Só local. `docs/rpg-etapa4.md`.
 
 **Vila com moradores e praça dinâmica: aprovadas em 23/12/2026 e integradas em `jogo/progressao`** (`cf282b9`, `f9c5931`). Regras: `docs/rpg-etapa2.md`.
 
-**RPG, Etapa 3: combate (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Como funciona, valores e limitações: `docs/rpg-etapa3.md`.
+**RPG, Etapa 3: combate (22/12/2026), no ramo `jogo/progressao`, concluída; as etapas seguintes foram autorizadas por Henrique.** Só local. Como funciona, valores e limitações: `docs/rpg-etapa3.md`.
 - **Combate em cartoon 2D**, com o campo, o herói, 20 inimigos e os 3 chefes da prancha oficial, no mesmo diretor de encontros.
 - **Categorias:** hábito (pequeno, um golpe), refeição (comum, dois), treino (forte, golpe especial), missão da vila (conforme a recompensa). Cada atividade luta uma vez só.
 - XP, moedas, níveis, vida e banco não mudaram.
@@ -28,7 +31,7 @@
 - 20 missões configuráveis em `src/domain/game/missoes-lista.ts`; vozes em `vozes.ts`. Banco v13 (store `missions`, no backup).
 - Ocorrência de instabilidade nos testes de navegador registrada em `docs/rpg-etapa2.md`.
 
-**RPG, Etapa 1.1: correções da progressão (22/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Só local. Regras, dados e limitações: `docs/rpg-etapa1-1.md`.
+**RPG, Etapa 1.1: correções da progressão (22/12/2026), no ramo `jogo/progressao`, concluída; as etapas seguintes foram autorizadas por Henrique.** Só local. Regras, dados e limitações: `docs/rpg-etapa1-1.md`.
 - **Auditoria de 22/12 (P1 a P10) corrigida:** causas e desenho em `docs/rpg-etapa1-1-correcoes.md`. O XP só nasce de um gesto; o app pergunta se uma tarefa recriada é a mesma; a Rotina não depende do Treino; importar um backup atualiza a tela.
 - **L1:** diminuir as vezes de uma tarefa já feita dá o XP dela no dia da edição.
 - **L2:** a tarefa tem identidade própria; trocar o período ou excluir e criar de novo não rende XP no mesmo trecho.
@@ -37,7 +40,7 @@
 - Banco v12 (store `gameJournal`).
 - **Testes** (`npm test` completo): 692 de unidade e 250 no navegador.
 
-**RPG, Etapa 1: atributos, experiência e progressão (21/12/2026), no ramo `jogo/progressao`, aguardando a avaliação de Henrique.** Nada enviado ao GitHub nem publicado (versão continua 0.6.0-dev.5). Plano, resultado e limitações: `docs/rpg-etapa1-plano.md`; regras: `docs/jogo.md`.
+**RPG, Etapa 1: atributos, experiência e progressão (21/12/2026), no ramo `jogo/progressao`, concluída; as etapas seguintes foram autorizadas por Henrique.** Nada enviado ao GitHub nem publicado (versão continua 0.6.0-dev.5). Plano, resultado e limitações: `docs/rpg-etapa1-plano.md`; regras: `docs/jogo.md`.
 - **Dia fechado:** o que cada dia valeu fica gravado na virada (banco v11, store `gameDays`, no backup). Mexer na Rotina não muda mais o passado.
 - **Curvas novas:** nível 150 + 10 por nível; atributo 50 + 10 por nível. Quem já jogava mantém nível e XP.
 - **Seis atributos**, um por atividade, com o campo "Evolui" nos itens da Rotina (Disciplina por padrão).
