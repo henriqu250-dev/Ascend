@@ -4,9 +4,9 @@
 
 ## Estado atual
 
-**RPG, Etapa 7: integração com a rotina (24/12/2026), no ramo local `jogo/integracao-rotina`, implementada e testada; à espera da avaliação de Henrique.** Sem push, deploy nem mudança na `main`. Toda atividade que rende vira um evento registrado e uma luta, uma vez, mesmo feita antes de abrir o Jogo; semanais, mensais, deveres pontuais e treinos de outros dias lutam fora do placar. XP e moedas sem mudança. Banco v14 (store `gameEvents`, no backup; um backup novo não abre em versões anteriores). `docs/rpg-etapa7.md`.
-- `npm test`: 838 de unidade e 300 no navegador, todos passando.
-- **Etapa 8: não iniciada.** Depende de autorização explícita.
+**RPG, Etapa 7: integração com a rotina: aprovada por Henrique e integrada em `jogo/progressao` em 24/12/2026** (merge `5697001`, mais as correções da revisão independente). Só local, sem push nem deploy; a `main` não mudou. Toda atividade que rende vira um evento registrado e uma luta, uma vez, mesmo feita antes de abrir o Jogo; semanais, mensais, deveres pontuais e treinos de outros dias lutam fora do placar. XP e moedas sem mudança. Banco v14 (store `gameEvents`, no backup; um backup novo não abre em versões anteriores). `docs/rpg-etapa7.md`.
+- `npm test`: 843 de unidade e 302 no navegador, todos passando.
+- **À espera de Henrique:** autorização para a publicação oficial. **Etapa 8: não iniciada.**
 - **Fica para a etapa de polimento, sem misturar com a 7:** `docs/rpg-polimento.md`.
 
 **RPG: Etapa 6, reformulação visual, equipamentos, companheiros e loja na batalha: integradas em `jogo/progressao` em 23/12/2026** (`8576156`, `b49f7b8`, `c2cec1c`; merge `72fa29e`). Só local. 11 espadas, 33 peças de armadura e 14 companheiros da prancha oficial no inventário, vestidos no herói; mercador e barraca na cena da luta; extrato de moedas. `docs/rpg-etapa6.md` e `docs/rpg-equipamentos.md`.

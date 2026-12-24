@@ -123,3 +123,15 @@ test("um registro estragado no banco é ignorado na leitura e não derruba a con
   assert.deepEqual(await sv.gameEvents.load(), []);
   assert.deepEqual(await sv.gameEvents.sync([done("Ler")], "2026-12-14", NOW).then(states), { Ler: "pendente" }, "a atividade de hoje refaz o registro");
 });
+
+test("um evento estragado no banco não impede o backup de ser restaurado: ele fica de fora, e o resto vai", async () => {
+  const sv = await fresh();
+  await sv.gameEvents.sync([done("Ler")], "2026-12-14", NOW);
+  const bad = { id: "rotina:velha|2026-10-01", dayKey: "2026-10-01", state: "encerrado" };
+  await sv.db.transaction("gameEvents", "readwrite", (tx) => requestToPromise(tx.objectStore("gameEvents").put(bad)));
+  const file = await exportBackup(sv.db, { appVersion: "teste", now: NOW });
+  assert.equal(file.counts.gameEvents, 1);
+  const read = await readBackupFile(serializeBackupFile(file));
+  assert.ok(read.ok, JSON.stringify(read));
+  assert.equal(read.backup.data.gameEvents!.length, 1);
+});

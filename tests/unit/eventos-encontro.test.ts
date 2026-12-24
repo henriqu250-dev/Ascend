@@ -177,3 +177,68 @@ describe("diretor", () => {
 });
 
 test("os grupos dão tempo de o campo esvaziar", () => assert.ok(ACT_MS.clear >= 880));
+
+describe("revisão da integração: sair e voltar, desmarcar e marcar de novo", () => {
+  const goOn = (d: EncounterDirector, r: Runner, tasks: Record<string, TaskStatus>, from: number, to: number) => {
+    const at: { t: number; act: string }[] = [];
+    const sync = (now: number) => {
+      const owed = Object.keys(tasks).filter((k) => tasks[k] === "feito" && d.seen.statuses[k] !== "feito");
+      d.sync(input(tasks, { owed, arriving: owed.slice(0, 6) }), cast, d.peekTime(now));
+    };
+    sync(from);
+    let was = d.presenting;
+    for (let now = from; now <= to; now += 16) {
+      const n = d.started.length;
+      d.update(d.clockAt(now), now, r, true);
+      for (const act of d.started.slice(n)) at.push({ t: now, act });
+      if (was && !d.presenting) sync(now);
+      was = d.presenting;
+    }
+    return at;
+  };
+
+  test("sair da luta no meio e voltar um minuto depois: ela segue de onde parou, um ato por vez", () => {
+    const whole = make().d;
+    const straight = goOn(whole, new Runner(), done(9), 0, 30_000);
+    const { d } = make();
+    const before = goOn(d, new Runner(), done(9), 0, 1500);
+    const after = goOn(d, new Runner(), done(9), 61_504, 100_000);
+    assert.deepEqual([...before, ...after].map((a) => a.act), straight.map((a) => a.act), "os mesmos atos, na mesma ordem");
+    const singles = after.filter((a) => !a.act.startsWith("golpe") || ["golpe:a", "golpe:b", "golpe:c"].includes(a.act)).map((a) => a.t);
+    for (let i = 1; i < singles.length; i++) assert.ok(singles[i]! - singles[i - 1]! >= 300, `dois atos em ${singles[i]! - singles[i - 1]!} ms`);
+  });
+
+  test("aparelho lento, com quadros de 400 ms: a luta anda devagar, mas acaba", () => {
+    const { d } = make();
+    const r = new Runner();
+    const tasks = done(3);
+    d.sync(input(tasks, { owed: ["a", "b", "c"], arriving: ["a", "b", "c"] }), cast, 0);
+    let now = 0;
+    for (; now < 120_000 && (now === 0 || d.presenting); now += 400) d.update(d.clockAt(now), now, r, true);
+    assert.ok(now < 60_000, `${now} ms`);
+    assert.equal(r.log.filter((x) => x.startsWith("impact")).length, 3);
+  });
+
+  test("tarefa da onda desmarcada e marcada de novo sem fechar o app: luta de novo", () => {
+    const { d } = make();
+    const r = new Runner();
+    let now = 0;
+    for (const status of ["pendente", "feito", "pendente", "feito"] as const) {
+      goOn(d, r, { a: status }, now, now + 6000);
+      now += 6016;
+    }
+    assert.deepEqual(r.log, ["entrance:a", "impact:a", "impact:a"]);
+    assert.equal(d.seen.statuses.a, "feito");
+  });
+
+  test("semanal que saiu do dia e volta com a luta por mostrar (backup restaurado): luta, e não fica presa", () => {
+    const { d } = make();
+    const r = new Runner();
+    goOn(d, r, { s: "feito" }, 0, 6000);
+    goOn(d, r, {}, 6016, 7000);
+    goOn(d, r, { s: "feito" }, 7016, 14_000);
+    assert.equal(r.log.filter((x) => x === "impact:s").length, 2);
+    assert.equal(d.presenting, false);
+    assert.equal(d.seen.statuses.s, "feito");
+  });
+});

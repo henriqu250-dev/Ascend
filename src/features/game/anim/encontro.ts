@@ -25,6 +25,11 @@ export const CHARGE_MS = { stand: 300, between: 150, after: 120 } as const;
 export const ACT_MS = { first: 250, entrance: 520, bossIntro: 520, charge: 1100, bossDefeat: 700, rest: 200, clear: 900 } as const;
 /** Golpes um a um, no máximo; os que sobram se desfazem juntos. */
 export const STRIKES_ONE_BY_ONE = 3;
+/**
+ * O maior passo do tempo do jogo entre dois quadros. Fora da tela (outra aba, celular bloqueado, a loja por cima) ninguém
+ * pinta: na volta a luta segue de onde estava, em vez de acontecer inteira num quadro só.
+ */
+export const STEP_MAX = 250;
 /** O ator do chefe. */
 export const BOSS_KEY = "chefe";
 
@@ -105,6 +110,8 @@ export class EncounterDirector {
   private seenNow: EncounterSeen;
   private persist: (seen: EncounterSeen) => Promise<unknown>;
   private clock: GameClock | null = null;
+  /** O último quadro pintado (tempo real). */
+  private lastFrame = 0;
   private input: VisitInput | null = null;
   private cast: Cast | null = null;
   private readonly actors = new Map<string, MonsterActor>();
@@ -167,12 +174,15 @@ export class EncounterDirector {
 
   /** Tempo do jogo agora (o relógio nasce no primeiro quadro com o cenário pronto). */
   clockAt(now: number): number {
-    return (this.clock ??= new GameClock(now)).at(now);
+    if (!this.clock) this.clock = new GameClock(now);
+    else if (now - this.lastFrame > STEP_MAX) this.clock.freeze(this.lastFrame, now - this.lastFrame - STEP_MAX);
+    this.lastFrame = now;
+    return this.clock.at(now);
   }
 
   /** Tempo do jogo agora, sem ligar o relógio (antes do primeiro quadro com cenário, é 0). */
   peekTime(now: number): number {
-    return this.clock ? this.clock.at(now) : 0;
+    return this.clock ? this.clock.at(Math.min(now, this.lastFrame + STEP_MAX)) : 0;
   }
 
   /** Congela o jogo (impacto). */
@@ -209,7 +219,8 @@ export class EncounterDirector {
     for (const key of this.awaiting) if (!input.tasks.some((x) => x.key === key)) this.awaiting.delete(key);
     if (this.more) this.finishedStill = false;
     for (const act of planVisit(this.seenNow, input)) {
-      if (this.known.has(act.id)) continue;
+      // o golpe só é planejado de novo se a tarefa voltou a ficar de pé, ou se a luta voltou a ser devida
+      if (act.kind === "strike" ? this.queue.some((a) => a.id === act.id) : this.known.has(act.id)) continue;
       this.known.add(act.id);
       this.queue.push(act);
       if (act.kind === "strike") this.awaiting.add(act.key);

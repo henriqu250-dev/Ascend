@@ -37,6 +37,7 @@ O XP sempre saiu do histórico e nunca se perdeu, mas a luta só acontecia para 
 - Enquanto há luta por mostrar, as pendentes que não cabem esperam no "+N à espera" e entram depois.
 - Força pela categoria, como já era: hábito pequeno, refeição comum, treino forte com golpe especial.
 - Pular encerra todas as lutas devidas. Reduzir movimento registra tudo sem mostrar.
+- Sair da luta no meio (Casa, outra aba, celular bloqueado, a loja por cima) a deixa parada; na volta, ela segue de onde estava.
 - Desmarcada e marcada de novo: a que não é da onda não luta outra vez. A da onda volta a ficar de pé e pode ser derrubada de novo, regra que já existia. O XP é sempre um só.
 
 ## Backup
@@ -65,6 +66,26 @@ O teste "derrota só de tarefa que já foi vista de pé; nunca vista não derrot
 - Um ano de uso (3.660 eventos), com o processador quatro vezes mais lento: a primeira abertura leva uns 2 s a mais, uma vez só. As seguintes variaram de 4,3 a 5,3 s, contra 3,4 a 4,4 s antes.
 
 - Duas rodadas da suíte reprovaram testes da interface (P9 em uma; um teste do Jogo e quatro que dependem dele em outra). Causa: ao fechar, a folha de editar devolve a entrada dela no histórico, e o teste navegava no mesmo instante. A corrida já existia em `4e33793` (forçada, 8 de 8 nas duas versões; o tempo de volta é o mesmo, 3 e 4 ms). Nada desta etapa toca nesse código. Os testes agora esperam a folha terminar (`sheetSettled`), como outros já faziam; o que eles conferem não mudou.
+
+## Integração e revisão independente (24/12/2026)
+
+Integrada em `jogo/progressao` no merge `5697001`. Um revisor que não participou da implementação leu o resultado. Não achou caminho que perca ou duplique XP ou moedas.
+
+Corrigido depois do merge, com teste que falhava antes:
+
+- **I1, importante:** sair no meio da luta e voltar fazia o grupo inteiro acontecer num quadro só, contado como mostrado. O relógio da luta não parava fora da tela. O defeito já existia antes da Etapa 7, com filas curtas; com as novas, aparecia mais. Agora o tempo da luta anda no máximo 250 ms por quadro.
+- **M1:** um hábito da onda desmarcado e marcado de novo, sem fechar o app, sumia sem lutar até o app ser reaberto. Também já existia.
+- **M2:** a mesma causa podia prender uma luta depois de restaurar um backup do mesmo dia.
+- **M3:** um único evento estragado no banco faria o backup exportado ser recusado na restauração. Agora ele fica de fora do arquivo.
+
+Pendente, sem efeito em XP ou moedas:
+
+- **M4:** um evento estragado sem dia e sem estado impede o registro daquela atividade. O app nunca grava um assim; exige dano real no banco.
+- **M5:** uma tarefa com nome vazio num dia gravado desligaria todas as lutas, sem aviso. Não há como criar uma pela tela.
+- **M6:** com o app aberto em duas janelas, uma luta mostrada numa pode se repetir na outra.
+- **M7:** a abertura do app espera a conferência dos eventos. Pesa só com muito histórico em aparelho lento (números em "Validação").
+- **M8:** com o campo cheio de pendentes, um deles pode sair e voltar sem a entrada animada enquanto uma luta nova acontece.
+- **Testes:** falta um caso direto de chefe com missão aceita e lutas a mais; `sheetSettled` desiste em silêncio depois de 2 s.
 
 ## Testes
 

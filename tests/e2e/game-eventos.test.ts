@@ -227,6 +227,44 @@ describe("interromper, pular e virar o dia", () => {
     await app.close();
   });
 
+  test("sair para a Casa no meio da luta e voltar: ela segue de onde parou, à vista, sem pular nenhuma", async () => {
+    const names = Array.from({ length: 7 }, (_, i) => `H${i}`);
+    const app = await App.open(names.map((n, order) => item(n, { order })));
+    await app.mark(names);
+    await app.go("#/jogo");
+    await app.p.waitForFunction(() => (globalThis as unknown as { __ascendEncounter: Stats }).__ascendEncounter.started.length >= 2);
+    await app.go("#/jogo/casa");
+    await app.p.waitForTimeout(400);
+    const left = (await app.stats()).started.length;
+    await app.p.waitForTimeout(6000);
+    assert.equal((await app.stats()).started.length, left, "fora da tela, nada acontece");
+    await app.p.evaluate(() => {
+      const { started } = (globalThis as unknown as { __ascendEncounter: Stats }).__ascendEncounter;
+      const times: number[] = ((globalThis as unknown as { __times: number[] }).__times = []);
+      started.push = function (...x: string[]) { times.push(performance.now()); return Array.prototype.push.apply(this, x); };
+    });
+    await app.go("#/jogo");
+    const s = await app.watch();
+    const times = await app.p.evaluate(() => (globalThis as unknown as { __times: number[] }).__times);
+    assert.deepEqual(strikes(s), names.map((n) => `rotina:${n}`).sort());
+    assert.ok(times.at(-1)! - times[0]! > 3000, `na volta tudo aconteceu em ${times.at(-1)! - times[0]!} ms`);
+    assert.equal(s.cues.filter((c) => c.startsWith("impact:")).length, 3);
+    await app.close();
+  });
+
+  test("desmarcar e marcar de novo um hábito do dia, sem fechar o app: luta outra vez e o XP é um só", async () => {
+    const app = await App.open([item("Ler"), item("Fica")]);
+    await app.mark(["Ler"]);
+    await app.fight();
+    const gains = await app.gains();
+    await app.mark(["Ler"]);
+    await app.fight();
+    await app.mark(["Ler"]);
+    assert.deepEqual(strikes(await app.fight()), ["rotina:Ler", "rotina:Ler"]);
+    assert.equal(await app.gains(), gains);
+    await app.close();
+  });
+
   test("fechado entre guardar a luta e guardar o evento: a próxima abertura conclui sem repetir", async () => {
     const app = await App.open([item("Ler")]);
     await app.mark(["Ler"]);
