@@ -5,7 +5,7 @@
 ## Estado atual
 
 **RPG, Etapa 7: integração com a rotina: aprovada por Henrique e integrada em `jogo/progressao` em 24/12/2026** (merge `5697001`, mais as correções da revisão independente). Só local, sem push nem deploy; a `main` não mudou. Toda atividade que rende vira um evento registrado e uma luta, uma vez, mesmo feita antes de abrir o Jogo; semanais, mensais, deveres pontuais e treinos de outros dias lutam fora do placar. XP e moedas sem mudança. Banco v14 (store `gameEvents`, no backup; um backup novo não abre em versões anteriores). `docs/rpg-etapa7.md`.
-- `npm test`: 846 de unidade e 303 no navegador, todos passando.
+- `npm test`: 848 de unidade e 303 no navegador, todos passando.
 - **À espera de Henrique:** autorização para a publicação oficial. **Etapa 8: não iniciada.**
 - **Fica para a etapa de polimento, sem misturar com a 7:** `docs/rpg-polimento.md`.
 

@@ -349,6 +349,8 @@ export class EncounterDirector {
     for (const a of this.actors.values()) {
       if (a.state === "spawn") a.to("entrance", t);
       if (a.state === "entrance" || a.state === "hidden") a.to("idle", t);
+      // levou o golpe agora mesmo: termina de cair
+      if (a.state === "hit" && this.wasDefeated(a.key)) a.to("defeat", t);
     }
     this.setPresenting(false);
   }
@@ -449,7 +451,10 @@ export class EncounterDirector {
     });
     this.schedule(impact, (n) => {
       // desmarcada com o golpe no ar: ele não acerta
-      if (this.seenNow.statuses[act.key] === "pendente") return;
+      if (this.seenNow.statuses[act.key] === "pendente") {
+        if (!this.queue.some((x) => x.kind === "strike" && x.key === act.key)) this.awaiting.delete(act.key);
+        return;
+      }
       runner.cue({ kind: "impact", key: act.key, order }, impact, n);
       this.knockOut(act.key, impact, order);
     });

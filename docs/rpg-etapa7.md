@@ -79,8 +79,10 @@ Corrigido depois do merge, com teste que falhava antes:
 - **M3:** um único evento estragado no banco faria o backup exportado ser recusado na restauração. Agora ele fica de fora do arquivo.
 - **N1, importante, da própria Etapa 7:** marcar um hábito durante a apresentação, antes de o inimigo dele entrar, e desmarcar mais tarde deixava a apresentação sem fim até a virada do dia, sem a Vila nem o mercador, mesmo reabrindo o app. O registro que já tiver ficado assim se conserta sozinho.
 - **N2:** desmarcar com o golpe no ar deixava o inimigo invisível. Já existia antes.
+- **P1:** a correção do N2 deixava o inimigo desmarcado ocupando um lugar, e "Pular" ainda o derrubava. Achado na terceira passada.
+- **P2:** pular logo depois do impacto deixava o derrotado de pé até a próxima atualização. Já existia antes.
 
-O revisor leu as correções e achou N1 e N2 nessa segunda passada. Um teste novo sorteia sequências de marcar, desmarcar, sair, voltar e pular, com quadros normais e lentos (600 a cada suíte; 12.000 nesta validação), e confere que a apresentação acaba, que toda pendente aparece, que toda feita luta e que nenhuma luta sobra.
+O revisor fez três passadas: a primeira no merge, as outras nas correções. N1 e N2 vieram da segunda; P1 e P2, da terceira, que ele encerrou com parecer favorável à publicação. Um teste novo sorteia sequências de marcar, desmarcar, sair, voltar e pular, com quadros normais e lentos (600 a cada suíte; 12.000 nesta validação), e confere que a apresentação acaba, que toda pendente aparece, que toda feita luta e que nenhuma luta sobra.
 
 Pendente, sem efeito em XP ou moedas:
 
@@ -89,6 +91,7 @@ Pendente, sem efeito em XP ou moedas:
 - **M6:** com o app aberto em duas janelas, uma luta mostrada numa pode se repetir na outra.
 - **M7:** a abertura do app espera a conferência dos eventos. Pesa só com muito histórico em aparelho lento (números em "Validação").
 - **M8:** com o campo cheio de pendentes, um deles pode sair e voltar sem a entrada animada enquanto uma luta nova acontece.
+- **P3:** se o app sair de cena com o chefe caindo e uma tarefa for desmarcada, o chefe pode faltar em campo até a próxima atualização. Já existia antes; apareceu só em sorteios (20 em 48.000 sequências).
 - **Testes:** falta um caso direto de chefe com missão aceita e lutas a mais; `sheetSettled` desiste em silêncio depois de 2 s.
 
 ## Testes

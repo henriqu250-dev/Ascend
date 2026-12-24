@@ -4,6 +4,7 @@ import { beforeEach, describe, test } from "node:test";
 import { awaitingStrike, emptySeen, finishAll, markStarted, observe, planVisit, type EncounterSeen, type VisitInput } from "../../src/domain/game/encontro.ts";
 import type { TaskStatus } from "../../src/domain/game/engine.ts";
 import { ACT_MS, EncounterDirector, resetEncounterDirector, type ActRunner, type Cue } from "../../src/features/game/anim/encontro.ts";
+import { creatureRig } from "../../src/features/game/combate/elenco.ts";
 import { stillRig } from "../../src/features/game/anim/monstros/registro.ts";
 
 const D = "2026-12-24";
@@ -305,6 +306,45 @@ describe("revisão da integração: entrar, sair, marcar e desmarcar em qualquer
     }
   });
 
+  test("desmarcada com o golpe no ar: não fica esperando o golpe, e pular não a derruba", () => {
+    let checked = 0;
+    for (let when = 900; when <= 2400; when += 50) {
+      const tasks: Record<string, TaskStatus> = { a: "feito", b: "pendente" };
+      const s = new Screen(tasks);
+      s.stay(when);
+      if (!s.d.started.includes("golpe:a") || s.r.log.includes("impact:a")) continue;
+      checked++;
+      s.away(500);
+      tasks.a = "pendente";
+      s.stay(8000);
+      s.d.skip(s.d.clockAt(s.now), s.now, s.r);
+      assert.deepEqual(s.r.log.filter((x) => /^(impact|rest)/.test(x)), [], `saiu aos ${when} ms`);
+      assert.deepEqual(s.invisible(), []);
+    }
+    assert.ok(checked > 3, `${checked} instantes com o golpe no ar`);
+  });
+
+  test("pular logo depois do impacto: o derrubado não fica de pé", () => {
+    // com os tempos dos inimigos do combate: o dano dura 260 ms antes da queda
+    const real = { ...cast, rig: () => creatureRig("slime-verde") };
+    let checked = 0;
+    for (let when = 900; when <= 4000; when += 48) {
+      const { d } = make();
+      const r = new Runner();
+      const tasks: Record<string, TaskStatus> = { a: "feito", b: "pendente" };
+      d.sync(input(tasks, { owed: ["a"], arriving: ["a"], visible: ["b"] }), real, 0);
+      let now = 0;
+      const run = (until: number) => { for (; now <= until; now += 16) d.update(d.clockAt(now), now, r, true); };
+      run(when);
+      if (d.actor("a")?.state !== "hit") continue;
+      checked++;
+      d.skip(d.clockAt(now), now, r);
+      run(when + 3000);
+      assert.equal(d.actor("a"), undefined, `pulou aos ${when} ms`);
+    }
+    assert.ok(checked > 1, `${checked} instantes logo depois do impacto`);
+  });
+
   test("600 sequências sorteadas: a apresentação sempre acaba, toda pendente aparece, toda feita luta, nenhuma luta a mais", () => {
     let seed = Number(process.env.SEED ?? 20261224);
     const rnd = (k: number) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor((seed / 2 ** 32) * k); };
@@ -330,6 +370,8 @@ describe("revisão da integração: entrar, sair, marcar e desmarcar em qualquer
       s.stay(60_000);
       assert.equal(s.stay(3000), 0, `não acaba. ${where}`);
       assert.deepEqual(s.invisible(), [], `pendente sem aparecer. ${where}`);
+      assert.deepEqual(s.d.standing().filter((k) => tasks[k] === "feito"), [], `feita ainda em campo. ${where}`);
+      assert.deepEqual(s.d.actorList().map((x) => x.key).filter((k) => tasks[k] === "feito"), [], `sobrou quem já caiu. ${where}`);
       for (const k of keys) if (tasks[k] === "feito") assert.equal(s.d.seen.statuses[k], "feito", `${k} não lutou. ${where}`);
       for (const k of keys) assert.ok(s.d.started.filter((x) => x === `golpe:${k}`).length <= marks.get(k)!, `${k} lutou a mais. ${where}`);
     }
