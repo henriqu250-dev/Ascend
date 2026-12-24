@@ -64,6 +64,8 @@ O teste "derrota só de tarefa que já foi vista de pé; nunca vista não derrot
 - Dados de `4e33793`, `57bb7b4`, `00e3c2e`, `adb655b` e `d2cafb8` abrem iguais (nível, XP, vida, moedas, placar, compras). O backup desta versão é recusado com aviso nas cinco.
 - Um ano de uso (3.660 eventos), com o processador quatro vezes mais lento: a primeira abertura leva uns 2 s a mais, uma vez só. As seguintes variaram de 4,3 a 5,3 s, contra 3,4 a 4,4 s antes.
 
+- Uma rodada da suíte reprovou o teste P9 da interface. Causa: ao fechar, a folha de editar devolve a entrada dela no histórico, e o teste navegava no mesmo instante. A mesma corrida acontece em `4e33793` (8 de 8 nas duas versões, quando forçada); nada desta etapa toca nesse código. O teste agora espera a folha terminar, como outros já faziam.
+
 ## Testes
 
 `tests/unit/eventos.test.ts` (cálculo), `eventos-banco.test.ts` (banco e backup), `eventos-jogo.test.ts` (código real das telas), `eventos-encontro.test.ts` (ordem das lutas), `tests/e2e/game-eventos.test.ts` (app no navegador) e a migração v13 → v14 em `game-data.test.ts`. O modelo de referência da progressão (`game-modelo.test.ts`) passou a conferir também, a cada passo sorteado, que há exatamente um evento por XP ganho e que nenhuma luta apresentada volta a ser devida.
