@@ -8,7 +8,7 @@ Pedida e aprovada por Henrique em 24/12/2026, no ramo local `jogo/economia-loja`
 - **Compras antigas:** a compra guarda o que foi pago (`price` no registro). Mudar a tabela não muda compra, extrato nem saldo de ninguém, e nada foi recalculado.
 - **Raridades:** cinco. Comum cinza, incomum verde, rara azul, épica roxa, lendária dourada. Só a cor da comum mudou (era amarronzada).
 - **Inicial não é raridade.** É uma etiqueta neutra para o que é do herói desde o começo: Espada de Treino, Túnica do Herói e as três peças de Aprendiz.
-- **Conjunto de Aprendiz:** do herói desde o começo, também para quem já jogava, sem mexer no registro (`starting` no catálogo). A Túnica continua sendo a roupa padrão.
+- **Conjunto de Aprendiz:** do herói desde o começo, também para quem já jogava, sem mexer no registro até a primeira vez que uma peça é vestida (`starting` no catálogo). A Túnica continua sendo a roupa padrão.
 - **Gato, Raposa, Dragão e Lobo:** preço de antes, sem raridade. **Pinguim e Tartaruga:** à espera, com "Preço a definir".
 - **Patinho, Capivara, Caramelo, Biscoito e Panda:** fora da loja. Antes apareciam nela como caixas fechadas, "A caminho"; agora não aparecem. Quem já tem o Patinho ou o Caramelo continua com eles no inventário e no Equipamento. A lista de companheiros do Equipamento não mudou: os cinco seguem nela, bloqueados.
 - **Nomes:** os do app. "Ouriço Cristalino" e "Espírito da Árvore", na tabela dele, são o Ouriço das Fadas e o Pequeno Treant.

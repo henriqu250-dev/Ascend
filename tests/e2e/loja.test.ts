@@ -427,6 +427,7 @@ describe("loja e equipamento", { concurrency: false }, () => {
 
   for (const [name, options, font] of [
     ["320 com letra enorme", { viewport: { width: 320, height: 568 }, locale: "pt-BR" }, "24px"],
+    ["640 com o dobro da letra", { viewport: { width: 640, height: 900 }, locale: "pt-BR" }, "32px"],
     ["320 com letra grande", { viewport: { width: 320, height: 568 }, locale: "pt-BR" }, "20px"],
     ["320", { viewport: { width: 320, height: 568 }, locale: "pt-BR" }, ""],
     ["390", MOBILE, ""],

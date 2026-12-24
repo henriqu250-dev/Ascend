@@ -1130,7 +1130,8 @@
 @media (min-width: 640px) {
   .wares,
   .bag__items {
-    grid-template-columns: repeat(3, 1fr);
+    /* três colunas, ou menos se a letra for grande demais para elas */
+    grid-template-columns: repeat(auto-fill, minmax(max(30%, 7rem), 1fr));
   }
   .front,
   .alcova {
