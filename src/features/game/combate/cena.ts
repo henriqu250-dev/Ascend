@@ -13,7 +13,7 @@ import type { MonsterActor } from "../anim/monstros/actor.ts";
 import { lensView, type Framing } from "../anim/camera.ts";
 import type { Ambiente } from "../cenarios/ambientes.ts";
 import type { Motion, PetArt } from "./corpos.ts";
-import { assignSlots, fieldFor, heroWidth, petHeight, placed, sizeOf, SLOTS, SLOTS_WITH_BOSS, type Field, type Spot } from "./disposicao.ts";
+import { assignSlots, fieldFor, heroWidth, nearFor, petHeight, placed, sizeOf, SLOTS, SLOTS_WITH_BOSS, type Field, type Spot } from "./disposicao.ts";
 import { Charge, easeIn, easeOut, Impact, INK, NameTag, overshoot, Puffs, Ribbon, Rising, Slash, Sparkles } from "./efeitos.ts";
 import { CREATURES, HERO, TIMES, type CreatureId, type HeroArt } from "./elenco.ts";
 import { drawStill, type Figure, type Mark, type Mesh } from "./malha.ts";
@@ -172,6 +172,11 @@ export class FightScene implements ActRunner {
     return { left: b.spot.x - width / 2, top: b.spot.y - b.hover - Math.max(b.h, height), width, height };
   }
 
+  /** Onde ele pisa: é o que diz quem está na frente de quem. */
+  ground(key: string): number {
+    return this.body(key)?.spot.y ?? 0;
+  }
+
   /** Onde tocar no mercador: ele, e não a barraca. */
   merchantBox(): { left: number; top: number; width: number; height: number } {
     const { x, y, h } = this.field.merchant;
@@ -304,9 +309,9 @@ export class FightScene implements ActRunner {
 
   /** Como a arte cobre uma tela: a escala e o canto, presa pelo chão. */
   private cover(W: number, H: number): { x: number; y: number; s: number } {
-    const { art, focus } = this.place;
+    const { art, focus, floor } = this.place;
     const { w, h } = art!;
-    const s = Math.max(W / w, H / h);
+    const s = Math.max(W / w, H / h) * nearFor(W, H, floor);
     return { s, x: Math.min(0, Math.max(W - w * s, W / 2 - w * s * (W > H ? focus.lying : focus.standing))), y: H - h * s };
   }
 

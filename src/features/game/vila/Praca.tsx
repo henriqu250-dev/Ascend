@@ -13,7 +13,7 @@ import type { PetArt } from "../combate/corpos.ts";
 import { npcArt, vilaArt, vilaFrontArt } from "../missoes/arte.ts";
 import { loadFile } from "../sprites/assets.ts";
 import { along, lengthOf, overlap, restNear, route, standBy, type Point } from "./caminho.ts";
-import { depth, dialogSide, liftFor, placeOf, placesFor, scrollTo, SPOTS, VILA, worldFor, type Place, type Standing, type World } from "./lugares.ts";
+import { depth, dialogSide, liftFor, openingScroll, placeOf, placesFor, reachFor, scrollTo, SPOTS, VILA, worldFor, type Place, type Standing, type World } from "./lugares.ts";
 
 /** O que há com cada morador agora: um pedido novo, uma missão à espera, ou só conversa. */
 export type Notice = "pedido" | "andamento" | "conversa" | null;
@@ -123,7 +123,7 @@ export function Praca({ outfit, pet, here, notices, talking, dialogHeight, start
     const el = scroller.current;
     if (!el || !world) return;
     if (partner) el.scrollTo({ left: scrollTo(partner, world, side), behavior: placed.current && prefersMotion() ? "smooth" : "auto" });
-    else if (!placed.current && first) el.scrollLeft = scrollTo(first, world, null);
+    else if (!placed.current && first) el.scrollLeft = openingScroll(first, restNear(first, here, reachFor(world)), world);
     placed.current = true;
     edges();
   }, [world, partner, side, first, edges]);
@@ -167,7 +167,7 @@ export function Praca({ outfit, pet, here, notices, talking, dialogHeight, start
     const stage = (cast.current ??= new Map(here.map((r) => [keyOf(r), { who: r, alpha: 1 }])));
     for (const r of here) if (!stage.has(keyOf(r))) stage.set(keyOf(r), { who: r, alpha: 0 });
     // o herói: ao entrar espera perto de quem interessa (ou já ao lado, se veio falar com alguém)
-    const w = (walker.current ??= { hero: new Hero("frente", performance.now()), at: partner ? standBy(partner, here, restNear(partner, here)) : restNear(first, here), trip: null, pet: null, beside: null, gesture: live.current.gesture?.id ?? 0 });
+    const w = (walker.current ??= { hero: new Hero("frente", performance.now()), at: partner ? standBy(partner, here, restNear(partner, here)) : restNear(first, here, reachFor(world)), trip: null, pet: null, beside: null, gesture: live.current.gesture?.id ?? 0 });
     const goTo = (to: Point, time: number) => {
       const path = route(w.at, to);
       const length = lengthOf(path);
@@ -178,7 +178,7 @@ export function Praca({ outfit, pet, here, notices, talking, dialogHeight, start
       w.beside = null;
       if (partner) goTo(standBy(partner, here, w.at), performance.now());
       else w.trip = null;
-    } else if (!talking && here.some((r) => overlap(w.at, r) > 20)) goTo(restNear(first, here), performance.now());
+    } else if (!talking && here.some((r) => overlap(w.at, r) > 20)) goTo(restNear(first, here, reachFor(world)), performance.now());
     /** Avança o herói até agora e diz como ele está. */
     const heroNow = (time: number) => {
       const { hero } = w;

@@ -11,13 +11,13 @@ import { Balance, Coin, GameShell } from "./Shell.tsx";
 import { coins } from "./uso.ts";
 
 const PAGE = 20;
-const FROM: Record<CoinEntry["from"], string> = { nivel: "Nível", chefe: "Chefe", missao: "Missão da vila", compra: "Lojinha" };
+const FROM: Record<CoinEntry["from"], string> = { nivel: "Nível", chefe: "Chefe", missao: "Missão da vila", compra: "Loja do mercador" };
 type Filter = "tudo" | "ganhos" | "gastos";
 const FILTERS: readonly (readonly [Filter, string])[] = [["tudo", "Tudo"], ["ganhos", "Ganhos"], ["gastos", "Gastos"]];
 
 export function CoinsScreen() {
   return (
-    <GameShell title="Moedas" place="moedas" back={{ href: gameHref("loja"), label: "Lojinha" }}>
+    <GameShell title="Moedas" place="moedas" back={{ href: gameHref("loja"), label: "Loja" }}>
       {(game, today) => <Statement game={game} today={today} />}
     </GameShell>
   );

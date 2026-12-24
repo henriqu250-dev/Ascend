@@ -109,7 +109,7 @@ export function EquipmentScreen() {
                 ) : (
                   <a className="nook__go" href={gameHref("loja")}>
                     <IconStore aria-hidden="true" />
-                    Ir à Lojinha
+                    Ir à loja
                   </a>
                 )}
               </div>

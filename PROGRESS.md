@@ -6,6 +6,7 @@
 
 **RPG: Etapa 6, reformulação visual, equipamentos, companheiros e loja na batalha: integradas em `jogo/progressao` em 23/12/2026** (`8576156`, `b49f7b8`, `c2cec1c`; merge `72fa29e`). Só local. 11 espadas, 33 peças de armadura e 14 companheiros da prancha oficial no inventário, vestidos no herói; mercador e barraca na cena da luta; extrato de moedas. `docs/rpg-etapa6.md` e `docs/rpg-equipamentos.md`.
 - Bateria completa sobre o merge: 786 testes de lógica e 287 no navegador, todos passando. Dados da versão anterior abrem iguais na integrada (nível, XP, vida, moedas, compras).
+- **Auditoria visual (23/12/2026):** os 12 defeitos corrigidos no ramo local `jogo/auditoria-visual`, à espera de avaliação, sem integrar. `docs/rpg-auditoria-visual.md`.
 - **À espera de Henrique:** preços, raridades que faltam, efeito de elmos e botas e as artes que faltam. Preços de exemplo só na cópia de teste.
 
 **RPG, Etapa 5: cenários: aprovada em 23/12/2026 e integrada em `jogo/progressao`** (`c41d78a`, `00e3c2e`). `docs/rpg-etapa5.md`.

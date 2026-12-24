@@ -2,6 +2,7 @@
 // barraca, da arte oficial, com o saldo; embaixo, a mercadoria por categoria.
 import { useRef, useState, type ReactNode } from "react";
 import { gameHref } from "../../../app/router.ts";
+import { leaveOnClick } from "../../../app/trail.ts";
 import { settingsStore } from "../../../app/state.ts";
 import { ITEMS, statusOf, type Category, type Item, type ItemStatus } from "../../../domain/game/itens.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
@@ -53,7 +54,7 @@ export function ShopScreen({ onChanged }: { onChanged: () => void }) {
             <h1 className="front__title" tabIndex={-1} data-screen-title="">
               Loja do mercador
             </h1>
-            <a className="loja-link front__close" href={gameHref("onda")} aria-label="Fechar a loja e voltar à batalha">
+            <a className="loja-link front__close" href={gameHref("onda")} onClick={leaveOnClick(gameHref("onda"))} aria-label="Fechar a loja e voltar à batalha">
               <IconClose aria-hidden="true" />
             </a>
             <button type="button" className="front__touch" aria-label="Falar com o mercador" onClick={talk} />
@@ -69,9 +70,9 @@ export function ShopScreen({ onChanged }: { onChanged: () => void }) {
                     <Balance value={game.coins} />
                     <IconChevron aria-label="Extrato" />
                   </a>
-                  <a className="loja-link" href={gameHref("inventario")}>
+                  <a className="loja-link" href={gameHref("inventario")} aria-label="Inventário">
                     <IconBackpack aria-hidden="true" />
-                    Inventário
+                    <span>Inventário</span>
                   </a>
                 </div>
               </>

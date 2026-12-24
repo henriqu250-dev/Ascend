@@ -220,8 +220,26 @@
   justify-content: space-between;
   gap: 8px;
 }
+/* o atalho encolhe até o ícone quando o saldo ou a letra crescem: a palavra desce para a segunda linha, que não aparece */
+.front__counter .loja-link {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 0 4px;
+  min-width: 44px;
+  height: 44px;
+  overflow: hidden;
+}
+.front__counter .loja-link svg {
+  margin-block: 12px;
+}
+.front__counter .loja-link span {
+  line-height: 44px;
+}
 /* o saldo é uma placa pregada no balcão */
 .front__purse {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -609,8 +627,9 @@
   padding-bottom: 16px;
 }
 .alcova__hero .hero-portrait {
-  width: 236px;
-  height: 240px;
+  /* em telas estreitas ele diminui, para a espada não passar por cima dos espaços da direita */
+  width: min(236px, 100% + 44px);
+  height: auto;
   margin-inline: -40px;
   transform-origin: 50% 100%;
   animation: merchant-breath 3.6s ease-in-out infinite;
@@ -827,14 +846,17 @@
   padding: 0;
   list-style: none;
 }
+.rack > li {
+  display: grid;
+}
 .rack__item {
   display: grid;
-  grid-template-rows: 80px auto;
+  grid-template-rows: 80px 1fr auto;
   justify-items: center;
   gap: 4px;
   box-sizing: border-box;
   width: 100%;
-  padding: 6px 2px 8px;
+  padding: 6px 4px 8px;
   border: 2px solid transparent;
   border-radius: 12px;
   background: #3a2a37;
@@ -861,11 +883,41 @@
 .rack__item:is([data-status="sem-preco"], [data-status="sem-desenho"]) .item-art {
   opacity: 0.6;
 }
+.rack__name {
+  align-self: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+/* a peça escolhida, sempre à vista junto do botão */
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  order: -1;
+  min-width: 0;
+}
+.chosen p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--soft);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+@media (min-width: 720px) {
+  .chosen {
+    flex: 1;
+    order: 1;
+  }
+}
 .rack__tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 .rack__item[data-status="em-uso"] .rack__tag {

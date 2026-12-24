@@ -42,6 +42,15 @@ describe("palco", () => {
     assert.equal(stageFor(0, 500, 2), null);
   });
 
+  test("celular deitado: o texto da Casa não encolhe até sumir; o painel fica mais alto que a tela e rola", () => {
+    for (const [w, h, dpr] of [[844, 326, 3], [740, 296, 3], [844, 326, 2]] as const) {
+      const s = stageFor(w, h, dpr, 1.75)!;
+      assert.ok(s.css >= 1.75 && s.H >= MIN_H && s.H * s.css > h, `${w}×${h}@${dpr}: ${s.css} css por pixel, ${s.H} de altura`);
+    }
+    // onde a altura já bastava, nada muda
+    for (const [w, h, dpr] of [[360, 735, 3], [1300, 820, 1], [390, 760, 3], [320, 504, 2], [820, 1116, 2]] as const) assert.deepEqual(stageFor(w, h, dpr, 1.75), stageFor(w, h, dpr), `${w}×${h}`);
+  });
+
   test("o cenário cobre a tela toda (retrato no celular, deitado no computador) e os pés ficam na praça", () => {
     const screens = [phone, short, desktop, stageFor(412, 851, 2.625)!, stageFor(390, 760, 3)!, stageFor(360, 640, 2)!, stageFor(360, 740, 2)!, stageFor(1920, 1080, 1)!, stageFor(800, 1280, 2)!, stageFor(1280, 800, 2)!];
     for (const s of screens) {

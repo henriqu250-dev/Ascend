@@ -1,6 +1,7 @@
 // Inventário (#/jogo/inventario): a mochila do herói, com uma aba por categoria e a ficha de cada item.
 import { useState, type ReactNode } from "react";
 import { gameHref } from "../../../app/router.ts";
+import { cameFrom, leaveOnClick } from "../../../app/trail.ts";
 import { CATEGORY_NAMES, ITEMS, owns, statusOf, type Category, type Item } from "../../../domain/game/itens.ts";
 import { IconAll, IconArmor, IconCheck, IconBoots, IconPaw, IconStore, IconSword } from "../../../ui/icons.ts";
 import { ItemSheet, RarityTag, statusText } from "./ItemSheet.tsx";
@@ -11,8 +12,8 @@ type Tab = "tudo" | Category;
 const TABS: readonly (readonly [Tab, string, ReactNode])[] = [
   ["tudo", "Tudo", <IconAll />],
   ["arma", "Armas", <IconSword />],
-  ["armadura", "Armaduras", <IconArmor />],
   ["elmo", "Elmos", <IconHat />],
+  ["armadura", "Armaduras", <IconArmor />],
   ["botas", "Botas", <IconBoots />],
   ["companheiro", "Companheiros", <IconPaw />],
 ];
@@ -23,13 +24,15 @@ const PLACES = 6;
 export function InventoryScreen() {
   const [picked, setPicked] = useState<Item | null>(null);
   const [tab, setTab] = useState<Tab>("tudo");
+  // quem veio da loja volta para ela
+  const [fromShop] = useState(() => cameFrom() === gameHref("loja"));
   return (
     <GameShell
       title="Inventário"
       place="inventario"
-      back={{ href: gameHref("equipamento"), label: "Equipamento" }}
+      back={fromShop ? { href: gameHref("loja"), label: "Loja" } : { href: gameHref("equipamento"), label: "Equipamento" }}
       aside={
-        <a className="loja-link" href={gameHref("loja")} aria-label="Lojinha">
+        <a className="loja-link" href={gameHref("loja")} onClick={fromShop ? leaveOnClick(gameHref("loja")) : undefined} aria-label="Loja do mercador">
           <IconStore aria-hidden="true" />
         </a>
       }

@@ -17,10 +17,7 @@ export function useAppLocation(): AppLocation {
   return useMemo(() => parseLocation(hash), [hash]);
 }
 
-/** Troca o endereço sem criar entrada no histórico (ex.: navegar entre dias). */
-export function replaceHash(hash: string): void {
-  window.location.replace(hash.startsWith("#") ? hash : `#${hash}`);
-}
+export { replaceHash } from "./trail.ts";
 
 /** Quanto falta (ms) para a próxima virada do dia, às 04:00 do aparelho. */
 export function msToRollover(now: Date): number {

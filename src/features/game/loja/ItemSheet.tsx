@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import type { GameState } from "../../../domain/game/engine.ts";
 import { CATEGORY_NAMES, gearOf, gearTotals, slotOf, statusOf, wornOn, type Item, type ItemStatus } from "../../../domain/game/itens.ts";
 import { RARITY_NAMES } from "../../../domain/game/precos.ts";
-import { GAME, MATERIAL_NAMES } from "../../../domain/game/rules.ts";
+import { GAME, lossCap, MATERIAL_NAMES } from "../../../domain/game/rules.ts";
 import { plural } from "../../../domain/shared/format.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
 import { BottomSheet, Button, ProgressLine } from "../../../ui/index.ts";
@@ -67,6 +67,14 @@ function Change({ from, to, lowerIsBetter = false }: { from: number; to: number;
       {from} <span aria-label="passa para">→</span> <b>{to}</b>
     </span>
   );
+}
+
+/** O efeito numa linha só, para a peça escolhida ao lado do botão. */
+export function shortEffect(item: Item, state: GameState): string {
+  if (item.category === "companheiro") return "Só companhia, não muda o combate";
+  if (item.category === "arma") return `Força de combate +${state.sword.points}, dos seus recordes`;
+  if (item.category === "armadura") return state.armor.points > 0 ? `Segura ${GAME.dayLossCap - lossCap(state.armor.points)} da perda num dia ruim` : "Ainda não protege: cresce com as ondas limpas";
+  return "Ainda sem atributo definido";
 }
 
 /** Descrição, atributos e efeito. */

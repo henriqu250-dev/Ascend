@@ -26,12 +26,16 @@ export interface Stage {
   dpr: number;
 }
 
-export function stageFor(cssW: number, cssH: number, dpr: number): Stage | null {
+/** `minCss`: o menor tamanho do pixel da arte para o texto ser legível; se a altura não bastar, o palco fica mais alto que a tela (e rola). */
+export function stageFor(cssW: number, cssH: number, dpr: number, minCss = 0): Stage | null {
   if (cssW <= 0 || cssH <= 0) return null;
   const devW = Math.round(cssW * dpr);
-  const devH = Math.round(cssH * dpr);
+  let devH = Math.round(cssH * dpr);
   let factor = Math.max(1, Math.floor(devW / BASE_W));
-  if (devH / factor < MIN_H) factor = Math.max(1, Math.floor(devH / MIN_H));
+  if (devH / factor < MIN_H) {
+    factor = Math.max(1, Math.floor(devH / MIN_H), Math.min(factor, Math.ceil(minCss * dpr)));
+    if (minCss > 0) devH = Math.max(devH, MIN_H * factor);
+  }
   const W = Math.ceil(devW / factor);
   const H = Math.ceil(devH / factor);
   return { W, H, S: Math.max(0, Math.floor((W - BASE_W) / 2)), factor, spr: Math.max(1, Math.round(factor * 0.4)), css: factor / dpr, dpr };

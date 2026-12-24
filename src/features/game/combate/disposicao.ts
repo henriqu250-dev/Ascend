@@ -32,17 +32,31 @@ export const SLOTS_WITH_BOSS = 3;
 
 const STANDING = [[0.55, 0.885], [0.7, 0.795], [0.87, 0.885], [0.5, 0.76], [0.9, 0.735], [0.68, 0.675]] as const;
 const LYING = [[0.5, 0.9], [0.66, 0.815], [0.82, 0.91], [0.52, 0.735], [0.91, 0.765], [0.74, 0.7]] as const;
+/** Onde o chão é baixo (vista de lado), eles se abrem em mais fileiras: o forte atrás, os outros à frente dele, nenhum escondido. */
+const LOW_STANDING = [[0.485, 0.9], [0.64, 0.65], [0.9, 0.905], [0.515, 0.74], [0.925, 0.7], [0.69, 0.86]] as const;
+const LOW_LYING = [[0.47, 0.9], [0.66, 0.735], [0.83, 0.91], [0.55, 0.8], [0.93, 0.8], [0.71, 0.87]] as const;
 const FRONT = [[0.45, 0.9], [0.66, 0.91], [0.88, 0.9]] as const;
 
-export function fieldFor(W: number, H: number, floor: Ambiente["floor"] = FLOOR): Field {
+/** O quanto a câmera chega perto da arte nesta tela. */
+export const nearFor = (W: number, H: number, floor: Ambiente["floor"]): number => (W < H ? (floor.near ?? 1) : 1);
+
+export function fieldFor(W: number, H: number, whole: Ambiente["floor"] = FLOOR): Field {
   const wide = W > H;
+  // a arte é presa pelo pé da tela: mais perto, o chão sobe
+  const near = nearFor(W, H, whole);
+  const up = (y: number) => 1 - (1 - y) * near;
+  const floor = { top: up(whole.top), bottom: up(whole.bottom), back: whole.back === undefined ? undefined : up(whole.back) };
+  const low = whole.near !== undefined;
   const at = ([x, y]: readonly [number, number]): Spot => ({ x: Math.round(x * W), y: Math.round((floor.top + ((y - FLOOR.top) / (FLOOR.bottom - FLOOR.top)) * (floor.bottom - floor.top)) * H) });
   const tall = Math.round(Math.max(76, Math.min(250, wide ? Math.min(H * 0.27, W * 0.2) : Math.min(H * 0.205, W * 0.42))));
   // o mercador fica à esquerda da barraca: nenhum inimigo nem chefe chega até ele
   const back = floor.back ? Math.round(floor.back * H) : at([0, 0.622]).y;
   const petSpot = at(wide ? [0.155, 0.915] : [0.125, 0.912]);
   if (H > 420) petSpot.y = Math.min(petSpot.y, H - 72);
-  if (petSpot.y < H * 0.9) petSpot.x = 0;
+  if (petSpot.y < H * 0.9 || (low && W < 600)) petSpot.x = 0;
+  const hero = at(wide ? [0.24, 0.84] : low ? [0.26, 0.797] : [0.19, 0.81]);
+  // em tela baixa de pé, os pés dele também ficam acima do cartão da Vila
+  if (!wide) hero.y = Math.min(hero.y, H - 70);
   const merchantX = Math.round(wide ? W * 0.36 : Math.max(0.135 * W, tall * 0.33));
   const stallH = tall * 0.84;
   return {
@@ -53,9 +67,9 @@ export function fieldFor(W: number, H: number, floor: Ambiente["floor"] = FLOOR)
     pet: petSpot,
     merchant: { x: merchantX, y: back, h: tall * 0.74 },
     stall: { x: Math.round(merchantX + tall * 0.2 + (stallH * STALL.w) / STALL.h / 2), y: back - 2, h: stallH },
-    hero: at(wide ? [0.24, 0.84] : [0.19, 0.81]),
+    hero,
     boss: at(wide ? [0.72, 0.8] : [0.67, 0.78]),
-    slots: (wide ? LYING : STANDING).map(at),
+    slots: (low ? (wide ? LOW_LYING : LOW_STANDING) : wide ? LYING : STANDING).map(at),
     slotsWithBoss: FRONT.map(at),
   };
 }

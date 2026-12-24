@@ -1,5 +1,5 @@
 // Aba Jogo (docs/jogo.md): o combate (combate/CombatView.tsx) ocupa todo o espaço acima da barra; dele se vai à Casa, ao
-// Equipamento e à Lojinha (loja/), e de lá ao Inventário e às Moedas.
+// Equipamento e à loja do mercador (loja/), e de lá ao Inventário e às Moedas.
 import { useEffect, useMemo, useState } from "react";
 import { useAppLocation } from "../../app/hooks.ts";
 import { gameHref, type GameSection } from "../../app/router.ts";
@@ -39,7 +39,7 @@ import { petSprite } from "./sprites/cast.ts";
 import type { SpriteKey } from "./sprites/manifest.ts";
 import "./Game.css";
 
-const TITLES: Record<GameSection, string> = { onda: "Jogo", equipamento: "Equipamento", casa: "Casa", loja: "Lojinha", evolucao: "Evolução", missoes: "Missões", vila: "Vila", inventario: "Inventário", moedas: "Moedas" };
+const TITLES: Record<GameSection, string> = { onda: "Jogo", equipamento: "Equipamento", casa: "Casa", loja: "Loja do mercador", evolucao: "Evolução", missoes: "Missões", vila: "Vila", inventario: "Inventário", moedas: "Moedas" };
 
 export function GameScreen() {
   const section = (useAppLocation().section ?? "onda") as GameSection;
@@ -165,7 +165,7 @@ function HouseView({ state, days, attributes, record, today, name }: { state: Ga
       .join(", ")}.`,
   ].join(" ");
   return (
-    <GameCanvas label={label} painter={painter}>
+    <GameCanvas label={label} painter={painter} minCss={1.75}>
       {(s) => (
         <>
           <div className="house-hero" style={spot(houseLayout(s).portrait, s)}>

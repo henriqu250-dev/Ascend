@@ -1,5 +1,6 @@
 // O que Lojinha, Inventário, Equipamento e Moedas têm em comum: barra do topo, carregamento, erro, a figura do item e o saldo.
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { leaveOnClick } from "../../../app/trail.ts";
 import { embeddedText } from "../../../app/embedded.ts";
 import type { Item } from "../../../domain/game/itens.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
@@ -63,7 +64,7 @@ export function GameShell({ title, back, place, aside, header, children }: Shell
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <a className="loja-link" href={href}>
+    <a className="loja-link" href={href} onClick={leaveOnClick(href)}>
       <IconBack aria-hidden="true" />
       <span>{label}</span>
     </a>

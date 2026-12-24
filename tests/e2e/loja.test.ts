@@ -99,7 +99,7 @@ describe("loja e equipamento", { concurrency: false }, () => {
       await go(page, "#/jogo/moedas");
       await page.getByText("Ganhou 7 moedas e gastou 6 moedas.").waitFor();
       const rows = page.getByRole("list", { name: "Movimentações" }).locator("li");
-      assert.deepEqual(await rows.evaluateAll((l) => l.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim())), ["Gato Místico −3 Hoje, Lojinha", "Raposa Mágica −3 Hoje, Lojinha", "Do nível 1 ao 8 +7 Ontem, Nível"]);
+      assert.deepEqual(await rows.evaluateAll((l) => l.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim())), ["Gato Místico −3 Hoje, Loja do mercador", "Raposa Mágica −3 Hoje, Loja do mercador", "Do nível 1 ao 8 +7 Ontem, Nível"]);
       await page.getByRole("button", { name: "Gastos" }).click();
       assert.equal(await rows.count(), 2);
 
@@ -130,6 +130,9 @@ describe("loja e equipamento", { concurrency: false }, () => {
       await page.getByRole("button", { name: /^Arma: / }).click();
       assert.deepEqual((await tags()).slice(0, 2), ["Espada de Treino, Equipado", "Espada Curta de Ferro, Bloqueado"]);
       assert.equal((await tags()).length, 11);
+      // os nomes estão à vista debaixo de cada peça, sem corte, e a escolhida vem descrita junto do botão
+      assert.deepEqual(await page.locator("dialog[open] .rack__name").evaluateAll((l) => l.filter((e) => e.getBoundingClientRect().height < 10 || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), []);
+      await page.locator("dialog[open] .sheet__actions h3", { hasText: "Espada de Treino" }).waitFor();
       await rack.nth(1).click();
       await page.locator("dialog[open]").getByText("Bloqueado: o preço ainda não foi definido.").waitFor();
       assert.equal(await page.locator("dialog[open]").getByRole("button", { name: /Equipar|Comprar/ }).count(), 0, "peça bloqueada não tem ação");
@@ -233,6 +236,18 @@ describe("loja e equipamento", { concurrency: false }, () => {
         await page.goBack();
         await merchant.waitFor();
         assert.equal(await page.locator('.fight[data-mesma="sim"]').count(), 1);
+        // fechada no X, a loja não volta no voltar do aparelho: ele sai do Jogo, para onde se estava antes
+        await page.evaluate(() => (location.hash = "#/rotina"));
+        await page.locator('[data-route="rotina"]').waitFor();
+        await go(page, "#/jogo");
+        await merchant.waitFor();
+        await merchant.click();
+        await balance(page, "3");
+        await page.getByRole("link", { name: "Fechar a loja e voltar à batalha" }).click();
+        await merchant.waitFor();
+        await page.goBack();
+        await page.waitForFunction(() => location.hash !== "#/jogo");
+        assert.equal(await page.evaluate(() => location.hash), "#/rotina");
         assert.equal(await page.locator(".shop-over").count(), 0);
       }, options));
   }
@@ -271,10 +286,36 @@ describe("loja e equipamento", { concurrency: false }, () => {
       await go(page, "#/jogo/equipamento");
       await page.getByRole("button", { name: "Trocar" }).click();
       const rack = page.locator("dialog[open] .rack__item");
-      assert.deepEqual(await rack.evaluateAll((l) => l.slice(0, 3).map((b) => b.textContent!.trim())), ["Gato Místico, Com você", "Raposa Mágica, Disponível", "Pequeno Dragão, Na Lojinha"]);
+      assert.deepEqual(await rack.evaluateAll((l) => l.slice(0, 3).map((b) => b.textContent!.trim())), ["Gato Místico, Com você", "Raposa Mágica, Disponível", "Pequeno Dragão, Na loja"]);
       await rack.nth(1).click();
       await act(page, "Levar comigo");
       await page.locator(".nook__text p", { hasText: "Raposa Mágica" }).waitFor();
+    }));
+
+  test("da loja ao Inventário, voltar leva à loja; do Equipamento, ao Equipamento; e as abas têm a mesma ordem nas duas telas", () =>
+    withPage(async (page) => {
+      await seed(page, 900, {});
+      await go(page, "#/jogo");
+      await page.getByRole("link", { name: "Mercador: ver a loja" }).click();
+      await balance(page, "6");
+      const order = (l: Element[]) => l.map((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").replace(/,.*/, "").trim());
+      const shop = await page.locator(".stall__tab").evaluateAll(order);
+      await page.getByRole("link", { name: "Inventário" }).click();
+      await page.getByRole("link", { name: "Loja", exact: true }).waitFor();
+      await page.locator(".bag__tab").first().waitFor();
+      const bag = await page.locator(".bag__tab").evaluateAll(order);
+      assert.equal(bag.length, 6);
+      assert.deepEqual(bag.slice(2), shop.slice(1));
+      await page.getByRole("link", { name: "Loja", exact: true }).click();
+      await balance(page, "6");
+      await page.getByRole("link", { name: "Fechar a loja e voltar à batalha" }).click();
+      await page.getByRole("link", { name: "Mercador: ver a loja" }).waitFor();
+      await page.getByRole("link", { name: /Equipamento/ }).click();
+      await page.locator(".slot").first().waitFor();
+      await page.getByRole("link", { name: /Inventário/ }).click();
+      await page.getByRole("link", { name: "Equipamento", exact: true }).click();
+      await page.locator(".slot").first().waitFor();
+      assert.equal(await page.evaluate(() => location.hash), "#/jogo/equipamento");
     }));
 
   test("duas abas com o mesmo saldo: só uma compra passa, e o saldo não fica negativo", () =>

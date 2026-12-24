@@ -34,6 +34,10 @@
   overflow: hidden;
   touch-action: manipulation;
 }
+/* com o celular deitado o painel fica no tamanho de leitura e rola */
+.pixel-stage[data-scroll] {
+  overflow: hidden auto;
+}
 .pixel-stage canvas {
   display: block;
   image-rendering: pixelated;
