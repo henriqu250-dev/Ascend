@@ -21,8 +21,14 @@ Ramo local `jogo/auditoria-visual`, criado de `jogo/progressao`. Nenhuma arte fo
 
 A arte da Masmorra e da Arena tem 469 px de altura e o chão ocupa só o pé dela. Chegar perto faz o chão subir e abre espaço, mas corta o alto da arte. Com 1,3 e 1,2 a chama da tocha e o símbolo do estandarte sumiam atrás do painel; com 1,16 e 1,08 os dois ficam à vista, e o resto da folga veio de mover o herói. Deitado e no computador a câmera não mudou.
 
+Em 320 px de largura o painel ocupa quase um quarto da tela e ainda cobre a ponta da chama e o símbolo do estandarte. Chegar menos perto ali mostraria os dois, mas a área livre de toque do inimigo mais coberto cairia de 56% para 37%.
+
 ## Fica para depois
 
 - Outros inimigos ainda têm pontos claros pequenos no contorno; só os quatro da auditoria foram autorizados.
 - Na Arena, em celular, os inimigos comuns da frente cobrem os pés do chefe.
 - Com o conjunto Celestial, os chifres do elmo ainda encostam na roupa do mercador; o rosto fica livre.
+
+## Testes
+
+`npm test` de uma cópia limpa: 791 de unidade e 288 no navegador, sem falhas. Dados de três versões anteriores (bancos 10 e 13) abertos sem perda. Inspeção nas nove telas, de 320 × 568 a 1920 × 1080. Na primeira rodada um teste falhou porque o histórico novo escrevia em todas as telas e às vezes cancelava um recarregar; agora só as telas da loja escrevem.
