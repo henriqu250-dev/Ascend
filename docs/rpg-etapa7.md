@@ -77,11 +77,15 @@ Corrigido depois do merge, com teste que falhava antes:
 - **M1:** um hábito da onda desmarcado e marcado de novo, sem fechar o app, sumia sem lutar até o app ser reaberto. Também já existia.
 - **M2:** a mesma causa podia prender uma luta depois de restaurar um backup do mesmo dia.
 - **M3:** um único evento estragado no banco faria o backup exportado ser recusado na restauração. Agora ele fica de fora do arquivo.
+- **N1, importante, da própria Etapa 7:** marcar um hábito durante a apresentação, antes de o inimigo dele entrar, e desmarcar mais tarde deixava a apresentação sem fim até a virada do dia, sem a Vila nem o mercador, mesmo reabrindo o app. O registro que já tiver ficado assim se conserta sozinho.
+- **N2:** desmarcar com o golpe no ar deixava o inimigo invisível. Já existia antes.
+
+O revisor leu as correções e achou N1 e N2 nessa segunda passada. Um teste novo sorteia sequências de marcar, desmarcar, sair, voltar e pular, com quadros normais e lentos (600 a cada suíte; 12.000 nesta validação), e confere que a apresentação acaba, que toda pendente aparece, que toda feita luta e que nenhuma luta sobra.
 
 Pendente, sem efeito em XP ou moedas:
 
 - **M4:** um evento estragado sem dia e sem estado impede o registro daquela atividade. O app nunca grava um assim; exige dano real no banco.
-- **M5:** uma tarefa com nome vazio num dia gravado desligaria todas as lutas, sem aviso. Não há como criar uma pela tela.
+- **M5:** uma tarefa com nome vazio num dia gravado desligaria, sem aviso, as lutas que dependem do registro (feitas antes de abrir, semanais, mensais, deveres e treinos de outros dias). Não há como criar uma pela tela.
 - **M6:** com o app aberto em duas janelas, uma luta mostrada numa pode se repetir na outra.
 - **M7:** a abertura do app espera a conferência dos eventos. Pesa só com muito histórico em aparelho lento (números em "Validação").
 - **M8:** com o campo cheio de pendentes, um deles pode sair e voltar sem a entrada animada enquanto uma luta nova acontece.

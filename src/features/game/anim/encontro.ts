@@ -230,7 +230,10 @@ export class EncounterDirector {
     const entering = new Set(this.queue.filter((a) => a.kind === "entrance").map((a) => (a as { key: string }).key));
     if (this.current?.act.kind === "entrance") entering.add(this.current.act.key);
     for (const key of [...input.visible, ...this.awaiting]) {
-      if (this.actors.has(key)) continue;
+      // desmarcada enquanto caía: volta a ficar de pé
+      const old = this.actors.get(key)?.state;
+      const down = old === "defeat" || (old === "hidden" && !entering.has(key)) || (old === "hit" && input.visible.includes(key));
+      if (old !== undefined && !down) continue;
       const sprite = cast.spriteOf(key);
       const a = new MonsterActor(key, sprite, (cast.rig ?? rigFor)(sprite), t);
       if (!entering.has(key)) a.to("idle", t);
@@ -445,6 +448,8 @@ export class EncounterDirector {
       });
     });
     this.schedule(impact, (n) => {
+      // desmarcada com o golpe no ar: ele não acerta
+      if (this.seenNow.statuses[act.key] === "pendente") return;
       runner.cue({ kind: "impact", key: act.key, order }, impact, n);
       this.knockOut(act.key, impact, order);
     });

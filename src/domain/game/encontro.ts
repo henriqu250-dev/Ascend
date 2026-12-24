@@ -137,8 +137,9 @@ export function observe(seen: EncounterSeen, input: VisitInput): EncounterSeen {
   const statuses: Record<string, TaskStatus> = {};
   for (const [key, status] of Object.entries(seen.statuses)) {
     const current = now.get(key);
-    if (current === undefined) continue;
-    statuses[key] = current === "pendente" && seen.entered.includes(key) ? "pendente" : status;
+    // feita antes de entrar e desmarcada depois: nunca foi vista de pé, e ainda vai entrar
+    if (current === undefined || (current === "pendente" && !seen.entered.includes(key))) continue;
+    statuses[key] = current === "pendente" ? "pendente" : status;
   }
   const order = input.tasks.filter((t) => input.visible.includes(t.key) || awaitingStrike(seen, t)).map((t) => t.key);
   return { ...seen, statuses, order };

@@ -231,7 +231,7 @@ describe("revisão da integração: sair e voltar, desmarcar e marcar de novo", 
     assert.equal(d.seen.statuses.a, "feito");
   });
 
-  test("semanal que saiu do dia e volta com a luta por mostrar (backup restaurado): luta, e não fica presa", () => {
+  test("semanal que saiu do dia e volta com a luta por mostrar: luta, e não fica presa", () => {
     const { d } = make();
     const r = new Runner();
     goOn(d, r, { s: "feito" }, 0, 6000);
@@ -240,5 +240,98 @@ describe("revisão da integração: sair e voltar, desmarcar e marcar de novo", 
     assert.equal(r.log.filter((x) => x === "impact:s").length, 2);
     assert.equal(d.presenting, false);
     assert.equal(d.seen.statuses.s, "feito");
+  });
+});
+
+describe("revisão da integração: entrar, sair, marcar e desmarcar em qualquer hora", () => {
+  /** A tela do Jogo sobre um diretor: refaz a lista do que falta como o CombatView, a cada mudança e a cada apresentação que termina. */
+  class Screen {
+    d: EncounterDirector;
+    r = new Runner();
+    tasks: Record<string, TaskStatus>;
+    now = 0;
+    constructor(tasks: Record<string, TaskStatus>, seen?: EncounterSeen) { this.tasks = tasks; this.d = make(seen).d; }
+    sync() {
+      const { d, tasks } = this;
+      const owed = Object.keys(tasks).filter((k) => tasks[k] === "feito" && d.seen.statuses[k] !== "feito");
+      const arriving = owed.slice(0, 6);
+      d.sync(input(tasks, { owed, arriving, visible: Object.keys(tasks).filter((k) => tasks[k] === "pendente").slice(0, 6 - arriving.length) }), cast, d.peekTime(this.now));
+    }
+    /** Fica na tela por `ms`; devolve quanto desse tempo passou apresentando. */
+    stay(ms: number, step = 16) {
+      this.sync();
+      let was = this.d.presenting;
+      let busy = 0;
+      for (const end = this.now + ms; this.now < end; this.now += step) {
+        this.d.update(this.d.clockAt(this.now), this.now, this.r, true);
+        if (was && !this.d.presenting) this.sync();
+        was = this.d.presenting;
+        if (was) busy += step;
+      }
+      return busy;
+    }
+    away(ms: number) { this.now += ms; }
+    invisible = () => Object.keys(this.tasks).filter((k) => this.tasks[k] === "pendente").slice(0, 6).filter((k) => !this.d.actor(k)?.visible());
+  }
+
+  test("marcada antes de entrar e desmarcada depois: ela aparece, e a apresentação acaba (também com o registro já gravado assim)", () => {
+    const tasks: Record<string, TaskStatus> = { ...done(4), h: "pendente" };
+    const s = new Screen(tasks);
+    s.stay(700);
+    s.away(3000);
+    tasks.h = "feito";
+    s.stay(20_000);
+    tasks.h = "pendente";
+    assert.ok(s.stay(20_000) < 5000, "apresentando sem parar");
+    assert.deepEqual(s.invisible(), []);
+    const old = new Screen({ h: "pendente" }, { ...emptySeen(D), statuses: { h: "feito" } });
+    assert.ok(old.stay(20_000) < 5000);
+    assert.deepEqual(old.r.log, ["entrance:h"]);
+  });
+
+  test("desmarcada com o golpe no ar, ou já caindo: não leva o golpe e continua de pé, à vista", () => {
+    for (const when of [900, 1150, 1400, 1600, 1900, 2200, 2600]) {
+      const tasks: Record<string, TaskStatus> = { a: "feito", f: "pendente" };
+      const s = new Screen(tasks);
+      s.stay(when);
+      s.away(2000);
+      tasks.a = "pendente";
+      s.stay(8000);
+      assert.deepEqual(s.invisible(), [], `saiu aos ${when} ms`);
+      tasks.a = "feito";
+      s.stay(8000);
+      assert.equal(s.d.seen.statuses.a, "feito", `saiu aos ${when} ms`);
+      assert.equal(s.d.actor("a"), undefined);
+    }
+  });
+
+  test("600 sequências sorteadas: a apresentação sempre acaba, toda pendente aparece, toda feita luta, nenhuma luta a mais", () => {
+    let seed = Number(process.env.SEED ?? 20261224);
+    const rnd = (k: number) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor((seed / 2 ** 32) * k); };
+    for (let round = 0; round < Number(process.env.ROUNDS ?? 600); round++) {
+      const keys = "abcdefghij".slice(0, 1 + rnd(10)).split("");
+      const tasks: Record<string, TaskStatus> = Object.fromEntries(keys.map((k) => [k, rnd(2) ? "feito" : "pendente"]));
+      const marks = new Map(keys.map((k) => [k, tasks[k] === "feito" ? 1 : 0]));
+      const s = new Screen(tasks);
+      const trail: string[] = [];
+      for (let i = 0; i < 6; i++) {
+        const [ms, step] = [rnd(6000), rnd(5) === 0 ? 400 : 16];
+        s.stay(ms, step);
+        if (rnd(8) === 0) { s.d.skip(s.d.clockAt(s.now), s.now, s.r); trail.push("pulou"); }
+        s.away(rnd(3) === 0 ? rnd(60_000) : 0);
+        for (let n = rnd(4); n > 0; n--) {
+          const k = keys[rnd(keys.length)]!;
+          tasks[k] = tasks[k] === "feito" ? "pendente" : "feito";
+          if (tasks[k] === "feito") marks.set(k, marks.get(k)! + 1);
+          trail.push(`${ms}ms ${k}→${tasks[k]}`);
+        }
+      }
+      const where = `rodada ${round}: ${trail.join(", ")}`;
+      s.stay(60_000);
+      assert.equal(s.stay(3000), 0, `não acaba. ${where}`);
+      assert.deepEqual(s.invisible(), [], `pendente sem aparecer. ${where}`);
+      for (const k of keys) if (tasks[k] === "feito") assert.equal(s.d.seen.statuses[k], "feito", `${k} não lutou. ${where}`);
+      for (const k of keys) assert.ok(s.d.started.filter((x) => x === `golpe:${k}`).length <= marks.get(k)!, `${k} lutou a mais. ${where}`);
+    }
   });
 });

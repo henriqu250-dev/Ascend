@@ -265,6 +265,21 @@ describe("interromper, pular e virar o dia", () => {
     await app.close();
   });
 
+  test("marcar no meio da apresentação e desmarcar depois: o inimigo aparece, a apresentação acaba e a Vila volta", async () => {
+    const app = await App.open(["H1", "H2", "H3", "H4", "Fica"].map((n, order) => item(n, { order })));
+    await app.mark(["H1", "H2", "H3", "H4"]);
+    await app.go("#/jogo");
+    await app.p.waitForFunction(() => (globalThis as unknown as { __ascendEncounter: Stats }).__ascendEncounter.started.length >= 1);
+    await app.mark(["Fica"]);
+    assert.equal(strikes(await app.fight()).length, 5);
+    await app.mark(["Fica"]);
+    const s = await app.fight();
+    assert.deepEqual(s.actors, ["rotina:Fica"]);
+    assert.equal(s.presenting, false);
+    assert.equal(await app.p.locator(".fight__places").count(), 1);
+    await app.close();
+  });
+
   test("fechado entre guardar a luta e guardar o evento: a próxima abertura conclui sem repetir", async () => {
     const app = await App.open([item("Ler")]);
     await app.mark(["Ler"]);
