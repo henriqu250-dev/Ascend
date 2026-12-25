@@ -4,15 +4,17 @@
 
 ## Estado atual
 
+**RPG: economia da loja: aprovada por Henrique e integrada em `jogo/progressao` em 24/12/2026** (`9fb3dcb`, `e4a97db`, `0a5fa94`, `2a50f6a`). Só local, sem push nem deploy: a `main` e o site seguem em `8058994`. `npm test`: 867 de unidade e 316 no navegador. Preços da tabela dele divididos por 5, mais os seis companheiros que ele definiu à parte; raridade em todos os 54 itens à venda; os cinco companheiros descontinuados saíram da loja e do Equipamento, menos para quem já tem um; conjunto de Aprendiz desde o começo, etiqueta "Inicial" e cards da mesma altura. Compras antigas não mudam. A renda desigual e o incentivo a ter menos hábitos ficam para uma etapa econômica própria. `docs/rpg-economia.md`.
+
 **RPG, Etapa 7: integração com a rotina: aprovada por Henrique e integrada em `jogo/progressao` em 24/12/2026** (merge `5697001`, mais as correções da revisão independente). Só local, sem push nem deploy; a `main` não mudou. Toda atividade que rende vira um evento registrado e uma luta, uma vez, mesmo feita antes de abrir o Jogo; semanais, mensais, deveres pontuais e treinos de outros dias lutam fora do placar. XP e moedas sem mudança. Banco v14 (store `gameEvents`, no backup; um backup novo não abre em versões anteriores). `docs/rpg-etapa7.md`.
 - `npm test`: 848 de unidade e 303 no navegador, todos passando.
-- **À espera de Henrique:** autorização para a publicação oficial. **Etapa 8: não iniciada.**
+- **Publicada em 24/12/2026**, autorizada por Henrique: `main` do GitHub e site em `8058994`. **Etapa 8: não iniciada.**
 - **Fica para a etapa de polimento, sem misturar com a 7:** `docs/rpg-polimento.md`.
 
 **RPG: Etapa 6, reformulação visual, equipamentos, companheiros e loja na batalha: integradas em `jogo/progressao` em 23/12/2026** (`8576156`, `b49f7b8`, `c2cec1c`; merge `72fa29e`). Só local. 11 espadas, 33 peças de armadura e 14 companheiros da prancha oficial no inventário, vestidos no herói; mercador e barraca na cena da luta; extrato de moedas. `docs/rpg-etapa6.md` e `docs/rpg-equipamentos.md`.
 - Bateria completa sobre o merge: 786 testes de lógica e 287 no navegador, todos passando. Dados da versão anterior abrem iguais na integrada (nível, XP, vida, moedas, compras).
 - **Auditoria visual:** os 12 defeitos corrigidos e integrados em `jogo/progressao` em 24/12/2026 (`9fb8210`, `1cf68f1`; merge `716bb04`). Só local. `npm test`: 791 de unidade e 288 no navegador. `docs/rpg-auditoria-visual.md`.
-- **À espera de Henrique:** preços, raridades que faltam, efeito de elmos e botas e as artes que faltam. Preços de exemplo só na cópia de teste.
+- **À espera de Henrique:** efeito de elmos e botas e as artes que faltam. Preços e raridades: `docs/rpg-economia.md`.
 
 **RPG, Etapa 5: cenários: aprovada em 23/12/2026 e integrada em `jogo/progressao`** (`c41d78a`, `00e3c2e`). `docs/rpg-etapa5.md`.
 

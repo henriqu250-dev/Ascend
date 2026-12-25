@@ -35,8 +35,8 @@ export interface Pet {
 }
 
 /**
- * Os nove primeiros, do mais barato ao mais caro, com os preços que ele definiu; depois, os da prancha de 23/12/2026. Gato,
- * raposa, dragão e lobo foram remodelados nela: mesmo registro, mesmo preço, desenho e nome novos.
+ * Os nove primeiros, de 16/12/2026; depois, os da prancha de 23/12/2026. Gato,
+ * raposa, dragão e lobo foram remodelados nela: mesmo registro, desenho e nome novos.
  */
 export const PETS: readonly Pet[] = (Object.keys(NAMES) as PetId[]).map((id) => ({ id, name: NAMES[id], price: PRICES[id] ?? null }));
 

@@ -4,7 +4,7 @@ import { gameHref } from "../../../app/router.ts";
 import { cameFrom, leaveOnClick } from "../../../app/trail.ts";
 import { CATEGORY_NAMES, ITEMS, owns, statusOf, type Category, type Item } from "../../../domain/game/itens.ts";
 import { IconAll, IconArmor, IconCheck, IconBoots, IconPaw, IconStore, IconSword } from "../../../ui/icons.ts";
-import { ItemSheet, RarityTag, statusText } from "./ItemSheet.tsx";
+import { ItemSheet, ItemTag, statusText } from "./ItemSheet.tsx";
 import { IconHat } from "./IconHat.tsx";
 import { GameShell, ItemArt } from "./Shell.tsx";
 
@@ -66,7 +66,7 @@ export function InventoryScreen() {
                         <button type="button" className="goods" data-item={item.id} data-status={status.kind} onClick={() => setPicked(item)}>
                           <span className="goods__stand">
                             <ItemArt item={item} owned />
-                            <RarityTag item={item} />
+                            <ItemTag item={item} />
                           </span>
                           <span className="goods__name">{item.name}</span>
                           <span className="goods__kind">{CATEGORY_NAMES[item.category]}</span>

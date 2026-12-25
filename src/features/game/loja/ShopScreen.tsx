@@ -9,8 +9,8 @@ import type { DayKey } from "../../../domain/time/dates.ts";
 import { IconArmor, IconBackpack, IconBoots, IconChevron, IconClose, IconLock, IconPaw, IconSword } from "../../../ui/icons.ts";
 import type { LoadedGame } from "../load.ts";
 import { IconHat } from "./IconHat.tsx";
-import { ItemSheet, RarityTag, statusText } from "./ItemSheet.tsx";
-import { CHAT, greeting, sayBought, sayMissing, saySoon } from "./mercador.ts";
+import { ItemSheet, ItemTag, statusText } from "./ItemSheet.tsx";
+import { CHAT, greeting, sayBought, sayMissing, SOON } from "./mercador.ts";
 import { Balance, Coin, gameArt, GameShell, ItemArt } from "./Shell.tsx";
 
 const TABS: readonly (readonly [Category, string, ReactNode])[] = [
@@ -36,7 +36,7 @@ export function ShopScreen({ onChanged }: { onChanged: () => void }) {
   const pick = (item: Item, game: LoadedGame, today: DayKey) => {
     const status = statusOf(item, game.record, game.coins, today);
     if (status.kind === "sem-moedas") setLine(sayMissing(item.name, status.missing));
-    else if (status.kind === "sem-preco" || status.kind === "sem-desenho") setLine(saySoon(item.drawn));
+    else if (status.kind === "sem-preco") setLine(SOON);
     setPicked(item);
   };
 
@@ -83,7 +83,7 @@ export function ShopScreen({ onChanged }: { onChanged: () => void }) {
         {(game, today, reload) => {
           const status = (i: Item) => statusOf(i, game.record, game.coins, today);
           const name = TABS.find(([t]) => t === tab)![1];
-          const list = ITEMS.filter((i) => i.category === tab && i.id !== "armadura").sort((a, b) => RANK[status(a).kind] - RANK[status(b).kind]);
+          const list = ITEMS.filter((i) => i.category === tab && i.drawn && i.id !== "armadura").sort((a, b) => RANK[status(a).kind] - RANK[status(b).kind]);
           return (
             <section className="stall" aria-labelledby="stall-title">
               <div className="stall__tabs" role="group" aria-label="Categorias">
@@ -110,13 +110,13 @@ export function ShopScreen({ onChanged }: { onChanged: () => void }) {
                 {list.map((item) => {
                   const s = status(item);
                   const owned = s.kind === "em-uso" || s.kind === "guardado";
-                  const locked = s.kind === "sem-preco" || s.kind === "sem-desenho";
+                  const locked = s.kind === "sem-preco";
                   return (
                     <li key={item.id}>
                       <button type="button" className="ware" data-item={item.id} data-status={s.kind} onClick={() => pick(item, game, today)}>
                         <span className="ware__stand">
                           <ItemArt item={item} owned={owned} />
-                          <RarityTag item={item} />
+                          <ItemTag item={item} />
                         </span>
                         <span className="ware__name">{item.name}</span>
                         <span className="ware__price">

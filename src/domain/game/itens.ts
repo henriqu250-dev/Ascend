@@ -29,7 +29,7 @@ const SWORDS = {
 } as const;
 export type SwordArt = keyof typeof SWORDS;
 
-/** Os conjuntos de armadura da mesma prancha, cada um em três peças que se combinam com as dos outros. */
+/** Os conjuntos de armadura da mesma prancha, cada um em três peças que se combinam com as dos outros. O de Aprendiz é inicial. */
 const SETS = {
   tecido: ["de Aprendiz", "Aprendiz"],
   couro: ["de Couro", "Couro"],
@@ -61,7 +61,7 @@ export interface Item {
   about: string;
   /** null = ainda sem preço definido: não está à venda. */
   price: number | null;
-  /** null = ainda sem raridade definida. */
+  /** null = sem raridade: ainda não definida, ou item inicial (inicial não é raridade). */
   rarity: Rarity | null;
   /** Tem desenho oficial no estilo do jogo. Sem ele, não está à venda. */
   drawn: boolean;
@@ -104,7 +104,7 @@ const armorItem = (part: ArmorPart, set: ArmorSet): Item => {
   const id: GearId = `${part}-${set}`;
   const [of, title] = SETS[set];
   const noun = part === "elmo" ? (HOODS.includes(set) ? "Capuz" : "Elmo") : part === "armadura" ? (set === "tecido" ? "Traje" : "Armadura") : "Botas";
-  return { id, name: `${noun} ${of === "Celestial" && part === "botas" ? "Celestiais" : of}`, category: part, about: `Do conjunto ${title}. Combina com peças de outros conjuntos.`, price: PRICES[id] ?? null, rarity: ITEM_RARITY[set] ?? null, drawn: true, set };
+  return { id, name: `${noun} ${of === "Celestial" && part === "botas" ? "Celestiais" : of}`, category: part, about: `Do conjunto ${title}. Combina com peças de outros conjuntos.`, price: PRICES[id] ?? null, rarity: ITEM_RARITY[set] ?? null, drawn: true, set, ...(set === "tecido" ? { starting: true as const } : {}) };
 };
 
 export const ITEMS: readonly Item[] = [
@@ -159,10 +159,13 @@ export function wornOn(changes: readonly EquipChange[], day: DayKey): Record<Slo
 const hasKeys = (o: Record<string, unknown>, keys: string): boolean => Object.keys(o).sort().join(",") === keys;
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** O que nunca entra em `bought`. As peças de Aprendiz já tiveram preço nas cópias de teste: quem as comprou continua com o registro válido. */
+const NEVER_SOLD: readonly GearId[] = ["espada", "armadura"];
+
 export function isGearRecord(v: unknown): v is GearRecord {
   if (!isObject(v) || !hasKeys(v, "bought,changes") || !Array.isArray(v.bought) || !Array.isArray(v.changes)) return false;
   const bought = v.bought as unknown[];
-  if (!bought.every((b) => isObject(b) && hasKeys(b, "day,id,price") && isGearId(b.id) && !itemById(b.id).starting && Number.isInteger(b.price) && (b.price as number) >= 0 && isDayKey(b.day))) return false;
+  if (!bought.every((b) => isObject(b) && hasKeys(b, "day,id,price") && isGearId(b.id) && !NEVER_SOLD.includes(b.id) && Number.isInteger(b.price) && (b.price as number) >= 0 && isDayKey(b.day))) return false;
   const ids = (bought as GearPurchase[]).map((b) => b.id);
   if (new Set(ids).size !== ids.length) return false;
   const seen = new Set<string>();
@@ -180,6 +183,8 @@ export function isGearRecord(v: unknown): v is GearRecord {
 
 export const gearOf = (r: GameRecord): GearRecord => r.gear ?? NO_GEAR;
 export const owns = (r: GameRecord, item: Item): boolean => item.starting === true || r.pets.some((p) => p.id === item.id) || gearOf(r).bought.some((b) => b.id === item.id);
+/** Aparece entre o que se pode usar, no Equipamento. Um item sem desenho só aparece para quem já é dono dele. */
+export const inRack = (item: Item, r: GameRecord): boolean => item.drawn || owns(r, item);
 /** Tudo o que já foi gasto. */
 export const spentOf = (r: GameRecord): number => coinsSpent(r.pets) + gearOf(r).bought.reduce((n, b) => n + b.price, 0);
 
@@ -215,11 +220,16 @@ export function setInUse(item: Item, r: GameRecord, on: boolean, day: DayKey, no
   if (!slot) return null;
   const gear = gearOf(r);
   if ((wornOn(gear.changes, day)[slot] === item.id) === on) return r;
+  // a peça de Aprendiz entra no registro na primeira vez que é vestida, de graça: a versão publicada em 24/12/2026 só lê
+  // um registro em que toda peça usada (fora a espada e a túnica) está entre as compradas
+  const id = item.id;
+  const listed = NEVER_SOLD.includes(id) || gear.bought.some((b) => b.id === id);
+  const bought = listed ? gear.bought : [...gear.bought, { id, price: 0, day }];
   // relógio adiantado e corrigido: o que foi trocado "no futuro" neste espaço dá lugar à escolha de agora
   const kept = gear.changes.filter((c) => c.slot !== slot || c.day < day);
   const value = on ? item.id : null;
   const changes = wornOn(kept, day)[slot] === value ? kept : [...kept, { slot, item: value, day }].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
-  return { ...r, gear: { ...gear, changes }, updatedAt: at };
+  return { ...r, gear: { bought, changes }, updatedAt: at };
 }
 
 /** O que o equipamento dá no total. Só entram efeitos já definidos: a força dos recordes com uma espada na mão, e a proteção das ondas limpas com uma armadura. */
