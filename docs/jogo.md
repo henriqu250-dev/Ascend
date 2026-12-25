@@ -176,7 +176,7 @@ Só na primeira gravação dos dias que já tinham passado (atualização para o
   - Se dois marcos chegarem antes de uma vitória, os chefes esperam em fila.
 - **Moedas** = (nível − 1) + 3 por chefe derrotado + as moedas das missões concluídas − o que já foi gasto na lojinha.
 - **Missões da vila** (Etapa 2): `docs/rpg-etapa2.md`.
-- **Bichinhos** (moedas): patinho 2, capivara 2, gato 3, raposa 3, cachorro caramelo 5, biscoito 7, dragãozinho 10, panda 12, lobo espiritual 15. Um bichinho comprado pode acompanhar o herói (um por vez).
+- **Bichinhos** (companheiros): preços e raridades em `docs/rpg-economia.md`. Um comprado pode acompanhar o herói (um por vez).
 
 ### Registro do jogo (store `game`, v10; `curveFrom` na v11)
 

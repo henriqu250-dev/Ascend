@@ -32,9 +32,8 @@ describe("catálogo", () => {
     for (const i of ITEMS) if (i.drawn || ["patinho", "caramelo"].includes(i.id)) assert.ok(existsSync(`public/${artOf(i)}`), `${i.id}: ${artOf(i)}`);
     assert.equal(new Set(ITEMS.filter((i) => i.drawn).map(artOf)).size, ITEMS.filter((i) => i.drawn).length, "nenhum desenho repetido");
   });
-  test("os quatro remodelados são os mesmos companheiros de antes: mesmo id, mesmo preço, sem duplicata", () => {
+  test("os quatro remodelados são os mesmos companheiros de antes: mesmo id, e a compra antiga, com o preço da época, continua valendo", () => {
     for (const [id, price] of [["gato", 3], ["raposa", 3], ["dragao", 10], ["lobo", 15]] as const) {
-      assert.equal(itemById(id).price, price);
       assert.match(artOf(itemById(id)), /^game\/companheiros\//);
       const old = { ...fresh(), pets: [{ id, price, day: T0 }], companion: id };
       assert.ok(isGameRecord(old));
@@ -44,6 +43,9 @@ describe("catálogo", () => {
   });
   test("só está à venda o que tem o preço de Henrique e desenho; o resto não se compra", () => {
     assert.deepEqual(ITEMS.filter((i) => statusOf(i, fresh(), 999, T0).kind === "a-venda"), ITEMS.filter((i) => i.price !== null && i.drawn));
+    // todo item com desenho já tem preço: a regra de quem ainda não tem vale para os próximos
+    assert.deepEqual(statusOf({ ...itemById("gato"), price: null }, fresh(), 999, T0), { kind: "sem-preco" });
+    assert.equal(buyItem({ ...itemById("gato"), price: null }, fresh(), 999, T0, NOW), null);
     for (const i of ITEMS.filter((x) => x.price === null || !x.drawn)) assert.equal(buyItem(i, fresh(), 999, T0, NOW), null, i.id);
   });
   test("as raridades que a prancha traz escritas continuam as mesmas", () => {

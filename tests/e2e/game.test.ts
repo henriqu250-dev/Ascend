@@ -263,7 +263,7 @@ describe("Jogo", () => {
     await page.waitForFunction(() => location.hash === "#/jogo");
   });
 
-  test("tocar no mercador abre a loja; sem moedas suficientes não compra, e o que não tem preço só se olha", async () => {
+  test("tocar no mercador abre a loja; com os preços e as raridades; sem moedas suficientes não compra", async () => {
     await go("#/jogo");
     await stage();
     await page.getByRole("link", { name: "Mercador: ver a loja" }).click();
@@ -272,21 +272,20 @@ describe("Jogo", () => {
     const cards = page.getByRole("list", { name: "Companheiros" }).getByRole("button");
     await cards.first().waitFor();
     assert.deepEqual(await cards.evaluateAll((b) => b.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim())).then((l) => l.slice(0, 5)), [
-      "Gato Místico 3 moedas",
-      "Raposa Mágica 3 moedas",
-      "Pequeno Dragão 10 moedas",
-      "Lobo Companheiro 15 moedas",
+      "Comum Gato Místico 3 moedas",
+      "Comum Raposa Mágica 3 moedas",
+      "Épica Pequeno Dragão 56 moedas",
+      "Incomum Lobo Companheiro 15 moedas",
       "Rara Coruja Sábia 24 moedas",
     ]);
-    await page.getByRole("button", { name: /^Gato Místico/ }).click();
+    await page.getByRole("button", { name: /^Comum Gato Místico/ }).click();
     const sheet = page.getByRole("dialog", { name: "Gato Místico" });
     assert.equal(await sheet.getByRole("button", { name: "Faltam 2 moedas" }).isDisabled(), true, "1 moeda não compra o gato");
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "hidden" });
     await cards.filter({ hasText: "Pinguim de Gelo" }).click();
     const soon = page.getByRole("dialog", { name: "Pinguim de Gelo" });
-    await soon.getByText("Bloqueado: o preço ainda não foi definido.").waitFor();
-    assert.equal(await soon.getByRole("button", { name: /Comprar|Faltam/ }).count(), 0);
+    assert.equal(await soon.getByRole("button", { name: "Faltam 17 moedas" }).isDisabled(), true);
     await page.keyboard.press("Escape");
     await soon.waitFor({ state: "hidden" });
     await page.getByRole("link", { name: "Fechar a loja e voltar à batalha" }).click();

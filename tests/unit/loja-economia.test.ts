@@ -2,7 +2,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { coinEntries } from "../../src/domain/game/moedas.ts";
-import { buyItem, gearOf, isGearRecord, itemById, ITEMS, owns, setInUse, spentOf, statusOf, wornOn, type Item, type ItemId } from "../../src/domain/game/itens.ts";
+import { buyItem, gearOf, inRack, isGearRecord, itemById, ITEMS, owns, setInUse, spentOf, statusOf, wornOn, type Item, type ItemId } from "../../src/domain/game/itens.ts";
 import { RARITIES, type Rarity } from "../../src/domain/game/precos.ts";
 import { isGameRecord, newGameRecord, type GameRecord } from "../../src/domain/game/record.ts";
 
@@ -24,9 +24,9 @@ const TABLE: readonly (readonly [ItemId, Rarity, number])[] = [
 ];
 const APRENDIZ = ["elmo-tecido", "armadura-tecido", "botas-tecido"] as const;
 const STARTING: readonly ItemId[] = ["espada", "armadura", ...APRENDIZ];
-/** Os que ficaram como estavam, por decisão dele. */
-const OLD_PETS = [["gato", 3], ["raposa", 3], ["dragao", 10], ["lobo", 15]] as const;
-const WAITING: readonly ItemId[] = ["pinguim", "tartaruga"];
+/** Os seis que ele definiu à parte, em 24/12/2026 às 21:59: valem como estão, sem conta. */
+const SIX: readonly (readonly [ItemId, Rarity, number])[] = [["pinguim", "incomum", 18], ["tartaruga", "rara", 30], ["gato", "comum", 3], ["raposa", "comum", 3], ["lobo", "incomum", 15], ["dragao", "epica", 56]];
+/** Os descontinuados: sem desenho no estilo do jogo. */
 const OUT: readonly ItemId[] = ["patinho", "capivara", "caramelo", "biscoito", "panda"];
 const forSale = (): Item[] => ITEMS.filter((i) => ["a-venda", "sem-moedas"].includes(statusOf(i, fresh(), 0, T0).kind));
 
@@ -37,20 +37,18 @@ describe("tabela de preços e raridades", () => {
       assert.equal(itemById(id).price! * 5, original, id);
     }
   });
-  test("o catálogo inteiro está contado: 48 da tabela, 5 iniciais, 4 com o preço de antes, 2 à espera, 5 fora da loja", () => {
-    const all = [...TABLE.map(([id]) => id), ...STARTING, ...OLD_PETS.map(([id]) => id), ...WAITING, ...OUT];
+  test("o catálogo inteiro está contado: 48 da tabela, 6 companheiros definidos à parte, 5 iniciais, 5 descontinuados", () => {
+    const all = [...TABLE.map(([id]) => id), ...SIX.map(([id]) => id), ...STARTING, ...OUT];
     assert.equal(new Set(all).size, all.length);
     assert.deepEqual([...all].sort(), ITEMS.map((i) => i.id).sort());
   });
-  test("tudo o que está à venda tem preço inteiro e positivo; toda raridade é uma das cinco", () => {
-    assert.deepEqual(forSale().map((i) => i.id).sort(), [...TABLE.map(([id]) => id), ...OLD_PETS.map(([id]) => id)].sort());
+  test("tudo o que está à venda tem preço inteiro e positivo e uma das cinco raridades", () => {
+    assert.deepEqual(forSale().map((i) => i.id).sort(), [...TABLE.map(([id]) => id), ...SIX.map(([id]) => id)].sort());
     for (const i of forSale()) assert.ok(Number.isInteger(i.price) && i.price! > 0, i.id);
-    for (const i of ITEMS) assert.ok(i.rarity === null || RARITIES.includes(i.rarity), i.id);
+    for (const i of forSale()) assert.ok(i.rarity !== null && RARITIES.includes(i.rarity), i.id);
   });
-  test("gato, raposa, dragão e lobo como estavam; pinguim e tartaruga sem preço nem raridade; os cinco sem desenho não se compram", () => {
-    for (const [id, price] of OLD_PETS) assert.deepEqual([itemById(id).price, itemById(id).rarity], [price, null], id);
-    for (const id of WAITING) assert.deepEqual([itemById(id).price, itemById(id).rarity, statusOf(itemById(id), fresh(), 999, T0).kind], [null, null, "sem-preco"], id);
-    for (const id of OUT) assert.equal(buyItem(itemById(id), fresh(), 999, T0, NOW), null, id);
+  test("Pinguim, Tartaruga, Gato, Raposa, Lobo e Dragão com a raridade e o preço que ele definiu", () => {
+    for (const [id, rarity, price] of SIX) assert.deepEqual([itemById(id).rarity, itemById(id).price], [rarity, price], id);
   });
   test("os nomes do app continuam: Ouriço das Fadas e Pequeno Treant", () => {
     assert.deepEqual([itemById("ourico").name, itemById("treant").name], ["Ouriço das Fadas", "Pequeno Treant"]);
@@ -78,6 +76,68 @@ describe("compra de tudo o que está à venda", () => {
     assert.deepEqual([next.pets.slice(0, 2), next.gear], [old.pets, old.gear], "comprar outra coisa não mexe nas compras antigas");
     assert.equal(spentOf(next), 25);
     assert.deepEqual(coinEntries([], [], next).map((e) => e.amount).sort((a, b) => a - b), [-10, -7, -5, -3]);
+  });
+});
+
+describe("os seis companheiros", () => {
+  test("cada compra gasta o preço, sai uma vez só no extrato e não mexe no que já foi ganho", () => {
+    const days = [{ dayKey: T0, levelAfter: 126, bossDefeated: false }] as unknown as Parameters<typeof coinEntries>[0]; // 125 moedas, a soma dos seis
+    let r = fresh();
+    let balance = 125;
+    for (const [id, , price] of SIX) {
+      r = buyItem(itemById(id), r, balance, T0, NOW)!;
+      balance -= price;
+      assert.equal(buyItem(itemById(id), r, 9999, T0, NOW), null, `${id}: uma vez só`);
+      const entries = coinEntries(days, [], r);
+      assert.deepEqual(entries.filter((e) => e.title === itemById(id).name).map((e) => [e.amount, e.from]), [[-price, "compra"]], id);
+      assert.deepEqual(entries.filter((e) => e.amount > 0).map((e) => e.amount), [125], `${id}: comprar não rende nem repete recompensa`);
+      assert.equal(entries.reduce((n, e) => n + e.amount, 0), balance, `${id}: a soma do extrato é o saldo`);
+      assert.equal(r.companion, id, "o que se compra já vem junto");
+    }
+    assert.deepEqual([balance, spentOf(r), r.pets.length, isGameRecord(r)], [0, 125, 6, true]);
+  });
+  test("levar comigo e deixar descansando", () => {
+    let r = buyItem(itemById("pinguim"), buyItem(itemById("tartaruga"), fresh(), 48, T0, NOW)!, 18, T0, NOW)!;
+    r = setInUse(itemById("tartaruga"), r, true, T0, NOW)!;
+    assert.deepEqual([r.companion, statusOf(itemById("pinguim"), r, 0, T0).kind], ["tartaruga", "guardado"]);
+    r = setInUse(itemById("tartaruga"), r, false, T0, NOW)!;
+    assert.deepEqual([r.companion, r.pets.length], [null, 2]);
+    assert.equal(setInUse(itemById("dragao"), r, true, T0, NOW), null, "não leva quem não é dele");
+  });
+  test("o Dragão comprado por 10, antes do preço novo, continua dele e continua valendo 10 no extrato", () => {
+    const old: GameRecord = { ...fresh(), pets: [{ id: "dragao", price: 10, day: T0 }], companion: "dragao" };
+    assert.ok(isGameRecord(old));
+    assert.deepEqual([spentOf(old), statusOf(itemById("dragao"), old, 99, T0).kind, coinEntries([], [], old).map((e) => e.amount)], [10, "em-uso", [-10]]);
+  });
+});
+
+describe("os cinco descontinuados", () => {
+  const rack = (r: GameRecord): ItemId[] => ITEMS.filter((i) => i.category === "companheiro" && inRack(i, r)).map((i) => i.id);
+  const owner = (): GameRecord => ({ ...fresh(), pets: [{ id: "patinho", price: 2, day: T0 }, { id: "caramelo", price: 5, day: T0 }], companion: "patinho" });
+
+  test("quem não tem nenhum não vê nenhum no Equipamento, e não há como comprar", () => {
+    assert.equal(rack(fresh()).length, 14);
+    for (const id of OUT) {
+      assert.equal(rack(fresh()).includes(id), false, id);
+      assert.equal(buyItem(itemById(id), fresh(), 9999, T0, NOW), null, id);
+    }
+  });
+  test("quem já tem um continua com ele: vê só os dele, troca, deixa descansando e leva de novo, sem perder nem pagar nada", () => {
+    let r = owner();
+    assert.ok(isGameRecord(r));
+    const mine = (x: GameRecord) => rack(x).filter((id) => OUT.includes(id));
+    assert.deepEqual([rack(r).length, mine(r)], [16, ["patinho", "caramelo"]]);
+    for (const [id, on, companion] of [["caramelo", true, "caramelo"], ["patinho", true, "patinho"], ["patinho", false, null], ["patinho", true, "patinho"]] as const) {
+      r = setInUse(itemById(id), r, on, T0, NOW)!;
+      assert.equal(r.companion, companion);
+      assert.deepEqual(mine(r), ["patinho", "caramelo"], "continuam na lista, em uso ou não");
+    }
+    r = buyItem(itemById("gato"), r, 3, T0, NOW)!;
+    assert.deepEqual([r.companion, r.pets.slice(0, 2), spentOf(r), isGameRecord(r)], ["gato", owner().pets, 10, true]);
+    for (const id of OUT) assert.equal(buyItem(itemById(id), r, 9999, T0, NOW), null, `${id}: não se compra de novo`);
+  });
+  test("o filtro só fala de companheiros: toda peça continua na lista do espaço dela", () => {
+    assert.deepEqual(ITEMS.filter((i) => !inRack(i, fresh())).map((i) => i.id).sort(), [...OUT].sort());
   });
 });
 

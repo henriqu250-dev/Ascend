@@ -9,4 +9,4 @@ Registradas em 24/12/2026, a pedido de Henrique, depois da integração da audit
 5. **Vila:** o companheiro pode cobrir os pés de um morador (visto no tablet deitado com a praça cheia).
 6. **Aparelhos:** falta testar num celular de verdade, no Safari e no Firefox.
 
-Também esperam decisão de Henrique: efeito de elmos e botas e as artes que faltam (`docs/rpg-equipamentos.md`), e os preços e raridades que restam (`docs/rpg-economia.md`).
+Também esperam decisão de Henrique: efeito de elmos e botas e as artes que faltam (`docs/rpg-equipamentos.md`).

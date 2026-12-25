@@ -4,7 +4,7 @@
 
 ## Estado atual
 
-**RPG: economia da loja (24/12/2026), no ramo `jogo/economia-loja`, à espera da avaliação de Henrique.** Só local. Preços da tabela dele divididos por 5, raridade em 48 itens, conjunto de Aprendiz desde o começo, etiqueta "Inicial" e cards da mesma altura. Compras antigas não mudam. `docs/rpg-economia.md`.
+**RPG: economia da loja (24/12/2026), no ramo `jogo/economia-loja`, à espera da autorização de Henrique para integrar.** Só local. Preços da tabela dele divididos por 5, mais os seis companheiros que ele definiu à parte; raridade em todos os 54 itens à venda; os cinco companheiros descontinuados saíram da loja e do Equipamento, menos para quem já tem um; conjunto de Aprendiz desde o começo, etiqueta "Inicial" e cards da mesma altura. Compras antigas não mudam. A renda desigual e o incentivo a ter menos hábitos ficam para uma etapa econômica própria. `docs/rpg-economia.md`.
 
 **RPG, Etapa 7: integração com a rotina: aprovada por Henrique e integrada em `jogo/progressao` em 24/12/2026** (merge `5697001`, mais as correções da revisão independente). Só local, sem push nem deploy; a `main` não mudou. Toda atividade que rende vira um evento registrado e uma luta, uma vez, mesmo feita antes de abrir o Jogo; semanais, mensais, deveres pontuais e treinos de outros dias lutam fora do placar. XP e moedas sem mudança. Banco v14 (store `gameEvents`, no backup; um backup novo não abre em versões anteriores). `docs/rpg-etapa7.md`.
 - `npm test`: 848 de unidade e 303 no navegador, todos passando.

@@ -9,8 +9,8 @@ Pedida e aprovada por Henrique em 24/12/2026, no ramo local `jogo/economia-loja`
 - **Raridades:** cinco. Comum cinza, incomum verde, rara azul, épica roxa, lendária dourada. Só a cor da comum mudou (era amarronzada).
 - **Inicial não é raridade.** É uma etiqueta neutra para o que é do herói desde o começo: Espada de Treino, Túnica do Herói e as três peças de Aprendiz.
 - **Conjunto de Aprendiz:** do herói desde o começo, também para quem já jogava, sem mexer no registro até a primeira vez que uma peça é vestida (`starting` no catálogo). A Túnica continua sendo a roupa padrão.
-- **Gato, Raposa, Dragão e Lobo:** preço de antes, sem raridade. **Pinguim e Tartaruga:** à espera, com "Preço a definir".
-- **Patinho, Capivara, Caramelo, Biscoito e Panda:** fora da loja. Antes apareciam nela como caixas fechadas, "A caminho"; agora não aparecem. Quem já tem o Patinho ou o Caramelo continua com eles no inventário e no Equipamento. A lista de companheiros do Equipamento não mudou: os cinco seguem nela, bloqueados.
+- **Seis companheiros definidos à parte** (24/12/2026, 21:59), sem a conta da tabela: Pinguim Incomum 18, Tartaruga Rara 30, Gato e Raposa Comum 3, Lobo Incomum 15 e Dragão Épica 56. Só o Dragão mudou de preço (era 10). Quem o comprou por 10 continua com ele, e o extrato continua dizendo 10.
+- **Patinho, Capivara, Caramelo, Biscoito e Panda:** descontinuados (`UNDRAWN` em `itens.ts`: não têm desenho no estilo do jogo). Não aparecem na loja nem na lista de companheiros do Equipamento, e não se compram. **Quem já tem um continua com ele:** aparece no Inventário e no Equipamento, vai com o herói, descansa e se troca como qualquer outro (`inRack`). Nenhum registro nem imagem foi apagado. (Capivara, Biscoito e Panda nunca tiveram imagem nem estiveram à venda.)
 - **Nomes:** os do app. "Ouriço Cristalino" e "Espírito da Árvore", na tabela dele, são o Ouriço das Fadas e o Pequeno Treant.
 
 ## Preços e raridades
@@ -62,10 +62,10 @@ Pedida e aprovada por Henrique em 24/12/2026, no ramo local `jogo/economia-loja`
 | Elmo Celestial | Elmo | Lendária | sem preço | 450 | 90 |
 | Armadura Celestial | Armadura | Lendária | sem preço | 550 | 110 |
 | Botas Celestiais | Botas | Lendária | sem preço | 420 | 84 |
-| Gato Místico | Companheiro | sem raridade | 3 | não estava | 3 |
-| Raposa Mágica | Companheiro | sem raridade | 3 | não estava | 3 |
-| Pequeno Dragão | Companheiro | sem raridade | 10 | não estava | 10 |
-| Lobo Companheiro | Companheiro | sem raridade | 15 | não estava | 15 |
+| Gato Místico | Companheiro | Comum | 3 | não estava | 3 |
+| Raposa Mágica | Companheiro | Comum | 3 | não estava | 3 |
+| Pequeno Dragão | Companheiro | Épica | 10 | não estava | 56 |
+| Lobo Companheiro | Companheiro | Incomum | 15 | não estava | 15 |
 | Coruja Sábia | Companheiro | Rara | sem preço | 120 | 24 |
 | Slime Companheiro | Companheiro | Comum | sem preço | 50 | 10 |
 | Coelho Fantástico | Companheiro | Comum | sem preço | 60 | 12 |
@@ -74,8 +74,8 @@ Pedida e aprovada por Henrique em 24/12/2026, no ramo local `jogo/economia-loja`
 | Grifo Bebê | Companheiro | Épica | sem preço | 300 | 60 |
 | Ouriço das Fadas | Companheiro | Rara | sem preço | 180 | 36 |
 | Pequeno Treant | Companheiro | Rara | sem preço | 200 | 40 |
-| Pinguim de Gelo | Companheiro | sem raridade | sem preço | não estava | preço a definir |
-| Tartaruga de Cristal | Companheiro | sem raridade | sem preço | não estava | preço a definir |
+| Pinguim de Gelo | Companheiro | Incomum | sem preço | não estava | 18 |
+| Tartaruga de Cristal | Companheiro | Rara | sem preço | não estava | 30 |
 
 ## Quanto tempo leva
 
@@ -100,6 +100,14 @@ Quem quase nunca fecha um dia perfeito ganha muito menos, porque a maior parte d
 - Com a letra muito grande em tela estreita, os cards ficam numa coluna só.
 - Com letra grande em tela estreita, a quantidade desce para não ficar por cima da raridade (isso já acontecia antes).
 
-## Falta definir
+## Pendente, para uma etapa econômica própria
 
-Preço e raridade do Pinguim e da Tartaruga; raridade do Gato, da Raposa, do Dragão e do Lobo; desenho novo dos cinco que estão fora da loja.
+Nada disto foi mexido aqui: recompensas, fórmula de moedas, XP, níveis e atributos continuam iguais.
+
+- **Rotina maior rende menos moedas.** A maior parte vem do nível que o dia perfeito dá, e uma falta o desfaz. Simulado, com cada hábito feito 90% das vezes: 1 hábito dá 425 moedas por ano; 5 dão 295; 10 dão 213; 20 dão 149. O jogo acaba premiando quem cadastra menos hábitos.
+- **Renda anual muito desigual:** na rotina média, de 100 moedas (1 dia perfeito por semana) a 503 (todos). Um lendário de 100 leva de 1 ano a cerca de 2 meses.
+- **Tarefas mensais e de uma vez só não têm teto de XP por dia:** 50 mensais concluídas num dia dão 2.500 XP, ou 12 moedas para quem está no nível 1.
+- **Raridade não dá vantagem:** o equipamento inicial e o Celestial completo têm os mesmos atributos.
+- O saldo é calculado pelo histórico: mudar uma recompensa muda também o passado, a não ser que a regra nova valha a partir de um dia, como a curva de XP (`curveFrom`).
+
+Falta também o desenho novo dos cinco descontinuados, se um dia voltarem.

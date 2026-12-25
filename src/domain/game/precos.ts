@@ -1,5 +1,5 @@
 // Preços e raridades definidos por Henrique. Só entra aqui o que ele definiu: item sem preço não está à venda, e item sem
-// raridade não mostra nenhuma. A tabela original dele, a conta e o que falta definir estão em docs/rpg-economia.md.
+// raridade não mostra nenhuma. A tabela original dele e a conta estão em docs/rpg-economia.md.
 
 /** Elmo, armadura e botas de um conjunto. */
 const set = (id: string, elmo: number, armadura: number, botas: number): Record<string, number> => ({ [`elmo-${id}`]: elmo, [`armadura-${id}`]: armadura, [`botas-${id}`]: botas });
@@ -13,7 +13,7 @@ export const PRICES: Readonly<Record<string, number>> = {
   raposa: 3,
   caramelo: 5,
   biscoito: 7,
-  dragao: 10,
+  dragao: 56, // era 10 até 24/12/2026
   panda: 12,
   lobo: 15,
   // a tabela de 24/12/2026, dividida por 5
@@ -45,6 +45,9 @@ export const PRICES: Readonly<Record<string, number>> = {
   grifo: 60,
   ourico: 36,
   treant: 40,
+  // definidos à parte por ele, em 24/12/2026
+  pinguim: 18,
+  tartaruga: 30,
 };
 
 export const RARITIES = ["comum", "incomum", "rara", "epica", "lendaria"] as const;
@@ -73,12 +76,18 @@ export const ITEM_RARITY: Readonly<Record<string, Rarity>> = {
   gelido: "epica",
   magico: "epica",
   celestial: "lendaria",
+  gato: "comum",
+  raposa: "comum",
   slime: "comum",
   coelho: "comum",
+  lobo: "incomum",
+  pinguim: "incomum",
   coruja: "rara",
   golem: "rara",
   ourico: "rara",
+  tartaruga: "rara",
   treant: "rara",
+  dragao: "epica",
   fenix: "epica",
   grifo: "epica",
 };

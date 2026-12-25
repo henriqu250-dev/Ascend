@@ -1,6 +1,6 @@
-// O que cabe num espaço do herói: as peças do inventário, as que ainda estão bloqueadas, e a ficha da escolhida.
+// O que cabe num espaço do herói: as peças do inventário, as que ainda estão na loja, e a ficha da escolhida.
 import { useState } from "react";
-import { ITEMS, SLOT_NAMES, slotOf, statusOf, type Item, type ItemStatus, type Slot } from "../../../domain/game/itens.ts";
+import { inRack, ITEMS, SLOT_NAMES, slotOf, statusOf, type Item, type ItemStatus, type Slot } from "../../../domain/game/itens.ts";
 import type { DayKey } from "../../../domain/time/dates.ts";
 import { BottomSheet } from "../../../ui/index.ts";
 import { IconCheck, IconLock } from "../../../ui/icons.ts";
@@ -39,7 +39,7 @@ export function SlotSheet({ place, game, today, onClose, onChanged, onUsed }: Pr
   const shown = place ?? last;
   if (!shown) return null;
   const status = (i: Item) => statusOf(i, game.record, game.coins, today);
-  const fits = ITEMS.filter((i) => (shown === "companheiro" ? i.category === "companheiro" : slotOf(i) === shown)).sort((a, b) => RANK[status(a).kind] - RANK[status(b).kind]);
+  const fits = ITEMS.filter((i) => inRack(i, game.record) && (shown === "companheiro" ? i.category === "companheiro" : slotOf(i) === shown)).sort((a, b) => RANK[status(a).kind] - RANK[status(b).kind]);
   const close = () => {
     setLast(null);
     onClose();

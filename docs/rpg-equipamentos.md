@@ -10,7 +10,7 @@ Etapa pedida em 23/12/2026, com a prancha "Master Asset Concept Board" (`art/ref
 | --- | --- | --- |
 | Espadas | 11 | `public/game/espadas/` |
 | Armaduras | 11 conjuntos, cada um em elmo, armadura e botas (33 peças) | `public/game/armaduras/` |
-| Companheiros | 14: gato, raposa, dragão e lobo remodelados (mesmo id, mesmo preço, sem duplicata) e 10 novos | `public/game/companheiros/` |
+| Companheiros | 14: gato, raposa, dragão e lobo remodelados (mesmo id, sem duplicata) e 10 novos | `public/game/companheiros/` |
 | Loja | mercador e barraca | `public/game/loja/` |
 
 ## Como funciona
@@ -23,7 +23,7 @@ Etapa pedida em 23/12/2026, com a prancha "Master Asset Concept Board" (`art/ref
 
 ## À espera de Henrique
 
-1. **Preço e raridade**: definidos em 24/12/2026 (`docs/rpg-economia.md`). Faltam os do Pinguim e da Tartaruga, e a raridade do Gato, da Raposa, do Dragão e do Lobo.
+1. **Preço e raridade**: definidos em 24/12/2026 (`docs/rpg-economia.md`). Todos os itens com desenho têm os dois.
 2. **Materiais** (madeira a cromática): os pontos continuam valendo, mas o desenho da espada agora é o do item. A barra de progresso para o próximo material aparece só na Espada de Treino e na Túnica do Herói.
 3. **Efeito** de elmos e botas, e diferença de atributo entre espadas e entre armaduras.
 

@@ -183,6 +183,8 @@ export function isGearRecord(v: unknown): v is GearRecord {
 
 export const gearOf = (r: GameRecord): GearRecord => r.gear ?? NO_GEAR;
 export const owns = (r: GameRecord, item: Item): boolean => item.starting === true || r.pets.some((p) => p.id === item.id) || gearOf(r).bought.some((b) => b.id === item.id);
+/** Aparece entre o que se pode usar, no Equipamento. Um item sem desenho só aparece para quem já é dono dele. */
+export const inRack = (item: Item, r: GameRecord): boolean => item.drawn || owns(r, item);
 /** Tudo o que já foi gasto. */
 export const spentOf = (r: GameRecord): number => coinsSpent(r.pets) + gearOf(r).bought.reduce((n, b) => n + b.price, 0);
 
