@@ -11,7 +11,7 @@ import { buildLedger, type GameSources } from "../../src/domain/game/ledger.ts";
 import { addDays, type DayKey } from "../../src/domain/time/dates.ts";
 import { lastPerformance } from "../../src/domain/training/history.ts";
 import { sessionRecords } from "../../src/domain/training/prs.ts";
-import { isSessionRecord } from "../../src/domain/training/records.ts";
+import { isProgramRecord, isSessionRecord } from "../../src/domain/training/records.ts";
 import { reminderFor } from "../../src/domain/training/reminder.ts";
 import { nextProgramDay, todayStatus } from "../../src/domain/training/schedule.ts";
 import { addFreeExercises, completeSet, finishSession, isFreeSession, removeFreeExercise, startFreeSession, updateEntry } from "../../src/domain/training/session.ts";
@@ -37,7 +37,7 @@ const free = (day: DayKey, time = "10:00:00", load?: number) => {
 /** Ficha do dono: segunda Push, terça Pull, quarta Legs, sexta Upper, sábado Lower. */
 const week: TrainingProgram = (() => {
   const p = program();
-  return { ...p, days: ["Push", "Pull", "Legs", "Upper", "Lower"].map((name, i) => ({ ...p.days[0]!, id: `dia-${i}`, name, weekdays: [[1, 2, 3, 5, 6][i]!] })) };
+  return { ...p, days: ["Push", "Pull", "Legs", "Upper", "Lower"].map((name, i) => ({ ...p.days[0]!, id: `dia-${i}`, exercises: p.days[0]!.exercises.map((e) => ({ ...e, id: `${e.id}-${i}` })), name, weekdays: [[1, 2, 3, 5, 6][i]!] })) };
 })();
 const official = (index: number, day: DayKey, time = "10:00:00") => {
   const t = at(day, time);
@@ -149,6 +149,7 @@ describe("vale como o treino do dia, sem mexer na ficha", () => {
     const s = free(addDays(MON, 1), "10:00:00", 25);
     assert.deepEqual(sessionRecords([old, s], s).map((r) => [r.kind, r.load, r.previous]), [["carga", 25, 20]]);
     const data = { customExercises: customs, exercisePrefs: [], trainingPrograms: [week], trainingPrefs: [], trainingSessions: [old, s] } as unknown as BackupData;
+    assert.ok(isProgramRecord(week));
     assert.equal(trainingCrossCheck(data, new Set()), null);
   });
 });
@@ -186,6 +187,17 @@ describe("XP e progressão", () => {
     const two = [official(0, MON, "08:00:00"), official(1, MON, "12:00:00")];
     assert.equal(xpBy(src(MON, two))[MON], 40, "dois da ficha no mesmo dia: regra que já existia");
     assert.equal(xpBy(src(MON, [...two, free(MON, "18:00:00")]))[MON], 40);
+  });
+
+  test("recorde num treino livre que rende fortalece a espada como o da ficha", () => {
+    const tue = addDays(MON, 1);
+    const sword = (s: TrainingSession) => buildLedger(src(tue, [free(MON, "10:00:00", 20), s])).find((d) => d.dayKey === tue)!.sword;
+    const t = at(tue);
+    const same = start(week, 1, t);
+    const byFicha = unwrap(finishSession(oneSet(same, t, 30), plusMin(t, 50), plusMin(t, 50)));
+    assert.ok(sword(free(tue, "10:00:00", 30)) > 0);
+    assert.equal(sword(free(tue, "10:00:00", 30)), sword(byFicha));
+    assert.equal(sword(free(tue, "10:00:00", 20)), 0, "sem recorde, nada");
   });
 
   test("no descanso rende até a meta da semana; passando dela, só conta como feito; sem ficha ativa, sem XP", () => {

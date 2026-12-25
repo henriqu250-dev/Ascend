@@ -15,13 +15,14 @@ Um treino fora da ficha que vale como o treino do dia. Fica em **Treino → Sema
 
 1. O dia fica concluído (cartão da Semana, cartão do Início, aviso do treino), com ou sem treino programado. O dia é o do começo do treino e vira às 04:00, como sempre.
 2. XP pelas regras de sempre (`docs/jogo.md`): no dia programado, derruba o inimigo do treino; no descanso, rende até a meta da semana e, passando dela, só conta como feito; sem ficha ativa, sem XP.
-3. **Num dia com treino livre, um treino só rende.** O livre não soma ao que o dia já rendeu, e depois de um livre que contou mais nada soma. Dois treinos da ficha no mesmo dia seguem a regra que já existia.
+3. **Num dia com treino livre, um treino só rende.** O livre não soma ao que o dia já rendeu, e depois de um livre mais nada soma. Dois treinos da ficha no mesmo dia seguem a regra que já existia.
 4. Só finaliza com ao menos uma série feita. O treino da ficha continua como era.
-5. Recordes contam, também para a espada.
+5. Recordes contam. Para a espada, valem os do treino que rende no dia, como na ficha.
 
 ## Limites
 
 - Não dá para registrar um treino numa data passada.
+- Ativar uma ficha no meio da semana faz os treinos já feitos naquela semana, livres ou não, contarem para a meta dela. É a regra que já existia.
 - No jogo, quem cai é o inimigo do treino programado do dia, com o nome dele.
 
 ## Também corrigido

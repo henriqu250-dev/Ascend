@@ -2,7 +2,7 @@
 // ficha igual byte a byte, um XP de treino por dia e a virada às 04:00. Relógio simulado: sexta, 25/12/2026 (dia de Upper).
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { startServer, type StaticServer } from "../../tools/serve.ts";
 import { launchBrowser, MOBILE, trackErrors } from "./support/browser.ts";
@@ -16,7 +16,7 @@ const at = (day: string, time: string) => new Date(`${day}T${time}-03:00`);
 /** Segunda Push, terça Pull, quarta Legs, sexta Upper, sábado Lower. */
 const ficha: TrainingProgram = (() => {
   const p = program();
-  return { ...p, name: "Minha ficha", days: ["Push", "Pull", "Legs", "Upper", "Lower"].map((name, i) => ({ ...p.days[0]!, id: `dia-${i}`, name, weekdays: [[1, 2, 3, 5, 6][i]!] })) };
+  return { ...p, name: "Minha ficha", days: ["Push", "Pull", "Legs", "Upper", "Lower"].map((name, i) => ({ ...p.days[0]!, id: `dia-${i}`, exercises: p.days[0]!.exercises.map((e) => ({ ...e, id: `${e.id}-${i}` })), name, weekdays: [[1, 2, 3, 5, 6][i]!] })) };
 })();
 const SHOTS = process.env.LIVRE_SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -262,6 +262,28 @@ describe("Treino livre", () => {
     assert.equal(await none.xp(), 0);
     assert.deepEqual(await none.read("trainingPrograms"), [], "nenhuma ficha criada");
     await none.close();
+  });
+
+  test("importar um backup de antes do treino: o Início volta a mostrar o dia como ele estava no backup", async () => {
+    const a = await App.open(at(FRI, "15:00:00"));
+    const { p } = a;
+    await a.go("#/ajustes");
+    const [file] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Exportar backup" }).click()]);
+    const backup = { name: file.suggestedFilename(), mimeType: "application/json", buffer: readFileSync(await file.path()) };
+    await a.go("#/treino");
+    await a.begin(["Barra fixa"]);
+    await a.set("Barra fixa", 1, null, "8");
+    await a.finish();
+    assert.match(await a.home(), /Treino concluído hoje\./);
+    await p.evaluate(() => (window.location.hash = "#/ajustes"));
+    const [chooser] = await Promise.all([p.waitForEvent("filechooser"), p.getByRole("button", { name: "Importar backup" }).click()]);
+    await chooser.setFiles(backup);
+    await p.getByRole("button", { name: "Substituir dados" }).last().click();
+    await p.waitForFunction(() => document.querySelector("dialog[open]") === null);
+    await sheetSettled(p);
+    await p.evaluate(() => (window.location.hash = "#/inicio")); // sem recarregar
+    await p.locator('.home a[href="#/treino"]').getByText("Planejado para hoje: Upper").waitFor({ timeout: 5000 });
+    await a.close();
   });
 
   test("virada às 04:00: começado às 03:50 e finalizado às 04:10, vale para o dia anterior", async () => {

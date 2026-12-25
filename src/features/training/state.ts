@@ -65,7 +65,8 @@ function mergePrefs(list: readonly ExercisePrefs[], updated: readonly ExercisePr
 
 export async function loadTraining(repo: TrainingRepository): Promise<void> {
   const snap = await repo.loadAll(new Date());
-  patch({ loaded: true, ...snap });
+  // Dados novos (abertura ou backup importado): as sessões em memória são lidas de novo por quem as usa.
+  patch({ loaded: true, ...snap, recentSessions: null });
 }
 
 /** Quantas sessões recentes ficam em memória (semana, próximo treino e histórico). */
