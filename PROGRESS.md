@@ -1,10 +1,13 @@
 # ASCEND — PROGRESS
 
-Última atualização: 24/12/2026
+Última atualização: 25/12/2026
 
 ## Estado atual
 
-**RPG: economia da loja: aprovada por Henrique e integrada em `jogo/progressao` em 24/12/2026** (`9fb3dcb`, `e4a97db`, `0a5fa94`, `2a50f6a`). Só local, sem push nem deploy: a `main` e o site seguem em `8058994`. `npm test`: 867 de unidade e 316 no navegador. Preços da tabela dele divididos por 5, mais os seis companheiros que ele definiu à parte; raridade em todos os 54 itens à venda; os cinco companheiros descontinuados saíram da loja e do Equipamento, menos para quem já tem um; conjunto de Aprendiz desde o começo, etiqueta "Inicial" e cards da mesma altura. Compras antigas não mudam. A renda desigual e o incentivo a ter menos hábitos ficam para uma etapa econômica própria. `docs/rpg-economia.md`.
+**Treino livre (25/12/2026, versão 0.6.0-dev.6): pedido, aprovado e publicação autorizada por Henrique em 25/12/2026.** Treino fora da ficha, em Treino → Semana, que vale como o treino do dia sem mexer na ficha e sem dobrar o XP. O cartão Treino do Início passou a mostrar "Treino concluído hoje.". Sem versão nova do banco. `docs/treino-livre.md`.
+- `npm test`: 883 de unidade e 320 no navegador, todos passando. Revisão independente sem defeito crítico ou importante.
+
+**RPG: economia da loja: aprovada por Henrique e integrada em `jogo/progressao` em 24/12/2026** (`9fb3dcb`, `e4a97db`, `0a5fa94`, `2a50f6a`). **Publicada em 25/12/2026**, autorizada por Henrique: `main` do GitHub e site em `5b80aa4`. `npm test`: 867 de unidade e 316 no navegador. Preços da tabela dele divididos por 5, mais os seis companheiros que ele definiu à parte; raridade em todos os 54 itens à venda; os cinco companheiros descontinuados saíram da loja e do Equipamento, menos para quem já tem um; conjunto de Aprendiz desde o começo, etiqueta "Inicial" e cards da mesma altura. Compras antigas não mudam. A renda desigual e o incentivo a ter menos hábitos ficam para uma etapa econômica própria. `docs/rpg-economia.md`.
 
 **RPG, Etapa 7: integração com a rotina: aprovada por Henrique e integrada em `jogo/progressao` em 24/12/2026** (merge `5697001`, mais as correções da revisão independente). Só local, sem push nem deploy; a `main` não mudou. Toda atividade que rende vira um evento registrado e uma luta, uma vez, mesmo feita antes de abrir o Jogo; semanais, mensais, deveres pontuais e treinos de outros dias lutam fora do placar. XP e moedas sem mudança. Banco v14 (store `gameEvents`, no backup; um backup novo não abre em versões anteriores). `docs/rpg-etapa7.md`.
 - `npm test`: 848 de unidade e 303 no navegador, todos passando.

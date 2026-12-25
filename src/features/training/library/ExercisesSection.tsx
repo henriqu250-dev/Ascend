@@ -28,6 +28,8 @@ export function ExercisesSection() {
 interface PickerProps {
   open: boolean;
   dayName: string;
+  /** Treino livre: título e botão próprios, no lugar de "Adicionar a (dia)" e "Adicionar". */
+  free?: { title: string; action: string };
   /** Trocar um exercício do dia: seleciona só um, diferente do atual. */
   replace?: { name: string; currentId: string };
   onClose: () => void;
@@ -35,7 +37,7 @@ interface PickerProps {
 }
 
 /** Selecionar vários exercícios e adicionar de uma vez (ou um só, para trocar); a ajuda abre antes. */
-export function ExercisePickerSheet({ open, dayName, replace, onClose, onConfirm }: PickerProps) {
+export function ExercisePickerSheet({ open, dayName, free, replace, onClose, onConfirm }: PickerProps) {
   const catalog = useCatalog();
   const [selected, setSelected] = useState<string[]>([]);
   const [help, setHelp] = useState<CatalogEntry | null>(null);
@@ -68,12 +70,12 @@ export function ExercisePickerSheet({ open, dayName, replace, onClose, onConfirm
       open={open}
       onClose={onClose}
       dismissible={!busy}
-      title={replace ? `Trocar ${replace.name}` : `Adicionar a ${dayName}`}
+      title={replace ? `Trocar ${replace.name}` : (free?.title ?? `Adicionar a ${dayName}`)}
       description={replace ? "Escolha o exercício novo. Séries, repetições e descanso continuam os mesmos." : "Toque para selecionar; a ajuda mostra o exercício antes de adicionar."}
       actions={
         <>
           <Button variant="primary" disabled={selected.length === 0} loading={busy} onClick={() => void confirm()}>
-            {replace ? "Trocar" : selected.length > 0 ? `Adicionar (${selected.length})` : "Adicionar"}
+            {replace ? "Trocar" : `${free?.action ?? "Adicionar"}${selected.length > 0 ? ` (${selected.length})` : ""}`}
           </Button>
           <Button onClick={onClose} disabled={busy}>
             Cancelar

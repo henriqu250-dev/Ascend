@@ -111,6 +111,7 @@ Itens semanais, mensais e de uma vez só não são inimigos da onda.
   - vale +20 XP e +3 Força no dia em que foi feito, enquanto a semana não passar da meta;
   - cobre um dia de treino perdido da mesma semana: o inimigo fica "coberto", sem perda;
   - a onda daquele dia não fica limpa.
+- **Treino livre** (`docs/treino-livre.md`): segue as mesmas regras, mas não soma ao que o dia já rendeu, e depois dele mais nada soma no dia.
 - **Treino além da meta:** não dá nada, nem XP, nem Força, nem espada.
 
 ### Nível, vida e proteções

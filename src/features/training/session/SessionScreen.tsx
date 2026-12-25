@@ -11,14 +11,17 @@ import { recordKey, recordText, sessionRecords } from "../../../domain/training/
 import type { CatalogEntry } from "../../../domain/training/library.ts";
 import { formatLoad, loadInputText, parseLoad, parseReps, parseSeconds } from "../../../domain/training/loads.ts";
 import {
+  addFreeExercises,
   addSet,
   adjustSessionRest,
   completeSet,
   elapsedSec,
   equivalentSet,
+  isFreeSession,
   missingLabel,
   missingValues,
   pauseSession,
+  removeFreeExercise,
   removeSet,
   resumeSession,
   setsDone,
@@ -34,9 +37,10 @@ import { isRestOver, restRemainingMs } from "../../../domain/training/timer.ts";
 import { MUSCLE_GROUP_LABELS, type SessionExercise, type SessionSet, type SetEntry, type TrainingSession } from "../../../domain/training/types.ts";
 import { deviceTimeZone, formatTime } from "../../../domain/time/dates.ts";
 import { BottomSheet, Button, ConfirmSheet, EmptyState, LinkButton, ProgressBar, showToast } from "../../../ui/index.ts";
-import { IconCheck, IconHelp, IconMinus, IconPause, IconPlay, IconTraining } from "../../../ui/icons.ts";
+import { IconAdd, IconCheck, IconHelp, IconMinus, IconPause, IconPlay, IconTraining } from "../../../ui/icons.ts";
 import { ExerciseHelpSheet } from "../library/ExerciseHelpSheet.tsx";
-import { changeSession, discardActiveSession, finishActiveSession, useCatalog, useTraining } from "../state.ts";
+import { ExercisePickerSheet } from "../library/ExercisesSection.tsx";
+import { changeSession, discardActiveSession, finishActiveSession, newId, useCatalog, useTraining } from "../state.ts";
 import { SessionResult } from "./SessionResult.tsx";
 
 const PART_LABELS: Record<SetEntry["part"], string> = { principal: "", esquerdo: "E", direito: "D", reducao: "Red.", "mini-serie": "Mini" };
@@ -57,6 +61,9 @@ export function SessionScreen() {
   const lastAsk = useRef<AskEmpty | null>(null);
   if (askEmpty) lastAsk.current = askEmpty;
   const catalog = useCatalog();
+  // Só no treino livre: acrescentar exercícios e tirar um deles.
+  const [picking, setPicking] = useState(false);
+  const [removing, setRemoving] = useState<SessionExercise | null>(null);
 
   // "Anterior": só o registro equivalente (mesma ficha, mesmo dia, mesma ocorrência do exercício)
   // concluído antes deste treino e com ao menos uma série registrada.
@@ -116,6 +123,7 @@ export function SessionScreen() {
     if (error) showToast({ tone: "error", message: error });
     return error === null;
   };
+  const free = isFreeSession(session);
 
   return (
     <div className="session">
@@ -130,8 +138,37 @@ export function SessionScreen() {
           onHelp={setHelp}
           onChange={change}
           onAskEmpty={setAskEmpty}
+          onRemove={free && session.exercises.length > 1 ? (x) => (x.sets.some((s) => s.done) ? setRemoving(x) : change((s, at) => removeFreeExercise(s, x.key, at))) : undefined}
         />
       ))}
+      {free ? (
+        <>
+          <Button icon={<IconAdd />} onClick={() => setPicking(true)}>
+            Adicionar exercícios
+          </Button>
+          <ExercisePickerSheet
+            open={picking}
+            dayName={session.dayName}
+            free={{ title: "Adicionar ao treino livre", action: "Adicionar" }}
+            onClose={() => setPicking(false)}
+            onConfirm={(entries) => {
+              if (change((s, at) => addFreeExercises(s, entries, state.prefs.defaults, at, newId))) setPicking(false);
+            }}
+          />
+          <ConfirmSheet
+            open={removing !== null}
+            title={`Tirar ${removing?.name ?? "exercício"}?`}
+            description="As séries que você já fez dele neste treino são apagadas."
+            confirmLabel="Tirar exercício"
+            onConfirm={() => {
+              const x = removing;
+              setRemoving(null);
+              if (x) change((s, at) => removeFreeExercise(s, x.key, at));
+            }}
+            onCancel={() => setRemoving(null)}
+          />
+        </>
+      ) : null}
       <BottomSheet
         open={askEmpty !== null}
         onClose={() => setAskEmpty(null)}
@@ -177,6 +214,8 @@ function SessionHeader({ session, onChange, onFinished }: { session: TrainingSes
   const done = setsDone(session);
   const total = setsTotal(session);
   const paused = session.status === "pausada";
+  // O treino livre só finaliza com ao menos uma série feita.
+  const empty = done === 0 && isFreeSession(session);
   const suggested = suggestedEnd(session, now);
   const timeZone = deviceTimeZone();
 
@@ -245,12 +284,14 @@ function SessionHeader({ session, onChange, onFinished }: { session: TrainingSes
         title="Finalizar treino?"
         description={
           done === 0
-            ? "Nenhuma série foi concluída. Se o treino começou por engano, descarte."
+            ? empty
+              ? "Conclua ao menos uma série para finalizar o treino livre. Se ele começou por engano, descarte."
+              : "Nenhuma série foi concluída. Se o treino começou por engano, descarte."
             : `${done} de ${plural(total, "série concluída", "séries concluídas")}. Séries não concluídas ficam como não feitas.`
         }
         actions={
           <>
-            <Button variant="primary" loading={busy} onClick={() => void finish(new Date())}>
+            <Button variant="primary" loading={busy} disabled={empty} onClick={() => void finish(new Date())}>
               Finalizar agora
             </Button>
             {suggested ? (
@@ -298,6 +339,8 @@ interface CardProps {
   onHelp: (entry: CatalogEntry) => void;
   onChange: Change;
   onAskEmpty: (ask: AskEmpty) => void;
+  /** Treino livre com mais de um exercício: dá para tirar este. */
+  onRemove?: (exercise: SessionExercise) => void;
 }
 
 /** A carga da parte da série é a sugestão (registro equivalente ou carga planejada), ainda não confirmada? */
@@ -320,7 +363,7 @@ function suggestionLegend(e: SessionExercise, previous: SessionExercise | undefi
   return `Carga em cinza é sugestão ${source}. Ao concluir a série, ela vale como confirmada.`;
 }
 
-function ExerciseCard({ exercise: e, previous, help, onHelp, onChange, onAskEmpty }: CardProps) {
+function ExerciseCard({ exercise: e, previous, help, onHelp, onChange, onAskEmpty, onRemove }: CardProps) {
   const done = e.sets.filter((s) => s.done).length;
   const legend = suggestionLegend(e, previous);
   const plan = setsLabel({ measure: e.measure, technique: e.technique, restSec: e.restSec, notes: e.notes, loadStep: e.loadStep, sets: e.planned });
@@ -379,6 +422,11 @@ function ExerciseCard({ exercise: e, previous, help, onHelp, onChange, onAskEmpt
         <Button size="sm" variant="quiet" icon={<IconMinus />} disabled={!lastOpen || e.sets.length <= 1} onClick={() => lastOpen && onChange((s, at) => removeSet(s, e.key, lastOpen.id, at))}>
           Tirar série
         </Button>
+        {onRemove ? (
+          <Button size="sm" variant="quiet" onClick={() => onRemove(e)}>
+            Tirar exercício
+          </Button>
+        ) : null}
       </div>
     </section>
   );

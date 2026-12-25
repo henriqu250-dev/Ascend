@@ -8,12 +8,13 @@ import type { ValidationResult } from "../../domain/shared/validation.ts";
 import { lastPerformance } from "../../domain/training/history.ts";
 import { buildCatalog, type CatalogEntry } from "../../domain/training/library.ts";
 import { setArchived, withActiveProgram } from "../../domain/training/program.ts";
-import { finishSession, startSession } from "../../domain/training/session.ts";
+import { finishSession, startFreeSession, startSession } from "../../domain/training/session.ts";
 import { instantiateTemplate, type ProgramTemplate } from "../../domain/training/templates.ts";
 import {
   defaultTrainingPrefs,
   type CustomExercise,
   type ExerciseId,
+  type ExerciseInfo,
   type ExercisePrefs,
   type ProgramDay,
   type SessionExercise,
@@ -64,7 +65,8 @@ function mergePrefs(list: readonly ExercisePrefs[], updated: readonly ExercisePr
 
 export async function loadTraining(repo: TrainingRepository): Promise<void> {
   const snap = await repo.loadAll(new Date());
-  patch({ loaded: true, ...snap });
+  // Dados novos (abertura ou backup importado): as sessões em memória são lidas de novo por quem as usa.
+  patch({ loaded: true, ...snap, recentSessions: null });
 }
 
 /** Quantas sessões recentes ficam em memória (semana, próximo treino e histórico). */
@@ -211,6 +213,15 @@ export async function startDaySession(services: AppServices, program: TrainingPr
   const previous = (exerciseId: ExerciseId, occurrence: number): SessionExercise | undefined =>
     lastPerformance(histories.get(exerciseId) ?? [], { exerciseId, programId: program.id, dayId: day.id, occurrence });
   const r = startSession({ program, day, exerciseInfo: (id) => catalog.get(id), previous, now, timeZone: deviceTimeZone(), newId });
+  if (!r.ok) throw new Error(Object.values(r.errors)[0] ?? "Não foi possível iniciar o treino.");
+  const saved = await services.training.startSession(r.value);
+  patch({ activeSession: saved });
+  return saved;
+}
+
+/** Inicia um treino livre com os exercícios escolhidos: nada é lido nem gravado nas fichas. */
+export async function startFreeWorkout(services: AppServices, exercises: readonly ExerciseInfo[]): Promise<TrainingSession> {
+  const r = startFreeSession({ exercises, defaults: trainingStore.get().prefs.defaults, now: new Date(), timeZone: deviceTimeZone(), newId });
   if (!r.ok) throw new Error(Object.values(r.errors)[0] ?? "Não foi possível iniciar o treino.");
   const saved = await services.training.startSession(r.value);
   patch({ activeSession: saved });
