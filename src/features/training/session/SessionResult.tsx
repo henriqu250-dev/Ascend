@@ -4,7 +4,7 @@ import { trainingHref } from "../../../app/router.ts";
 import { plural } from "../../../domain/shared/format.ts";
 import { durationLabel } from "../../../domain/training/format.ts";
 import { bestSetLabel, exerciseStats, sessionSummary } from "../../../domain/training/history.ts";
-import { isUnrecordedSet } from "../../../domain/training/session.ts";
+import { isFreeSession, isUnrecordedSet } from "../../../domain/training/session.ts";
 import { formatLoad, formatLoadKg } from "../../../domain/training/loads.ts";
 import type { SessionExercise, SetEntry, TrainingSession } from "../../../domain/training/types.ts";
 import { deviceTimeZone, formatDayLong, formatTime } from "../../../domain/time/dates.ts";
@@ -86,7 +86,7 @@ export function SessionDetail({ session, linkExercises = true }: { session: Trai
       <p className="section-note">
         {formatDayLong(session.dayKey)}, das {formatTime(new Date(session.startedAt), timeZone)}
         {session.finishedAt ? ` às ${formatTime(new Date(session.finishedAt), timeZone)}` : ""}
-        {session.programName ? `. Ficha: ${session.programName}` : ""}. Séries e volume contam só as séries registradas, sem aquecimento; volume é a soma de carga × repetições.
+        {isFreeSession(session) ? ". Fora da ficha" : session.programName ? `. Ficha: ${session.programName}` : ""}. Séries e volume contam só as séries registradas, sem aquecimento; volume é a soma de carga × repetições.
       </p>
       <ul className="result-list" aria-label="Exercícios do treino">
         {session.exercises.map((e) => {

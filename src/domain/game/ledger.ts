@@ -7,7 +7,7 @@ import type { RoutineCheck, RoutineItem } from "../routine/types.ts";
 import { addDays, compareTimes, logicalDayKey, weekdayOfKey, weekStartKey, type DayKey, type TimeOfDay, type WeekStart } from "../time/dates.ts";
 import { toGrams } from "../training/loads.ts";
 import { personalRecords } from "../training/prs.ts";
-import { isRecordedSet } from "../training/session.ts";
+import { isFreeSession, isRecordedSet } from "../training/session.ts";
 import type { TrainingProgram, TrainingSession } from "../training/types.ts";
 import { DEFAULT_ATTRIBUTE, type AttributeId, type Award } from "./attributes.ts";
 import { isTrainingKey, mergeFrozen, type FrozenDay, type GameDay } from "./days.ts";
@@ -210,6 +210,21 @@ export function sessionVolume(s: TrainingSession): number {
   return total;
 }
 
+/**
+ * Treino livre não dobra a recompensa do dia: num dia com treino livre, ele só entra se nada contou antes, e depois dele
+ * mais nada entra. Dois treinos da ficha no mesmo dia seguem a regra de sempre. `sessions` já vem na ordem em que contam.
+ */
+function onePerFreeDay(sessions: readonly TrainingSession[]): TrainingSession[] {
+  const taken = new Map<DayKey, "ficha" | "livre">();
+  return sessions.filter((s) => {
+    const before = taken.get(s.dayKey);
+    const free = isFreeSession(s);
+    if (before === "livre" || (before && free)) return false;
+    taken.set(s.dayKey, free ? "livre" : "ficha");
+    return true;
+  });
+}
+
 function trainingInto(ledger: Ledger, src: GameSources, frozen: Frozen): void {
   // Num dia fechado, vale o treino que estava na ficha naquele dia, e quem já contou continua contando primeiro.
   const counted = new Set([...frozen.values()].flatMap((f) => f.awards.filter((a) => isTrainingKey(a.key)).map((a) => a.key)));
@@ -232,7 +247,7 @@ function trainingInto(ledger: Ledger, src: GameSources, frozen: Frozen): void {
     const planned = weekDays.filter((d) => plannedName(d) !== null);
     const hits = new Map<DayKey, TrainingSession>();
     const others: TrainingSession[] = [];
-    for (const s of inGame.filter((x) => weekStartKey(x.dayKey, src.weekStartsOn) === ws).sort(countedFirst)) {
+    for (const s of onePerFreeDay(inGame.filter((x) => weekStartKey(x.dayKey, src.weekStartsOn) === ws).sort(countedFirst))) {
       if (planned.includes(s.dayKey) && !hits.has(s.dayKey)) hits.set(s.dayKey, s);
       else others.push(s);
     }

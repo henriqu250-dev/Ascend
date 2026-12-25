@@ -33,7 +33,7 @@ export function HomeScreen() {
   const next = day ? nextPendingMeal(day, formatTime(now, tz)) : null;
   const meals = day && day.totals.activeMeals > 0 ? day.totals : null;
   const program = activeProgram(training);
-  const status = todayStatus({ todayKey: logicalDayKey(now, tz), activeSession: training.activeSession, program, sessions: [] });
+  const status = todayStatus({ todayKey: logicalDayKey(now, tz), activeSession: training.activeSession, program, sessions: training.recentSessions ?? [] });
   const routine = homeSummary(useRows("dia", useServices()).rows);
 
   return (

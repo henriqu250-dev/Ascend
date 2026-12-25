@@ -4,6 +4,7 @@ import { invalid, ok, type ValidationResult } from "../shared/validation.ts";
 import { logicalDayKey } from "../time/dates.ts";
 import { isLoad, isReps, isSeconds } from "./loads.ts";
 import { distinctExerciseIds, expectedParts } from "./records.ts";
+import { defaultConfig } from "./program.ts";
 import { adjustRest, pauseRest, resumeRest, startRest } from "./timer.ts";
 import {
   LIMITS,
@@ -16,6 +17,7 @@ import {
   type SessionSet,
   type SetEntry,
   type SetPart,
+  type TrainingDefaults,
   type TrainingProgram,
   type TrainingSession,
 } from "./types.ts";
@@ -107,7 +109,7 @@ export function prefillEntry(part: SetPart, planned: PlannedSet | undefined, ind
 }
 
 export function startSession(ctx: StartContext): Result {
-  const { program, day, now, newId } = ctx;
+  const { program, day, newId } = ctx;
   if (day.exercises.length === 0) return fail("Adicione exercícios a este dia antes de iniciar.");
   const exercises: SessionExercise[] = [];
   for (const [i, item] of day.exercises.entries()) {
@@ -141,16 +143,22 @@ export function startSession(ctx: StartContext): Result {
       })),
     });
   }
+  return ok(newSession({ programId: program.id, programName: program.name, dayId: day.id, dayName: day.name }, exercises, ctx));
+}
+
+/** O registro de um treino que está começando agora. */
+function newSession(
+  origin: Pick<TrainingSession, "programId" | "programName" | "dayId" | "dayName">,
+  exercises: SessionExercise[],
+  { now, timeZone, newId }: { now: Date; timeZone: string; newId: NewId },
+): TrainingSession {
   const at = now.toISOString();
   const session: TrainingSession = {
     id: newId(),
-    dayKey: logicalDayKey(now, ctx.timeZone),
+    dayKey: logicalDayKey(now, timeZone),
     status: "em-andamento",
     revision: 0,
-    programId: program.id,
-    programName: program.name,
-    dayId: day.id,
-    dayName: day.name,
+    ...origin,
     startedAt: at,
     finishedAt: null,
     pauses: [],
@@ -165,7 +173,74 @@ export function startSession(ctx: StartContext): Result {
     updatedAt: at,
   };
   session.exerciseIds = distinctExerciseIds(session);
-  return ok(session);
+  return session;
+}
+
+// ---------- Treino livre (docs/treino-livre.md) ----------
+// Uma sessão como as outras, sem ficha e sem dia: vale como o treino do dia e nada dela vai para a ficha.
+
+const FREE = { programId: null, programName: "Fora da ficha", dayId: null, dayName: "Treino livre" } as const;
+
+/** Treino livre, e não o de uma ficha que foi excluída (esse guarda o nome da ficha e do dia). */
+export const isFreeSession = (s: Pick<TrainingSession, "programId" | "programName" | "dayId" | "dayName">): boolean =>
+  s.programId === null && s.dayId === null && s.programName === FREE.programName && s.dayName === FREE.dayName;
+
+/** Séries e descanso do padrão das preferências; sem meta e sem carga sugerida, porque não há plano. */
+function freeExercise(info: ExerciseInfo, defaults: TrainingDefaults, newId: NewId): SessionExercise {
+  const config = defaultConfig(info.measure, defaults);
+  const planned = config.sets.map((s) => ({ ...s, target: null }));
+  return {
+    key: newId(),
+    exerciseId: info.id,
+    name: info.name,
+    group: info.group,
+    equipment: info.equipment,
+    measure: info.measure,
+    technique: config.technique,
+    restSec: config.restSec,
+    notes: "",
+    loadStep: null,
+    pairedWithNext: false,
+    planned,
+    sets: planned.map((p, i) => ({ id: newId(), warmup: false, technique: null, done: false, doneAt: null, note: "", entries: expectedParts(config.technique).map((part) => prefillEntry(part, p, i, undefined)) })),
+  };
+}
+
+export interface FreeStartContext {
+  exercises: readonly ExerciseInfo[];
+  defaults: TrainingDefaults;
+  now: Date;
+  timeZone: string;
+  newId: NewId;
+}
+
+const tooMany = `Um treino pode ter até ${LIMITS.dayExercisesMax} exercícios.`;
+
+export function startFreeSession(ctx: FreeStartContext): Result {
+  if (ctx.exercises.length === 0) return fail("Escolha ao menos um exercício para começar.");
+  if (ctx.exercises.length > LIMITS.dayExercisesMax) return fail(tooMany);
+  return ok(newSession(FREE, ctx.exercises.map((e) => freeExercise(e, ctx.defaults, ctx.newId)), ctx));
+}
+
+function withFreeExercises(session: TrainingSession, exercises: SessionExercise[], now: Date): Result {
+  return ok({ ...session, exercises, exerciseIds: distinctExerciseIds({ exercises }), current: Math.min(session.current, exercises.length - 1), updatedAt: now.toISOString() });
+}
+
+const notOpen = (s: TrainingSession): boolean => !isFreeSession(s) || !isActiveSession(s);
+
+/** Mais exercícios no fim do treino livre em andamento. */
+export function addFreeExercises(session: TrainingSession, added: readonly ExerciseInfo[], defaults: TrainingDefaults, now: Date, newId: NewId): Result {
+  if (notOpen(session)) return fail("Só o treino livre em andamento ganha exercícios por aqui.");
+  if (session.exercises.length + added.length > LIMITS.dayExercisesMax) return fail(tooMany);
+  return withFreeExercises(session, [...session.exercises, ...added.map((e) => freeExercise(e, defaults, newId))], now);
+}
+
+/** Tira um exercício (com as séries dele) do treino livre em andamento. */
+export function removeFreeExercise(session: TrainingSession, key: string, now: Date): Result {
+  if (notOpen(session)) return fail("Só o treino livre em andamento perde exercícios por aqui.");
+  if (!session.exercises.some((e) => e.key === key)) return fail("Exercício não encontrado nesta sessão.");
+  if (session.exercises.length === 1) return fail("O treino precisa de ao menos um exercício. Para desistir, descarte o treino.");
+  return withFreeExercises(session, session.exercises.filter((e) => e.key !== key), now);
 }
 
 // ---------- Séries ----------
@@ -394,6 +469,7 @@ function computedDuration(session: TrainingSession, endMs: number): number {
 /** Finaliza com o término escolhido (agora ou o sugerido). Séries não concluídas ficam como não feitas. */
 export function finishSession(session: TrainingSession, endAt: Date, now: Date): Result {
   if (!isActiveSession(session)) return fail("Este treino já foi finalizado.");
+  if (isFreeSession(session) && setsDone(session) === 0) return fail("Conclua ao menos uma série para finalizar o treino livre.");
   const end = endAt.getTime();
   if (Number.isNaN(end) || end < Date.parse(session.startedAt)) return fail("O término não pode ser antes do início.");
   if (end > now.getTime()) return fail("O término não pode ser no futuro.");

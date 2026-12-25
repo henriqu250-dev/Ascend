@@ -201,9 +201,11 @@ function TemplateCard({ template }: { template: ProgramTemplate }) {
 }
 
 /** Inicia o treino do dia e abre a tela do treino. Com outro treino aberto, oferece voltar a ele. */
-export async function startAndOpen(services: ReturnType<typeof useServices>, program: TrainingProgram, day: ProgramDay): Promise<void> {
+export const startAndOpen = (services: ReturnType<typeof useServices>, program: TrainingProgram, day: ProgramDay): Promise<void> => openSession(() => startDaySession(services, program, day));
+
+export async function openSession(start: () => Promise<unknown>): Promise<void> {
   try {
-    await startDaySession(services, program, day);
+    await start();
     window.location.hash = trainingHref("sessao");
   } catch (e) {
     if (e instanceof ActiveSessionError) {

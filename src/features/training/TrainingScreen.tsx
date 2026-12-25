@@ -16,6 +16,7 @@ import { IconAdd, IconPlay, IconTraining } from "../../ui/icons.ts";
 import { HistorySection } from "./history/HistorySection.tsx";
 import { ExercisesSection } from "./library/ExercisesSection.tsx";
 import { ProgramsSection, startAndOpen } from "./programs/ProgramsSection.tsx";
+import { FreeWorkout } from "./session/FreeWorkout.tsx";
 import { SessionScreen } from "./session/SessionScreen.tsx";
 import { loadRecentSessions, useTraining } from "./state.ts";
 import { WeekStrip } from "./WeekStrip.tsx";
@@ -180,6 +181,7 @@ function WeekSection() {
           <p className="today-card__meta">Ficha ativa: {status.program.name}</p>
         </section>
       ) : null}
+      {status.kind === "ativo" ? null : <FreeWorkout />}
       <RecordsSection />
     </div>
   );
