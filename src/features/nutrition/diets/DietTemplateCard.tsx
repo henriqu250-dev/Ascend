@@ -68,7 +68,7 @@ export function DietRevisionCard({ template, diet }: { template: DietTemplate; d
       <p className="diet-template__label">Porções novas</p>
       <h2 className="diet-template__name">{diet.name}</h2>
       <p className="diet-template__detail">
-        Troca os alimentos e as quantidades desta dieta pelos que você enviou. Mudanças que você fez nas quantidades dela são substituídas. Horários, dias e as refeições já marcadas ficam como estão.
+        Põe nesta dieta as quantidades que você enviou. Mudanças que você fez nos alimentos, nas trocas e nas opções dela são substituídas. Horários, dias, refeições que você criou ou renomeou e o que já foi marcado ficam como estão.
       </p>
       <Button variant="primary" icon={<IconCheck />} loading={busy} onClick={() => void update()}>
         Atualizar porções

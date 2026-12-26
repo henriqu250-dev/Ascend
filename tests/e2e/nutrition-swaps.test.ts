@@ -200,7 +200,7 @@ describe("Dieta pronta e trocas no app", () => {
     const diet = (await read<{ id: string; name: string }>("diets")).find((d) => d.name === "2027")!;
     const oldMeals = (await read<PlanMeal>("mealPlan")).filter((m) => m.dietId === diet.id).map((m) => ({ ...m, items: m.items.slice(0, 3).map((x) => ({ ...x, amount: 30, portion: null, review: true })) }));
     const [prefs] = await read<object>("nutritionPrefs");
-    await write({ diets: [{ ...diet, updatedAt: "2026-12-01T12:00:00.000Z" }], mealPlan: oldMeals, nutritionPrefs: [{ ...prefs, activeDietId: diet.id }] });
+    await write({ mealPlan: oldMeals, nutritionPrefs: [{ ...prefs, activeDietId: diet.id }] });
     const breakfast = async () => (await read<{ name: string; status: string; planMealId: string }>("dayMeals")).filter((m) => m.planMealId === oldMeals.find((x) => x.name === "Café da manhã")!.id);
     await page.reload();
     await go("#/alimentacao");

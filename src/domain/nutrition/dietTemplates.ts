@@ -41,8 +41,6 @@ export interface DietTemplate {
   name: string;
   /** De onde veio (mostrado no cartão). */
   source: string;
-  /** Quando o texto dele mudou depois de publicado: a dieta gravada antes disso pode ser atualizada no lugar. */
-  revisedAt?: string;
   meals: TemplateMeal[];
 }
 
@@ -435,7 +433,6 @@ export const DIET_TEMPLATES: readonly DietTemplate[] = [
     id: "2027",
     name: "2027",
     source: "Planejamento enviado por você em 26/12/2026",
-    revisedAt: "2026-12-26T21:00:00.000Z",
     meals: [
       {
         name: "Café da manhã",
@@ -552,7 +549,6 @@ export function buildDietFromTemplate(
 ): { diet: Diet; meals: PlanMeal[] } {
   const taken = diets.some((d) => d.name.toLocaleLowerCase("pt-BR") === template.name.toLocaleLowerCase("pt-BR"));
   const diet = createDiet(taken ? copyName(template.name, diets) : template.name.slice(0, DIET_NAME_MAX), newId(), now);
-  diet.updatedAt = revised(template, now);
   const at = now.toISOString();
   const meals = template.meals.map<PlanMeal>((m, i) => ({
     id: newId(),
@@ -574,23 +570,38 @@ export function isDietTemplateInstalled(diets: readonly Diet[], template: DietTe
   return diets.some((d) => d.name.toLocaleLowerCase("pt-BR") === template.name.toLocaleLowerCase("pt-BR"));
 }
 
-/** A data da dieta depois de receber o modelo: nunca antes da revisão dele, para não pedir atualização de novo. */
-const revised = (template: DietTemplate, now: Date): string => {
-  const at = now.toISOString();
-  return template.revisedAt && template.revisedAt > at ? template.revisedAt : at;
-};
+/** A refeição que veio do modelo: com nomes repetidos, a mais antiga. */
+const mealOfTemplate = (meals: readonly PlanMeal[], name: string): PlanMeal | undefined =>
+  meals.filter((m) => m.name === name).sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
 
-/** A dieta deste modelo gravada antes da última revisão dele, se houver. */
-export function outdatedDiet(diets: readonly Diet[], template: DietTemplate): Diet | null {
-  const { revisedAt } = template;
-  if (!revisedAt) return null;
-  return diets.find((d) => isDietTemplateInstalled([d], template) && d.updatedAt < revisedAt) ?? null;
+/**
+ * A dieta deste modelo gravada quando o texto dele ainda não trazia as quantidades: o modelo não tem mais nada a conferir
+ * e as refeições dela ainda têm. Olha o conteúdo, e não a data, porque o app antigo pode seguir aberto depois de publicado.
+ */
+export function outdatedDiet(diets: readonly Diet[], plan: readonly PlanMeal[], template: DietTemplate): Diet | null {
+  if (template.meals.some((m) => [m.items, ...(m.options ?? []).map((o) => o.items)].flat().some((i) => i.review))) return null;
+  const pending = (d: Diet) => {
+    const meals = plan.filter((m) => m.dietId === d.id);
+    return template.meals.some((t) => {
+      const m = mealOfTemplate(meals, t.name);
+      return m !== undefined && [m.items, ...m.options.map((o) => o.items)].flat().some((i) => i.review);
+    });
+  };
+  return diets.find((d) => isDietTemplateInstalled([d], template) && pending(d)) ?? null;
+}
+
+/** Os alimentos novos nos lugares dos antigos: o mesmo alimento fica com o id dele; os demais, com o da posição, se livre. */
+function keepPlaces(next: readonly PlanItem[], old: readonly PlanItem[]): PlanItem[] {
+  const free = new Set(old.map((i) => i.id));
+  const take = (id: string | undefined) => (id !== undefined && free.delete(id) ? id : null);
+  const same = next.map((i) => take(old.find((o) => o.foodId === i.foodId && free.has(o.id))?.id));
+  return next.map((i, n) => ({ ...i, id: same[n] ?? take(old[n]?.id) ?? i.id }));
 }
 
 /**
- * Atualiza a dieta no lugar: as refeições com o nome do modelo recebem os alimentos, as trocas e as opções novas e ficam
- * com o mesmo id, horário e dias, para o que já foi marcado hoje continuar valendo. Refeição criada, renomeada ou
- * excluída por ele fica como está.
+ * Atualiza a dieta no lugar: cada refeição do modelo recebe os alimentos, as trocas e as opções novas e fica com o mesmo
+ * id, horário e dias, para o que já foi marcado hoje continuar valendo. Refeição criada, renomeada ou excluída por ele
+ * fica como está; com nomes repetidos, só a mais antiga (a do modelo) muda. Devolve só as refeições que mudam.
  */
 export function updateDietFromTemplate(
   template: DietTemplate,
@@ -600,16 +611,15 @@ export function updateDietFromTemplate(
   newId: () => string,
   now: Date,
 ): { diet: Diet; meals: PlanMeal[] } {
-  const fresh = buildDietFromTemplate(template, entries, [], newId, now).meals;
-  const keepIds = (next: PlanItem[], old: readonly PlanItem[]) => next.map((i, n) => ({ ...i, id: old[n]?.id ?? i.id }));
-  const updated = meals.flatMap<PlanMeal>((m) => {
-    const t = fresh.find((f) => f.name === m.name);
-    if (!t) return [];
+  const updatedAt = now.toISOString();
+  const updated = buildDietFromTemplate(template, entries, [], newId, now).meals.flatMap<PlanMeal>((t) => {
+    const mine = mealOfTemplate(meals, t.name);
+    if (!mine) return [];
     const options = t.options.map((o) => {
-      const old = m.options.find((x) => x.name === o.name);
-      return old ? { ...o, id: old.id, items: keepIds(o.items, old.items) } : o;
+      const old = mine.options.find((x) => x.name === o.name);
+      return old ? { ...o, id: old.id, items: keepPlaces(o.items, old.items) } : o;
     });
-    return [{ ...m, items: keepIds(t.items, m.items), options, updatedAt: now.toISOString() }];
+    return [{ ...mine, items: keepPlaces(t.items, mine.items), options, updatedAt }];
   });
-  return { diet: { ...diet, updatedAt: revised(template, now) }, meals: updated };
+  return { diet: { ...diet, updatedAt }, meals: updated };
 }

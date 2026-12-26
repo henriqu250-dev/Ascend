@@ -57,7 +57,7 @@ export function DietsSection() {
   const templates = state.loaded ? DIET_TEMPLATES.filter((t) => !isDietTemplateInstalled(state.diets, t)) : [];
   const revisions = state.loaded
     ? DIET_TEMPLATES.flatMap((template) => {
-        const old = outdatedDiet(state.diets, template);
+        const old = outdatedDiet(state.diets, state.plan, template);
         return old ? [{ template, diet: old }] : [];
       })
     : [];

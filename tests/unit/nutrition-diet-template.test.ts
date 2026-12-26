@@ -324,35 +324,63 @@ describe("2027 (26/12/2026, com as porções dele)", () => {
   });
 
   describe("atualizar a que já está no celular", () => {
-    const later = new Date("2026-12-26T18:30:00.000Z");
-    // Como a versão de antes ficou gravada: outras quantidades, a conferir, sem azeite.
-    const { revisedAt: _, ...unrevised } = plan;
-    const oldPlan: DietTemplate = { ...unrevised, meals: plan.meals.map((m) => ({ ...m, items: m.items.slice(0, 3).map((i) => ({ food: i.food, amount: { grams: 30 }, review: true as const })), options: (m.options ?? []).map((o) => ({ ...o, items: o.items.slice(0, 2).map((i) => ({ food: i.food, amount: { grams: 30 }, review: true as const })) })) })) };
-    const old = buildDietFromTemplate(oldPlan, entries, [], newId, new Date("2026-12-26T16:40:00.000Z"));
+    const later = new Date("2026-12-27T12:00:00.000Z");
+    // A versão publicada antes das porções, na ordem de alimentos dela: medidas provisórias, tudo a conferir.
+    const item = (food: string) => ({ food, amount: { grams: 30 }, review: true as const });
+    const [PAO, OVO, LEITE, NANICA, DESF, ARROZ, FEIJAO, FRANGO, AVEIA, MINAS, MORANGO] = ["taco:53", "taco:488", "tbca:BRC0044G", "taco:179", "taco:408", "taco:3", "taco:561", "taco:410", "taco:7", "taco:461", "taco:239"] as const;
+    const oldPlan: DietTemplate = { id: "2027", name: "2027", source: "", meals: [
+      { name: "Café da manhã", time: "06:30", items: [PAO, OVO, LEITE, NANICA].map(item) },
+      { name: "Almoço", time: "11:30", items: [ARROZ, FEIJAO, FRANGO].map(item), options: [{ name: "Arroz, feijão e omelete", items: [ARROZ, FEIJAO, "taco:484"].map(item) }] },
+      { name: "Pós-treino", time: "15:30", items: [PAO, DESF, LEITE, NANICA].map(item), options: [
+        { name: "Vitamina de banana, aveia e leite + ovos", items: [NANICA, AVEIA, LEITE, OVO].map(item) },
+        { name: "Pão com queijo e ovos + morangos", items: [PAO, MINAS, OVO, MORANGO].map(item) },
+      ] },
+      { name: "Jantar", time: "19:30", items: [ARROZ, FEIJAO, "taco:377"].map(item) },
+    ] };
+    const old = buildDietFromTemplate(oldPlan, entries, [], newId, new Date("2026-12-26T23:50:00.000Z"));
+    const allItems = (meals: readonly PlanMeal[]) => meals.flatMap((m) => [...m.items, ...m.options.flatMap((o) => o.items)]);
 
-    test("só a versão antiga pede atualização; a recém-criada e as outras dietas, não", () => {
-      assert.equal(outdatedDiet([old.diet], plan)?.id, old.diet.id);
-      assert.equal(outdatedDiet([buildDietFromTemplate(plan, entries, [], newId, new Date("2026-12-26T17:30:00.000Z")).diet], plan), null, "criada já com as porções");
-      assert.equal(outdatedDiet([], plan), null);
-      for (const t of DIET_TEMPLATES) if (t !== plan) assert.equal(outdatedDiet([buildDietFromTemplate(t, entries, [], newId, T0).diet], t), null, t.name);
+    test("a versão sem as porções dele pede atualização, a qualquer hora; a nova, as outras e uma feita à mão, não", () => {
+      assert.equal(outdatedDiet([old.diet], old.meals, plan)?.id, old.diet.id);
+      const fresh = buildDietFromTemplate(plan, entries, [], newId, T0);
+      assert.equal(outdatedDiet([fresh.diet], fresh.meals, plan), null, "criada já com as porções");
+      assert.equal(outdatedDiet([], [], plan), null);
+      const byHand = old.meals.map((m) => ({ ...m, options: [], items: m.items.map((i) => ({ ...i, review: false })) }));
+      assert.equal(outdatedDiet([old.diet], byHand, plan), null, "dieta dele com o mesmo nome");
+      for (const t of DIET_TEMPLATES) {
+        if (t === plan) continue;
+        const d = buildDietFromTemplate(t, entries, [], newId, T0);
+        assert.equal(outdatedDiet([d.diet], d.meals, t), null, t.name);
+      }
     });
 
     test("troca alimentos e quantidades e mantém refeição, horário e dias; o que ele criou à parte fica igual", () => {
       const mine = old.meals.map((m, i) => (i === 0 ? { ...m, time: "07:15", weekdays: [1, 2, 3] } : m));
+      const sunday: PlanMeal = { ...mine[1]!, id: "almoco-domingo", weekdays: [0], createdAt: later.toISOString() };
       const extra: PlanMeal = { ...mine[3]!, id: "ceia", name: "Ceia" };
-      const before = structuredClone([...mine, extra]);
-      const r = updateDietFromTemplate(plan, entries, old.diet, [...mine, extra], newId, later);
-      assert.deepEqual([...mine, extra], before, "não mexe no que recebeu");
+      const before = structuredClone([sunday, ...mine, extra]);
+      const r = updateDietFromTemplate(plan, entries, old.diet, [sunday, ...mine, extra], newId, later);
+      assert.deepEqual([sunday, ...mine, extra], before, "não mexe no que recebeu");
       assert.ok(isDietRecord(r.diet) && r.diet.id === old.diet.id && r.diet.createdAt === old.diet.createdAt);
-      assert.deepEqual(r.meals.map((m) => [m.id, m.name, m.time, m.weekdays, m.createdAt]), mine.map((m) => [m.id, m.name, m.time, m.weekdays, m.createdAt]));
+      assert.deepEqual(r.meals.map((m) => [m.id, m.name, m.time, m.weekdays, m.createdAt]), mine.map((m) => [m.id, m.name, m.time, m.weekdays, m.createdAt]), "só as quatro do modelo");
       for (const m of r.meals) assert.ok(isPlanMealRecord(m), m.name);
       assert.deepEqual(r.meals.map((m) => list(m.items)), b.meals.map((m) => list(m.items)));
-      assert.deepEqual(r.meals.map((m) => m.options.map((o) => list(o.items))), b.meals.map((m) => m.options.map((o) => list(o.items))));
-      // O lugar de cada alimento é o mesmo: a refeição já marcada hoje continua ligada à dieta.
-      assert.deepEqual(r.meals[1]!.items.slice(0, 3).map((i) => i.id), mine[1]!.items.map((i) => i.id));
-      assert.deepEqual(r.meals[1]!.options.map((o) => o.id), mine[1]!.options.map((o) => o.id));
-      assert.equal(new Set(r.meals.flatMap((m) => [...m.items, ...m.options.flatMap((o) => o.items)]).map((i) => i.id)).size, r.meals.flatMap((m) => [...m.items, ...m.options.flatMap((o) => o.items)]).length);
-      assert.equal(outdatedDiet([r.diet], plan), null, "o cartão some");
+      assert.deepEqual(r.meals.map((m) => m.options.map((o) => [o.name, list(o.items)])), b.meals.map((m) => m.options.map((o) => [o.name, list(o.items)])));
+      assert.equal(new Set(allItems(r.meals).map((i) => i.id)).size, allItems(r.meals).length);
+      assert.equal(outdatedDiet([r.diet], [sunday, ...r.meals, extra], plan), null, "o cartão some, mesmo com um almoço dele ainda a conferir");
+    });
+
+    test("cada alimento que continua fica no mesmo lugar: a refeição já marcada hoje segue ligada à dieta", () => {
+      const r = updateDietFromTemplate(plan, entries, old.diet, old.meals, newId, later);
+      const after = new Map(allItems(r.meals).map((i) => [i.id, i.foodId]));
+      for (const i of allItems(old.meals)) if (after.has(i.id) && i.foodId !== NANICA && i.foodId !== MINAS && i.foodId !== "taco:484") assert.equal(after.get(i.id), i.foodId);
+      for (const m of [0, 2]) assert.equal(after.get(old.meals[m]!.items[3]!.id), "taco:182", "a prata fica no lugar da nanica");
+      const vitamina = old.meals[2]!.options[0]!;
+      assert.deepEqual([1, 2, 3].map((n) => after.get(vitamina.items[n]!.id)), [AVEIA, LEITE, OVO]);
+      assert.ok(r.meals[2]!.options.some((o) => o.id === vitamina.id));
+      // Mesmo se ele tirou o primeiro alimento antes.
+      const edited = old.meals.map((m, n) => (n === 0 ? { ...m, items: m.items.slice(1) } : m));
+      assert.equal(updateDietFromTemplate(plan, entries, old.diet, edited, newId, later).meals[0]!.items.find((i) => i.id === edited[0]!.items[0]!.id)!.foodId, OVO);
     });
 
     test("refeição que ele tirou ou renomeou não volta", () => {
