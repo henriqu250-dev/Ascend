@@ -4,6 +4,9 @@
 
 ## Estado atual
 
+**Porções da dieta "2027" (26/12/2026, versão 0.6.0-dev.8): pedidas por Henrique em 26/12/2026.** Quantidades dele em todas as refeições, opções e trocas; pela tabela do app dá 2.266 kcal por dia (o texto diz cerca de 2.223). Quem já tinha adicionado a 2027 vê o cartão "Porções novas" em Alimentação → Dietas: atualiza no lugar, com os mesmos ids, para as refeições já marcadas no dia não aparecerem em dobro. Sem versão nova do banco.
+- `npm test`: 892 de unidade e 322 no navegador, todos passando. A revisão independente achou um defeito importante (a detecção por data deixava de fora quem adicionasse a versão antiga mais tarde) e cinco menores; corrigidos com teste.
+
 **Dieta pronta "2027" (26/12/2026, versão 0.6.0-dev.7): pedida e com publicação autorizada por Henrique em 26/12/2026.** Quarto cartão em Alimentação → Dietas: quatro refeições, 19 opções de refeição inteira e o banco de substituições como troca de alimento. O texto não traz quantidades: todas usam a medida das dietas anteriores, "a conferir". Castanhas e azeite (nenhuma refeição os usa), suplementos, semana de treino e regras gerais do texto não entram (a dieta não tem campo para eles).
 - `npm test`: 888 de unidade e 321 no navegador, todos passando. Revisão independente sem defeito crítico ou importante.
 

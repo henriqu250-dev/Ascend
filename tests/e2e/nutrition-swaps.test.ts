@@ -168,7 +168,7 @@ describe("Dieta pronta e trocas no app", () => {
     assert.deepEqual(await page.locator(".meal-row__name").allInnerTexts(), ["Café da manhã", "Almoço", "Pós-treino", "Jantar"]);
     if (process.env.DIETA_SHOTS) await page.screenshot({ path: `${process.env.DIETA_SHOTS}/3-dia.png`, fullPage: true });
     const sheet = await openMeal("Almoço");
-    assert.match(await text(sheet), /a conferir/);
+    assert.doesNotMatch(await text(sheet), /a conferir/);
     for (const o of ["Principal", "Arroz, feijão e carne bovina", "Arroz, feijão e carne moída", "Aipim com carne bovina", "Purê de batata com frango", "Arroz, feijão e omelete", "Macarrão com carne moída"]) assert.equal(await sheet.getByText(o, { exact: true }).count(), 1, o);
     if (process.env.DIETA_SHOTS) await page.screenshot({ path: `${process.env.DIETA_SHOTS}/4-almoco.png` });
     await page.keyboard.press("Escape");
@@ -180,6 +180,64 @@ describe("Dieta pronta e trocas no app", () => {
     await go("#/alimentacao/dietas");
     assert.equal(await page.locator(".glist__title").count(), 4);
     assert.equal(await page.locator(".diet-template").count(), 0, "as quatro já estão nas dietas");
+  });
+
+  test("a 2027 adicionada antes das porções: 'Atualizar porções' troca as quantidades no lugar, e o que já foi marcado hoje continua", async () => {
+    const read = <T,>(store: string) => page.evaluate((name) => new Promise<unknown>((ok) => {
+      const open = indexedDB.open("ascend");
+      open.onsuccess = () => { const q = open.result.transaction(name).objectStore(name).getAll(); q.onsuccess = () => { open.result.close(); ok(q.result); }; };
+    }), store) as Promise<T[]>;
+    const write = (rows: Record<string, unknown[]>) => page.evaluate((all) => new Promise<void>((ok, no) => {
+      const open = indexedDB.open("ascend");
+      open.onsuccess = () => {
+        const t = open.result.transaction(Object.keys(all), "readwrite");
+        for (const [name, list] of Object.entries(all)) for (const row of list) t.objectStore(name).put(row);
+        t.oncomplete = () => { open.result.close(); ok(); };
+        t.onerror = () => no(t.error);
+      };
+    }), rows);
+    // Volta a dieta gravada para como a versão anterior a deixava: quantidades provisórias, a conferir, sem azeite.
+    const diet = (await read<{ id: string; name: string }>("diets")).find((d) => d.name === "2027")!;
+    const oldMeals = (await read<PlanMeal>("mealPlan")).filter((m) => m.dietId === diet.id).map((m) => ({ ...m, items: m.items.slice(0, 3).map((x) => ({ ...x, amount: 30, portion: null, review: true })) }));
+    const [prefs] = await read<object>("nutritionPrefs");
+    await write({ mealPlan: oldMeals, nutritionPrefs: [{ ...prefs, activeDietId: diet.id }] });
+    const breakfast = async () => (await read<{ name: string; status: string; planMealId: string }>("dayMeals")).filter((m) => m.planMealId === oldMeals.find((x) => x.name === "Café da manhã")!.id);
+    await page.reload();
+    await go("#/alimentacao");
+    await mealRow("Almoço").waitFor();
+    await mealRow("Café da manhã").getByRole("button", { name: "Marcar Café da manhã como consumida" }).click();
+    await mealRow("Café da manhã").getByRole("button", { name: "Desmarcar Café da manhã" }).waitFor();
+    const kept = await breakfast();
+    assert.deepEqual(kept.map((m) => m.status), ["consumida"]);
+
+    await go("#/alimentacao/dietas");
+    const card = page.getByRole("region", { name: "Porções novas: 2027" });
+    await card.waitFor();
+    if (process.env.DIETA_SHOTS) await card.screenshot({ path: `${process.env.DIETA_SHOTS}/5-atualizar.png` });
+    await card.getByRole("button", { name: "Atualizar porções" }).click();
+    await page.getByText('"2027" está com as porções novas.').waitFor();
+    if (process.env.DIETA_SHOTS) await page.screenshot({ path: `${process.env.DIETA_SHOTS}/6-dieta-nova.png`, fullPage: true });
+    await go("#/alimentacao");
+    await mealRow("Almoço").waitFor();
+    assert.deepEqual(await page.locator(".meal-row__name").allInnerTexts(), ["Café da manhã", "Almoço", "Pós-treino", "Jantar"], "nenhuma refeição em dobro");
+    assert.deepEqual(await breakfast(), kept, "o café já marcado não muda");
+    const sheet = await openMeal("Almoço");
+    assert.deepEqual(await itemNames(sheet), ["Arroz, tipo 1, cozido", "Feijão, carioca, cozido", "Frango, peito, sem pele, grelhado", "Azeite, de oliva, extra virgem"]);
+    assert.match(await text(sheet), /592 kcal/);
+    if (process.env.DIETA_SHOTS) await page.screenshot({ path: `${process.env.DIETA_SHOTS}/7-almoco.png` });
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    await go("#/alimentacao/dietas");
+    await page.locator(".glist__title", { hasText: "2027" }).waitFor();
+    assert.equal(await page.locator(".diet-template").count(), 0, "o cartão não volta");
+    // Desfaz a marcação e devolve a escolar como ativa, para os testes seguintes.
+    await go("#/alimentacao");
+    await mealRow("Café da manhã").getByRole("button", { name: "Desmarcar Café da manhã" }).click();
+    await mealRow("Café da manhã").getByRole("button", { name: "Marcar Café da manhã como consumida" }).waitFor();
+    await go("#/alimentacao/dietas");
+    await page.locator(".glist__title", { hasText: "Hipertrofia e alimentação equilibrada" }).click();
+    await page.getByRole("button", { name: "Usar como dieta ativa" }).click();
+    await page.locator(".diet-head").getByText("Dieta ativa").waitFor();
   });
 
   test("no Dia, tocar no pão francês mostra as trocas; pão integral entra no lugar e 'Feito' marca o Café da manhã", async () => {

@@ -47,16 +47,20 @@ export interface DietTemplate {
 // Catálogo usado na dieta (nomes da tabela ao lado).
 const PAO_FRANCES = "taco:53"; // Pão, trigo, francês — unidade média 50 g
 const PAO_INTEGRAL = "taco:52"; // Pão, trigo, forma, integral — fatia média 25 g
+const PAO_FORMA = "tbca:BRC0003A"; // Pão de forma, trigo refinado, tradicional — fatia média 25 g
 const OVO = "taco:488"; // Ovo, de galinha, inteiro, cozido/10minutos — unidade média 50 g
 const LEITE = "tbca:BRC0044G"; // Leite, vaca, integral, fluído, UHT (1 ml ≈ 1 g)
 const MAMAO = "taco:225"; // Mamão, Formosa, cru
 const BANANA = "taco:179"; // Banana, nanica, crua — unidade média 50 g
+const BANANA_PRATA = "taco:182"; // Banana, prata, crua
 const MACA = "taco:222"; // Maçã, Fuji, com casca, crua — unidade média 130 g
 const PERA = "taco:243"; // Pêra, Williams, crua
 const LARANJA = "taco:214"; // Laranja, pêra, crua — unidade média 140 g
 const FRANGO_DESFIADO = "taco:408"; // Frango, peito, sem pele, cozido
 const FRANGO_GRELHADO = "taco:410"; // Frango, peito, sem pele, grelhado
 const QUEIJO = "taco:461"; // Queijo, minas, frescal — fatia média 30 g
+const MUSSARELA = "taco:463"; // Queijo, mozarela — fatia média 20 g
+const QUEIJO_PRATO = "taco:467"; // Queijo, prato
 const OMELETE = "taco:484"; // Omelete, de queijo
 const IOGURTE = "taco:448"; // Iogurte, natural
 const AVEIA = "taco:7"; // Aveia, flocos, crua — colher de sopa cheia 15 g
@@ -66,12 +70,14 @@ const FEIJAO_PRETO = "taco:567"; // Feijão, preto, cozido
 const LENTILHA = "taco:577"; // Lentilha, cozida
 const MACARRAO = "tbca:BRC0116A"; // Macarrão, trigo refinado, cozido, sem óleo, sem sal
 const BATATA = "taco:91"; // Batata, inglesa, cozida
+const BATATA_ASSADA = "taco:94"; // Batata, inglesa, sauté — a tabela não tem assada
 const MANDIOCA = "taco:129"; // Mandioca, cozida
 const CARNE_BOVINA = "taco:377"; // Carne, bovina, patinho, sem gordura, grelhado
 const CARNE_DESFIADA = "taco:371"; // Carne, bovina, músculo, sem gordura, cozido
 const CARNE_MOIDA = "taco:326"; // Carne, bovina, acém, moído, cozido
 const LOMBO = "taco:432"; // Porco, lombo, assado
 const PEIXE = "taco:301"; // Merluza, filé, assado
+const AZEITE = "taco:260"; // Azeite, de oliva, extra virgem (5 ml ≈ 5 g)
 const CENOURA = "taco:109"; // Cenoura, cozida
 const BROCOLIS = "taco:100"; // Brócolis, cozido
 const ABOBORA = "taco:64"; // Abóbora, cabotian, cozida
@@ -88,13 +94,19 @@ const ERVILHA = "taco:560"; // Ervilha, enlatada, drenada
 const un = (count: number) => ({ measure: "unidade média", count });
 const fatias = (count: number) => ({ measure: "fatia média", count });
 const g = (grams: number) => ({ grams });
-const colheres = (count: number) => ({ measure: "colher de sopa cheia", count });
-const ESCUMADEIRA = { measure: "escumadeira cheia", count: 1 };
-const CONCHA = { measure: "concha cheia", count: 1 };
-/** Alimento cuja quantidade o texto não trouxe. */
-const conferir = (food: string, amount: TemplateAmount): TemplateFood => ({ food, amount, review: true });
 /** Troca com a mesma energia do original. */
 const eq = (food: string): TemplateAlternative => ({ items: [{ food, amount: "equivalente" }] });
+
+// Porções da "2027".
+const q = (food: string, amount: TemplateAmount): TemplateFood => ({ food, amount });
+const alt = (item: TemplateFood): TemplateAlternative => ({ items: [item] });
+const MORANGO_MENOR: TemplateAlternative = { name: "Morango, porção menor", items: [q(MORANGO, g(150))] };
+const TROCAS_PAO = [alt(q(PAO_FORMA, fatias(2))), alt(q(AVEIA, g(40))), alt(q(TAPIOCA, un(1)))];
+const TROCAS_FRUTA = [alt(q(MORANGO, g(300))), MORANGO_MENOR];
+const ASSADA: TemplateAlternative = { name: "Batata assada ou na airfryer", items: [q(BATATA_ASSADA, g(310))] };
+const TROCAS_ARROZ = [{ name: "Batata cozida ou purê", items: [q(BATATA, g(390))] }, ASSADA, alt(q(MACARRAO, g(205))), alt(q(MANDIOCA, g(200)))];
+const TROCAS_CARNE = [alt(q(CARNE_MOIDA, g(115))), alt(q(PEIXE, g(130))), { name: "Omelete de 3 ovos com queijo", items: [q(OVO, un(3)), q(MUSSARELA, g(30))] }];
+const BATATA_OU_ASSADA: TemplateItem = { food: BATATA, amount: g(390), alternatives: [ASSADA] };
 
 /** As dietas enviadas pelo usuário: a escolar ("Hipertrofia e alimentação equilibrada") e a de férias (13/12/2026), "Dieta em busca do shape" (15/12/2026) e "2027" (26/12/2026). */
 export const DIET_TEMPLATES: readonly DietTemplate[] = [
@@ -413,10 +425,10 @@ export const DIET_TEMPLATES: readonly DietTemplate[] = [
       },
     ],
   },
-  // "2027" (26/12/2026): quatro refeições, no começo de cada faixa de horário do texto. As alternativas de cada refeição
-  // são opções da refeição inteira; o banco de substituições vira troca de alimento. O texto não traz quantidades (ficam
-  // para o nutricionista dele), então tudo usa a medida das dietas anteriores, a conferir. Omelete é a de queijo (a única
-  // da tabela). Castanhas e azeite, que nenhuma refeição do texto usa, e suplementos não entram.
+  // "2027" (26/12/2026): quatro refeições, no começo de cada faixa de horário do texto, com as porções que ele mandou no
+  // mesmo dia. As alternativas de cada refeição são opções da refeição inteira; o banco de substituições vira troca de
+  // alimento, com a quantidade dele. Nas faixas ("110 a 120 g"), o meio. "Queijo" sem dizer qual é mussarela. A tabela
+  // não tem purê (batata cozida) nem batata assada (sauté, a mais próxima). Suplementos não entram.
   {
     id: "2027",
     name: "2027",
@@ -426,68 +438,68 @@ export const DIET_TEMPLATES: readonly DietTemplate[] = [
         name: "Café da manhã",
         time: "06:30",
         items: [
-          { food: PAO_FRANCES, amount: un(1), review: true, alternatives: [eq(AVEIA)] },
-          { food: OVO, amount: un(2), review: true, alternatives: [eq(FRANGO_DESFIADO), eq(QUEIJO)] },
-          { food: LEITE, amount: g(200), review: true },
-          { food: BANANA, amount: un(1), review: true, alternatives: [eq(MORANGO)] },
+          { food: PAO_FRANCES, amount: un(1), alternatives: TROCAS_PAO },
+          { food: OVO, amount: un(2), alternatives: [alt(q(FRANGO_DESFIADO, g(45))), alt(q(MUSSARELA, fatias(2))), alt(q(QUEIJO_PRATO, g(40))), alt(q(QUEIJO, g(50)))] },
+          q(LEITE, g(200)),
+          { food: BANANA_PRATA, amount: g(100), alternatives: TROCAS_FRUTA },
         ],
         options: [
-          { name: "Pão com frango desfiado e leite", items: [conferir(PAO_FRANCES, un(1)), conferir(FRANGO_DESFIADO, g(50)), conferir(LEITE, g(200))] },
-          { name: "Aveia com banana e leite + ovos", items: [conferir(AVEIA, colheres(2)), conferir(BANANA, un(1)), conferir(LEITE, g(200)), conferir(OVO, un(2))] },
-          { name: "Pão com queijo e ovos", items: [conferir(PAO_FRANCES, un(1)), conferir(QUEIJO, fatias(1)), conferir(OVO, un(2))] },
-          { name: "Tapioca com queijo e ovos", items: [conferir(TAPIOCA, un(1)), conferir(QUEIJO, fatias(1)), conferir(OVO, un(2))] },
+          { name: "Pão com frango desfiado e leite", items: [q(PAO_FRANCES, un(1)), q(FRANGO_DESFIADO, g(45)), q(LEITE, g(200)), q(BANANA_PRATA, g(100))] },
+          { name: "Aveia com banana e leite + ovos", items: [q(AVEIA, g(40)), q(BANANA_PRATA, g(100)), q(LEITE, g(200)), q(OVO, un(2))] },
+          { name: "Pão com queijo e ovos", items: [q(PAO_FRANCES, un(1)), { food: MUSSARELA, amount: fatias(2), alternatives: [alt(q(QUEIJO_PRATO, g(40))), alt(q(QUEIJO, g(50)))] }, q(OVO, un(1)), q(LEITE, g(200))] },
+          { name: "Tapioca com queijo e ovos", items: [q(TAPIOCA, un(1)), { food: MUSSARELA, amount: fatias(2), alternatives: [alt(q(QUEIJO_PRATO, g(40)))] }, q(OVO, un(1)), q(LEITE, g(200))] },
         ],
       },
       {
         name: "Almoço",
         time: "11:30",
         items: [
-          // "Batata, se desejar variar o acompanhamento": é a primeira troca do arroz.
-          { food: ARROZ, amount: ESCUMADEIRA, review: true, alternatives: [eq(BATATA), eq(MACARRAO), eq(MANDIOCA)] },
-          { food: FEIJAO, amount: CONCHA, review: true },
-          { food: FRANGO_GRELHADO, amount: g(100), review: true, alternatives: [eq(CARNE_BOVINA), eq(CARNE_MOIDA), eq(OVO), eq(PEIXE)] },
+          { food: ARROZ, amount: g(220), alternatives: TROCAS_ARROZ },
+          q(FEIJAO, g(120)),
+          { food: FRANGO_GRELHADO, amount: g(110), alternatives: [alt(q(CARNE_BOVINA, g(110))), ...TROCAS_CARNE] },
+          q(AZEITE, g(5)),
         ],
         options: [
-          { name: "Arroz, feijão e carne bovina", items: [conferir(ARROZ, ESCUMADEIRA), conferir(FEIJAO, CONCHA), conferir(CARNE_BOVINA, g(100))] },
-          { name: "Arroz, feijão e carne moída", items: [conferir(ARROZ, ESCUMADEIRA), conferir(FEIJAO, CONCHA), conferir(CARNE_MOIDA, g(100))] },
-          { name: "Aipim com carne bovina", items: [conferir(MANDIOCA, g(150)), conferir(CARNE_BOVINA, g(100))] },
-          // Purê pela batata cozida (a tabela não tem purê de batata).
-          { name: "Purê de batata com frango", items: [conferir(BATATA, g(150)), conferir(FRANGO_GRELHADO, g(100))] },
-          { name: "Arroz, feijão e omelete", items: [conferir(ARROZ, ESCUMADEIRA), conferir(FEIJAO, CONCHA), conferir(OMELETE, g(100))] },
-          { name: "Macarrão com carne moída", items: [conferir(MACARRAO, g(110)), conferir(CARNE_MOIDA, g(100))] },
+          { name: "Arroz, feijão e carne bovina", items: [q(ARROZ, g(220)), q(FEIJAO, g(120)), q(CARNE_BOVINA, g(110)), q(AZEITE, g(5))] },
+          { name: "Arroz, feijão e carne moída", items: [q(ARROZ, g(220)), q(FEIJAO, g(120)), q(CARNE_MOIDA, g(115)), q(AZEITE, g(5))] },
+          { name: "Aipim com carne bovina", items: [q(MANDIOCA, g(200)), q(CARNE_BOVINA, g(110)), q(FEIJAO, g(120)), q(AZEITE, g(5))] },
+          { name: "Purê de batata com frango", items: [BATATA_OU_ASSADA, q(FRANGO_GRELHADO, g(110)), q(AZEITE, g(5))] },
+          { name: "Arroz, feijão e omelete", items: [q(ARROZ, g(220)), q(FEIJAO, g(120)), q(OVO, un(3)), q(MUSSARELA, g(30))] },
+          { name: "Macarrão com carne moída", items: [q(MACARRAO, g(205)), q(CARNE_MOIDA, g(120)), q(AZEITE, g(5))] },
         ],
       },
       {
         name: "Pós-treino",
         time: "15:30",
         items: [
-          { food: PAO_FRANCES, amount: un(1), review: true },
-          { food: FRANGO_DESFIADO, amount: g(50), review: true, alternatives: [eq(CARNE_MOIDA), eq(OVO), eq(QUEIJO)] },
-          { food: LEITE, amount: g(200), review: true },
-          { food: BANANA, amount: un(1), review: true, alternatives: [eq(MORANGO)] },
+          { food: PAO_FRANCES, amount: un(1), alternatives: TROCAS_PAO },
+          { food: FRANGO_DESFIADO, amount: g(70), alternatives: [alt(q(OVO, un(3))), alt(q(CARNE_MOIDA, g(75))), { name: "2 ovos com queijo", items: [q(OVO, un(2)), q(MUSSARELA, fatias(1))] }] },
+          q(LEITE, g(200)),
+          { food: BANANA_PRATA, amount: g(100), alternatives: TROCAS_FRUTA },
         ],
         options: [
-          { name: "Pão com ovos e leite", items: [conferir(PAO_FRANCES, un(1)), conferir(OVO, un(2)), conferir(LEITE, g(200))] },
-          { name: "Sanduíche de carne moída", items: [conferir(PAO_FRANCES, un(1)), conferir(CARNE_MOIDA, g(50))] },
-          // "Acompanhamento proteico" sem dizer qual: ovos, a conferir.
-          { name: "Vitamina de banana, aveia e leite + ovos", items: [conferir(BANANA, un(1)), conferir(AVEIA, colheres(2)), conferir(LEITE, g(200)), conferir(OVO, un(2))] },
-          { name: "Pão com queijo e ovos + morangos", items: [conferir(PAO_FRANCES, un(1)), conferir(QUEIJO, fatias(1)), conferir(OVO, un(2)), conferir(MORANGO, g(100))] },
+          { name: "Pão com ovos e leite", items: [q(PAO_FRANCES, un(1)), q(OVO, un(3)), q(LEITE, g(200)), q(BANANA_PRATA, g(100))] },
+          { name: "Sanduíche de carne moída", items: [q(PAO_FRANCES, un(1)), q(CARNE_MOIDA, g(75)), q(LEITE, g(200)), q(BANANA_PRATA, g(100))] },
+          // "2 a 3 ovos ou 50 a 70 g de frango desfiado": 2 ovos, e o resto nas trocas.
+          { name: "Vitamina de banana, aveia e leite + ovos", items: [q(LEITE, g(200)), q(BANANA_PRATA, g(100)), q(AVEIA, g(40)), { food: OVO, amount: un(2), alternatives: [{ name: "3 ovos", items: [q(OVO, un(3))] }, alt(q(FRANGO_DESFIADO, g(60)))] }] },
+          { name: "Pão com queijo e ovos + morangos", items: [q(PAO_FRANCES, un(1)), q(OVO, un(2)), q(MUSSARELA, fatias(1)), q(LEITE, g(200)), { food: MORANGO, amount: g(300), alternatives: [MORANGO_MENOR] }] },
         ],
       },
       {
         name: "Jantar",
         time: "19:30",
         items: [
-          { food: ARROZ, amount: ESCUMADEIRA, review: true, alternatives: [eq(BATATA), eq(MACARRAO), eq(MANDIOCA)] },
-          { food: FEIJAO, amount: CONCHA, review: true },
-          { food: CARNE_BOVINA, amount: g(100), review: true, alternatives: [eq(FRANGO_GRELHADO), eq(CARNE_MOIDA), eq(OVO), eq(PEIXE)] },
+          { food: ARROZ, amount: g(220), alternatives: TROCAS_ARROZ },
+          q(FEIJAO, g(120)),
+          { food: CARNE_BOVINA, amount: g(110), alternatives: [alt(q(FRANGO_GRELHADO, g(110))), ...TROCAS_CARNE] },
+          q(AZEITE, g(5)),
         ],
         options: [
-          { name: "Macarrão com carne moída", items: [conferir(MACARRAO, g(110)), conferir(CARNE_MOIDA, g(100))] },
-          { name: "Batata com frango", items: [conferir(BATATA, g(150)), conferir(FRANGO_GRELHADO, g(100))] },
-          { name: "Aipim com carne", items: [conferir(MANDIOCA, g(150)), conferir(CARNE_BOVINA, g(100))] },
-          { name: "Arroz, feijão e omelete", items: [conferir(ARROZ, ESCUMADEIRA), conferir(FEIJAO, CONCHA), conferir(OMELETE, g(100))] },
-          { name: "Arroz com frango desfiado e queijo", items: [conferir(ARROZ, ESCUMADEIRA), conferir(FRANGO_DESFIADO, g(100)), conferir(QUEIJO, fatias(1))] },
+          { name: "Macarrão com carne moída", items: [q(MACARRAO, g(205)), q(CARNE_MOIDA, g(120)), q(AZEITE, g(5))] },
+          { name: "Batata com frango", items: [BATATA_OU_ASSADA, q(FRANGO_GRELHADO, g(110)), q(AZEITE, g(5))] },
+          { name: "Aipim com carne", items: [q(MANDIOCA, g(200)), q(CARNE_BOVINA, g(110)), q(AZEITE, g(5))] },
+          { name: "Arroz, feijão e omelete", items: [q(ARROZ, g(220)), q(FEIJAO, g(120)), q(OVO, un(3)), q(MUSSARELA, g(30))] },
+          { name: "Arroz com frango desfiado e queijo", items: [q(ARROZ, g(220)), q(FRANGO_DESFIADO, g(85)), q(MUSSARELA, g(25)), q(AZEITE, g(5))] },
         ],
       },
     ],
@@ -556,4 +568,58 @@ export function buildDietFromTemplate(
 /** O modelo já está nas dietas (pelo nome)? Então o cartão some. */
 export function isDietTemplateInstalled(diets: readonly Diet[], template: DietTemplate): boolean {
   return diets.some((d) => d.name.toLocaleLowerCase("pt-BR") === template.name.toLocaleLowerCase("pt-BR"));
+}
+
+/** A refeição que veio do modelo: com nomes repetidos, a mais antiga. */
+const mealOfTemplate = (meals: readonly PlanMeal[], name: string): PlanMeal | undefined =>
+  meals.filter((m) => m.name === name).sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+
+/**
+ * A dieta deste modelo gravada quando o texto dele ainda não trazia as quantidades: o modelo não tem mais nada a conferir
+ * e as refeições dela ainda têm. Olha o conteúdo, e não a data, porque o app antigo pode seguir aberto depois de publicado.
+ */
+export function outdatedDiet(diets: readonly Diet[], plan: readonly PlanMeal[], template: DietTemplate): Diet | null {
+  if (template.meals.some((m) => [m.items, ...(m.options ?? []).map((o) => o.items)].flat().some((i) => i.review))) return null;
+  const pending = (d: Diet) => {
+    const meals = plan.filter((m) => m.dietId === d.id);
+    return template.meals.some((t) => {
+      const m = mealOfTemplate(meals, t.name);
+      return m !== undefined && [m.items, ...m.options.map((o) => o.items)].flat().some((i) => i.review);
+    });
+  };
+  return diets.find((d) => isDietTemplateInstalled([d], template) && pending(d)) ?? null;
+}
+
+/** Os alimentos novos nos lugares dos antigos: o mesmo alimento fica com o id dele; os demais, com o da posição, se livre. */
+function keepPlaces(next: readonly PlanItem[], old: readonly PlanItem[]): PlanItem[] {
+  const free = new Set(old.map((i) => i.id));
+  const take = (id: string | undefined) => (id !== undefined && free.delete(id) ? id : null);
+  const same = next.map((i) => take(old.find((o) => o.foodId === i.foodId && free.has(o.id))?.id));
+  return next.map((i, n) => ({ ...i, id: same[n] ?? take(old[n]?.id) ?? i.id }));
+}
+
+/**
+ * Atualiza a dieta no lugar: cada refeição do modelo recebe os alimentos, as trocas e as opções novas e fica com o mesmo
+ * id, horário e dias, para o que já foi marcado hoje continuar valendo. Refeição criada, renomeada ou excluída por ele
+ * fica como está; com nomes repetidos, só a mais antiga (a do modelo) muda. Devolve só as refeições que mudam.
+ */
+export function updateDietFromTemplate(
+  template: DietTemplate,
+  entries: ReadonlyMap<string, FoodEntry>,
+  diet: Diet,
+  meals: readonly PlanMeal[],
+  newId: () => string,
+  now: Date,
+): { diet: Diet; meals: PlanMeal[] } {
+  const updatedAt = now.toISOString();
+  const updated = buildDietFromTemplate(template, entries, [], newId, now).meals.flatMap<PlanMeal>((t) => {
+    const mine = mealOfTemplate(meals, t.name);
+    if (!mine) return [];
+    const options = t.options.map((o) => {
+      const old = mine.options.find((x) => x.name === o.name);
+      return old ? { ...o, id: old.id, items: keepPlaces(o.items, old.items) } : o;
+    });
+    return [{ ...mine, items: keepPlaces(t.items, mine.items), options, updatedAt }];
+  });
+  return { diet: { ...diet, updatedAt }, meals: updated };
 }

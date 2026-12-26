@@ -14,8 +14,8 @@ import { IconAdd, IconBack, IconCheck, IconDelete, IconDuplicate, IconEdit, Icon
 import { MealEditorSheet } from "../plan/MealEditorSheet.tsx";
 import { activeDietId, createNewDiet, deleteDiet, duplicateDiet, saveDiet, setActiveDiet, useEntries, useNutrition, useToday } from "../state.ts";
 import { DietNameSheet } from "./DietNameSheet.tsx";
-import { DietTemplateCard } from "./DietTemplateCard.tsx";
-import { DIET_TEMPLATES, isDietTemplateInstalled } from "../../../domain/nutrition/dietTemplates.ts";
+import { DietRevisionCard, DietTemplateCard } from "./DietTemplateCard.tsx";
+import { DIET_TEMPLATES, isDietTemplateInstalled, outdatedDiet } from "../../../domain/nutrition/dietTemplates.ts";
 
 /** Total de um dia da dieta e se ele muda conforme o dia da semana. */
 function dietSummary(plan: readonly PlanMeal[], diet: Diet, today: DayKey, entries: ReadonlyMap<string, FoodEntry>) {
@@ -55,8 +55,17 @@ export function DietsSection() {
 
   const sorted = [...state.diets].sort((a, b) => Number(b.id === active) - Number(a.id === active) || a.name.localeCompare(b.name, "pt-BR"));
   const templates = state.loaded ? DIET_TEMPLATES.filter((t) => !isDietTemplateInstalled(state.diets, t)) : [];
+  const revisions = state.loaded
+    ? DIET_TEMPLATES.flatMap((template) => {
+        const old = outdatedDiet(state.diets, state.plan, template);
+        return old ? [{ template, diet: old }] : [];
+      })
+    : [];
   return (
     <div className="screen-stack">
+      {revisions.map(({ template, diet: d }) => (
+        <DietRevisionCard key={d.id} template={template} diet={d} />
+      ))}
       {templates.map((t) => (
         <DietTemplateCard key={t.id} template={t} />
       ))}

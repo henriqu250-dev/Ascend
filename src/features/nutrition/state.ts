@@ -7,8 +7,8 @@ import { getCatalog } from "../../data/catalog/catalog.ts";
 import type { NutritionRepository } from "../../data/repositories/nutritionRepository.ts";
 import { buildDayView, closeDay, dietForDay, type DayChange, type DayView } from "../../domain/nutrition/day.ts";
 import { buildEntries, type FoodEntry } from "../../domain/nutrition/entries.ts";
-import { buildDietFromTemplate, type DietTemplate } from "../../domain/nutrition/dietTemplates.ts";
-import { createDiet, dietFromDay, duplicateDiet as duplicateDietData } from "../../domain/nutrition/plan.ts";
+import { buildDietFromTemplate, updateDietFromTemplate, type DietTemplate } from "../../domain/nutrition/dietTemplates.ts";
+import { createDiet, dietFromDay, duplicateDiet as duplicateDietData, mealsOfDiet } from "../../domain/nutrition/plan.ts";
 import type { DayMeal, Diet, Food, FoodPrefs, NutritionDay, NutritionGoals, NutritionPrefs, PlanMeal } from "../../domain/nutrition/types.ts";
 import { deviceTimeZone, logicalDayKey, type DayKey } from "../../domain/time/dates.ts";
 import { createStore, useStore } from "../../ui/store.ts";
@@ -182,6 +182,17 @@ export async function installDietTemplate(services: AppServices, template: DietT
   bump({ diets: [...now.diets, created.diet], plan: [...now.plan, ...created.meals] });
   if (!activeDietId(nutritionStore.get())) await savePrefs(services, created.diet.id);
   return created.diet;
+}
+
+/** Leva a revisão do modelo para a dieta já criada, sem mudar as refeições de lugar: o que foi marcado hoje continua. */
+export async function applyDietRevision(services: AppServices, template: DietTemplate, diet: Diet): Promise<void> {
+  await ensureDaysClosed(services.nutrition, todayKey());
+  const s = nutritionStore.get();
+  const next = updateDietFromTemplate(template, entriesOf(s), diet, mealsOfDiet(s.plan, diet.id), newId, new Date());
+  await services.nutrition.saveDiet(next.diet, next.meals);
+  const now = nutritionStore.get();
+  const byId = new Map(next.meals.map((m) => [m.id, m]));
+  bump({ diets: upsert(now.diets, next.diet, (d) => d.id === diet.id), plan: now.plan.map((m) => byId.get(m.id) ?? m) });
 }
 
 /** Salva as refeições de um dia como uma dieta nova, para reutilizar em outros dias. */
