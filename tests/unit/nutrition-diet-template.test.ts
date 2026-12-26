@@ -271,11 +271,15 @@ describe("2027 (26/12/2026)", () => {
       ["Pão com ovos e leite", "Sanduíche de carne moída", "Vitamina de banana, aveia e leite + ovos", "Pão com queijo e ovos + morangos"],
       ["Macarrão com carne moída", "Batata com frango", "Aipim com carne", "Arroz, feijão e omelete", "Arroz com frango desfiado e queijo"],
     ]);
-    const option = (meal: string, name: string) => foods(named(meal).options.find((o) => o.name === name)!.items);
-    assert.deepEqual(option("Café da manhã", "Aveia com banana e leite + ovos"), ["Aveia, flocos, crua", "Banana, nanica, crua", "Leite, vaca, integral", "Ovo, de galinha, inteiro"]);
-    assert.deepEqual(option("Almoço", "Purê de batata com frango"), ["Batata, inglesa, cozida", "Frango, peito, sem pele"]);
-    assert.deepEqual(option("Pós-treino", "Pão com queijo e ovos + morangos"), ["Pão, trigo, francês", "Queijo, minas, frescal", "Ovo, de galinha, inteiro", "Morango, cru"]);
-    assert.deepEqual(option("Jantar", "Arroz com frango desfiado e queijo"), ["Arroz, tipo 1, cozido", "Frango, peito, sem pele", "Queijo, minas, frescal"]);
+    // Alimento e quantidade de cada opção, na ordem acima.
+    const [pao, ovos, leite, banana, aveia, queijo, tapioca] = ["taco:53 50", "taco:488 100", "tbca:BRC0044G 200", "taco:179 50", "taco:7 30", "taco:461 30", "tbca:BRC0906B 60"];
+    const [arroz, feijao, bovina, moida, aipim, batata, frango, omelete, macarrao] = ["taco:3 85", "taco:561 140", "taco:377 100", "taco:326 100", "taco:129 150", "taco:91 150", "taco:410 100", "taco:484 100", "tbca:BRC0116A 110"];
+    assert.deepEqual(b.meals.map((m) => m.options.map((o) => o.items.map((i) => `${i.foodId} ${i.amount}`))), [
+      [[pao, "taco:408 50", leite], [aveia, banana, leite, ovos], [pao, queijo, ovos], [tapioca, queijo, ovos]],
+      [[arroz, feijao, bovina], [arroz, feijao, moida], [aipim, bovina], [batata, frango], [arroz, feijao, omelete], [macarrao, moida]],
+      [[pao, ovos, leite], [pao, "taco:326 50"], [banana, aveia, leite, ovos], [pao, queijo, ovos, "taco:239 100"]],
+      [[macarrao, moida], [batata, frango], [aipim, bovina], [arroz, feijao, omelete], [arroz, "taco:408 100", queijo]],
+    ]);
   });
 
   test("o banco de substituições vira troca de alimento", () => {

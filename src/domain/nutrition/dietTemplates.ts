@@ -415,7 +415,8 @@ export const DIET_TEMPLATES: readonly DietTemplate[] = [
   },
   // "2027" (26/12/2026): quatro refeições, no começo de cada faixa de horário do texto. As alternativas de cada refeição
   // são opções da refeição inteira; o banco de substituições vira troca de alimento. O texto não traz quantidades (ficam
-  // para o nutricionista dele), então tudo usa a medida das dietas anteriores, a conferir. Suplementos não entram.
+  // para o nutricionista dele), então tudo usa a medida das dietas anteriores, a conferir. Omelete é a de queijo (a única
+  // da tabela). Castanhas e azeite, que nenhuma refeição do texto usa, e suplementos não entram.
   {
     id: "2027",
     name: "2027",

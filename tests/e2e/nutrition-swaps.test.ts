@@ -169,6 +169,7 @@ describe("Dieta pronta e trocas no app", () => {
     if (process.env.DIETA_SHOTS) await page.screenshot({ path: `${process.env.DIETA_SHOTS}/3-dia.png`, fullPage: true });
     const sheet = await openMeal("Almoço");
     assert.match(await text(sheet), /a conferir/);
+    for (const o of ["Principal", "Arroz, feijão e carne bovina", "Arroz, feijão e carne moída", "Aipim com carne bovina", "Purê de batata com frango", "Arroz, feijão e omelete", "Macarrão com carne moída"]) assert.equal(await sheet.getByText(o, { exact: true }).count(), 1, o);
     if (process.env.DIETA_SHOTS) await page.screenshot({ path: `${process.env.DIETA_SHOTS}/4-almoco.png` });
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "hidden" });
