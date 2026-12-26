@@ -71,6 +71,7 @@ const CARNE_BOVINA = "taco:377"; // Carne, bovina, patinho, sem gordura, grelhad
 const CARNE_DESFIADA = "taco:371"; // Carne, bovina, músculo, sem gordura, cozido
 const CARNE_MOIDA = "taco:326"; // Carne, bovina, acém, moído, cozido
 const LOMBO = "taco:432"; // Porco, lombo, assado
+const PEIXE = "taco:301"; // Merluza, filé, assado
 const CENOURA = "taco:109"; // Cenoura, cozida
 const BROCOLIS = "taco:100"; // Brócolis, cozido
 const ABOBORA = "taco:64"; // Abóbora, cabotian, cozida
@@ -87,10 +88,15 @@ const ERVILHA = "taco:560"; // Ervilha, enlatada, drenada
 const un = (count: number) => ({ measure: "unidade média", count });
 const fatias = (count: number) => ({ measure: "fatia média", count });
 const g = (grams: number) => ({ grams });
+const colheres = (count: number) => ({ measure: "colher de sopa cheia", count });
+const ESCUMADEIRA = { measure: "escumadeira cheia", count: 1 };
+const CONCHA = { measure: "concha cheia", count: 1 };
+/** Alimento cuja quantidade o texto não trouxe. */
+const conferir = (food: string, amount: TemplateAmount): TemplateFood => ({ food, amount, review: true });
 /** Troca com a mesma energia do original. */
 const eq = (food: string): TemplateAlternative => ({ items: [{ food, amount: "equivalente" }] });
 
-/** As dietas enviadas pelo usuário: a escolar ("Hipertrofia e alimentação equilibrada") e a de férias (13/12/2026), e "Dieta em busca do shape" (15/12/2026). */
+/** As dietas enviadas pelo usuário: a escolar ("Hipertrofia e alimentação equilibrada") e a de férias (13/12/2026), "Dieta em busca do shape" (15/12/2026) e "2027" (26/12/2026). */
 export const DIET_TEMPLATES: readonly DietTemplate[] = [
   {
     id: "hipertrofia-equilibrada",
@@ -403,6 +409,85 @@ export const DIET_TEMPLATES: readonly DietTemplate[] = [
           { name: "Iogurte com morango", items: [{ food: IOGURTE, amount: g(170), review: true }, { food: MORANGO, amount: g(100), review: true }] },
           { name: "Pão com queijo", items: [{ food: PAO_FRANCES, amount: un(1), review: true }, { food: QUEIJO, amount: fatias(1), review: true }] },
           { name: "Ovos mexidos com pão", items: [{ food: OVO, amount: un(2), review: true }, { food: PAO_FRANCES, amount: un(1), review: true }] },
+        ],
+      },
+    ],
+  },
+  // "2027" (26/12/2026): quatro refeições, no começo de cada faixa de horário do texto. As alternativas de cada refeição
+  // são opções da refeição inteira; o banco de substituições vira troca de alimento. O texto não traz quantidades (ficam
+  // para o nutricionista dele), então tudo usa a medida das dietas anteriores, a conferir. Omelete é a de queijo (a única
+  // da tabela). Castanhas e azeite, que nenhuma refeição do texto usa, e suplementos não entram.
+  {
+    id: "2027",
+    name: "2027",
+    source: "Planejamento enviado por você em 26/12/2026",
+    meals: [
+      {
+        name: "Café da manhã",
+        time: "06:30",
+        items: [
+          { food: PAO_FRANCES, amount: un(1), review: true, alternatives: [eq(AVEIA)] },
+          { food: OVO, amount: un(2), review: true, alternatives: [eq(FRANGO_DESFIADO), eq(QUEIJO)] },
+          { food: LEITE, amount: g(200), review: true },
+          { food: BANANA, amount: un(1), review: true, alternatives: [eq(MORANGO)] },
+        ],
+        options: [
+          { name: "Pão com frango desfiado e leite", items: [conferir(PAO_FRANCES, un(1)), conferir(FRANGO_DESFIADO, g(50)), conferir(LEITE, g(200))] },
+          { name: "Aveia com banana e leite + ovos", items: [conferir(AVEIA, colheres(2)), conferir(BANANA, un(1)), conferir(LEITE, g(200)), conferir(OVO, un(2))] },
+          { name: "Pão com queijo e ovos", items: [conferir(PAO_FRANCES, un(1)), conferir(QUEIJO, fatias(1)), conferir(OVO, un(2))] },
+          { name: "Tapioca com queijo e ovos", items: [conferir(TAPIOCA, un(1)), conferir(QUEIJO, fatias(1)), conferir(OVO, un(2))] },
+        ],
+      },
+      {
+        name: "Almoço",
+        time: "11:30",
+        items: [
+          // "Batata, se desejar variar o acompanhamento": é a primeira troca do arroz.
+          { food: ARROZ, amount: ESCUMADEIRA, review: true, alternatives: [eq(BATATA), eq(MACARRAO), eq(MANDIOCA)] },
+          { food: FEIJAO, amount: CONCHA, review: true },
+          { food: FRANGO_GRELHADO, amount: g(100), review: true, alternatives: [eq(CARNE_BOVINA), eq(CARNE_MOIDA), eq(OVO), eq(PEIXE)] },
+        ],
+        options: [
+          { name: "Arroz, feijão e carne bovina", items: [conferir(ARROZ, ESCUMADEIRA), conferir(FEIJAO, CONCHA), conferir(CARNE_BOVINA, g(100))] },
+          { name: "Arroz, feijão e carne moída", items: [conferir(ARROZ, ESCUMADEIRA), conferir(FEIJAO, CONCHA), conferir(CARNE_MOIDA, g(100))] },
+          { name: "Aipim com carne bovina", items: [conferir(MANDIOCA, g(150)), conferir(CARNE_BOVINA, g(100))] },
+          // Purê pela batata cozida (a tabela não tem purê de batata).
+          { name: "Purê de batata com frango", items: [conferir(BATATA, g(150)), conferir(FRANGO_GRELHADO, g(100))] },
+          { name: "Arroz, feijão e omelete", items: [conferir(ARROZ, ESCUMADEIRA), conferir(FEIJAO, CONCHA), conferir(OMELETE, g(100))] },
+          { name: "Macarrão com carne moída", items: [conferir(MACARRAO, g(110)), conferir(CARNE_MOIDA, g(100))] },
+        ],
+      },
+      {
+        name: "Pós-treino",
+        time: "15:30",
+        items: [
+          { food: PAO_FRANCES, amount: un(1), review: true },
+          { food: FRANGO_DESFIADO, amount: g(50), review: true, alternatives: [eq(CARNE_MOIDA), eq(OVO), eq(QUEIJO)] },
+          { food: LEITE, amount: g(200), review: true },
+          { food: BANANA, amount: un(1), review: true, alternatives: [eq(MORANGO)] },
+        ],
+        options: [
+          { name: "Pão com ovos e leite", items: [conferir(PAO_FRANCES, un(1)), conferir(OVO, un(2)), conferir(LEITE, g(200))] },
+          { name: "Sanduíche de carne moída", items: [conferir(PAO_FRANCES, un(1)), conferir(CARNE_MOIDA, g(50))] },
+          // "Acompanhamento proteico" sem dizer qual: ovos, a conferir.
+          { name: "Vitamina de banana, aveia e leite + ovos", items: [conferir(BANANA, un(1)), conferir(AVEIA, colheres(2)), conferir(LEITE, g(200)), conferir(OVO, un(2))] },
+          { name: "Pão com queijo e ovos + morangos", items: [conferir(PAO_FRANCES, un(1)), conferir(QUEIJO, fatias(1)), conferir(OVO, un(2)), conferir(MORANGO, g(100))] },
+        ],
+      },
+      {
+        name: "Jantar",
+        time: "19:30",
+        items: [
+          { food: ARROZ, amount: ESCUMADEIRA, review: true, alternatives: [eq(BATATA), eq(MACARRAO), eq(MANDIOCA)] },
+          { food: FEIJAO, amount: CONCHA, review: true },
+          { food: CARNE_BOVINA, amount: g(100), review: true, alternatives: [eq(FRANGO_GRELHADO), eq(CARNE_MOIDA), eq(OVO), eq(PEIXE)] },
+        ],
+        options: [
+          { name: "Macarrão com carne moída", items: [conferir(MACARRAO, g(110)), conferir(CARNE_MOIDA, g(100))] },
+          { name: "Batata com frango", items: [conferir(BATATA, g(150)), conferir(FRANGO_GRELHADO, g(100))] },
+          { name: "Aipim com carne", items: [conferir(MANDIOCA, g(150)), conferir(CARNE_BOVINA, g(100))] },
+          { name: "Arroz, feijão e omelete", items: [conferir(ARROZ, ESCUMADEIRA), conferir(FEIJAO, CONCHA), conferir(OMELETE, g(100))] },
+          { name: "Arroz com frango desfiado e queijo", items: [conferir(ARROZ, ESCUMADEIRA), conferir(FRANGO_DESFIADO, g(100)), conferir(QUEIJO, fatias(1))] },
         ],
       },
     ],

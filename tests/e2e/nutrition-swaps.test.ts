@@ -135,7 +135,7 @@ describe("Dieta pronta e trocas no app", () => {
     assert.equal(await page.getByRole("button", { name: "Usar como dieta ativa" }).count(), 1);
     await go("#/alimentacao/dietas");
     assert.deepEqual(await page.locator(".glist__title").allInnerTexts(), ["Hipertrofia e alimentação equilibrada", "Dieta de férias — Hipertrofia"]);
-    assert.deepEqual(await page.locator(".diet-template").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))), ["Dieta pronta: Dieta em busca do shape"], "só falta a de 15/12");
+    assert.deepEqual(await page.locator(".diet-template").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))), ["Dieta pronta: Dieta em busca do shape", "Dieta pronta: 2027"], "faltam a de 15/12 e a 2027");
   });
 
   test("'Dieta em busca do shape' (15/12/2026): cartão próprio com os horários do texto; vira a terceira dieta", async () => {
@@ -149,7 +149,37 @@ describe("Dieta pronta e trocas no app", () => {
     assert.equal(await page.getByRole("button", { name: "Usar como dieta ativa" }).count(), 1, "a ativa continua a escolar");
     await go("#/alimentacao/dietas");
     assert.deepEqual(await page.locator(".glist__title").allInnerTexts(), ["Hipertrofia e alimentação equilibrada", "Dieta de férias — Hipertrofia", "Dieta em busca do shape"]);
-    assert.equal(await page.locator(".diet-template").count(), 0, "as três já estão nas dietas");
+    assert.deepEqual(await page.locator(".diet-template").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label"))), ["Dieta pronta: 2027"]);
+  });
+
+  test("'2027' (26/12/2026): entra pelo cartão, não troca a ativa, e no Dia mostra as quatro refeições e as opções", async () => {
+    const card = page.getByRole("region", { name: "Dieta pronta: 2027" });
+    assert.match(await text(card), /Café da manhã 06:30, Almoço 11:30, Pós-treino 15:30, Jantar 19:30/);
+    if (process.env.DIETA_SHOTS) await card.screenshot({ path: `${process.env.DIETA_SHOTS}/1-cartao.png` });
+    await card.getByRole("button", { name: "Adicionar às minhas dietas" }).click();
+    await page.getByText('"2027" está nas suas dietas.').waitFor();
+    await page.locator(".diet-head__name", { hasText: "2027" }).waitFor();
+    if (process.env.DIETA_SHOTS) await page.screenshot({ path: `${process.env.DIETA_SHOTS}/2-dieta.png`, fullPage: true });
+    // Ativa por um momento, confere o Dia, e volta para a escolar, que os testes seguintes usam.
+    await page.getByRole("button", { name: "Usar como dieta ativa" }).click();
+    await page.locator(".diet-head").getByText("Dieta ativa").waitFor();
+    await go("#/alimentacao");
+    await mealRow("Pós-treino").waitFor();
+    assert.deepEqual(await page.locator(".meal-row__name").allInnerTexts(), ["Café da manhã", "Almoço", "Pós-treino", "Jantar"]);
+    if (process.env.DIETA_SHOTS) await page.screenshot({ path: `${process.env.DIETA_SHOTS}/3-dia.png`, fullPage: true });
+    const sheet = await openMeal("Almoço");
+    assert.match(await text(sheet), /a conferir/);
+    for (const o of ["Principal", "Arroz, feijão e carne bovina", "Arroz, feijão e carne moída", "Aipim com carne bovina", "Purê de batata com frango", "Arroz, feijão e omelete", "Macarrão com carne moída"]) assert.equal(await sheet.getByText(o, { exact: true }).count(), 1, o);
+    if (process.env.DIETA_SHOTS) await page.screenshot({ path: `${process.env.DIETA_SHOTS}/4-almoco.png` });
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    await go("#/alimentacao/dietas");
+    await page.locator(".glist__title", { hasText: "Hipertrofia e alimentação equilibrada" }).click();
+    await page.getByRole("button", { name: "Usar como dieta ativa" }).click();
+    await page.locator(".diet-head").getByText("Dieta ativa").waitFor();
+    await go("#/alimentacao/dietas");
+    assert.equal(await page.locator(".glist__title").count(), 4);
+    assert.equal(await page.locator(".diet-template").count(), 0, "as quatro já estão nas dietas");
   });
 
   test("no Dia, tocar no pão francês mostra as trocas; pão integral entra no lugar e 'Feito' marca o Café da manhã", async () => {
@@ -283,12 +313,12 @@ describe("Dieta pronta e trocas no app", () => {
     assert.ok(read.ok, read.ok ? "" : (read.problem.detail ?? read.problem.message));
     if (!read.ok) return;
     assert.equal(read.backup.schemaVersion, 14);
-    // As três dietas prontas estão no backup; as conferências abaixo são da escolar.
+    // As quatro dietas prontas estão no backup; as conferências abaixo são da escolar.
     const diets = read.backup.data.diets as Array<{ id: string; name: string }>;
-    assert.deepEqual(diets.map((d) => d.name).sort(), ["Dieta de férias — Hipertrofia", "Dieta em busca do shape", "Hipertrofia e alimentação equilibrada"]);
+    assert.deepEqual(diets.map((d) => d.name).sort(), ["2027", "Dieta de férias — Hipertrofia", "Dieta em busca do shape", "Hipertrofia e alimentação equilibrada"]);
     const school = diets.find((d) => d.name === "Hipertrofia e alimentação equilibrada")!.id;
     const all = read.backup.data.mealPlan as PlanMeal[];
-    assert.equal(all.length, 18, "6 refeições em cada uma das três dietas prontas");
+    assert.equal(all.length, 22, "6 refeições em cada uma das três primeiras e 4 na 2027");
     const plan = all.filter((m) => m.dietId === school);
     assert.equal(plan.length, 6);
     const ceia = plan.find((m) => m.name === "Ceia")!;
