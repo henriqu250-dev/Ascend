@@ -1,8 +1,10 @@
 # ASCEND — PROGRESS
 
-Última atualização: 25/12/2026
+Última atualização: 26/12/2026
 
 ## Estado atual
+
+**Dieta pronta "2027" (26/12/2026, versão 0.6.0-dev.7): pedida e com publicação autorizada por Henrique em 26/12/2026.** Quarto cartão em Alimentação → Dietas: quatro refeições, 19 opções de refeição inteira e o banco de substituições como troca de alimento. O texto não traz quantidades: todas usam a medida das dietas anteriores, "a conferir". Suplementos, semana de treino e regras gerais do texto não entram (a dieta não tem campo para eles).
 
 **Treino livre (25/12/2026, versão 0.6.0-dev.6): pedido, aprovado e publicação autorizada por Henrique em 25/12/2026.** Treino fora da ficha, em Treino → Semana, que vale como o treino do dia sem mexer na ficha e sem dobrar o XP. O cartão Treino do Início passou a mostrar "Treino concluído hoje.". Sem versão nova do banco. `docs/treino-livre.md`.
 - `npm test`: 883 de unidade e 320 no navegador, todos passando. Revisão independente sem defeito crítico ou importante.

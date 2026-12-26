@@ -239,3 +239,56 @@ describe("Dieta em busca do shape (15/12/2026)", () => {
     }
   });
 });
+
+describe("2027 (26/12/2026)", () => {
+  const plan = DIET_TEMPLATES.find((t) => t.id === "2027")!;
+  const b = buildDietFromTemplate(plan, entries, [], newId, T0);
+  const named = (name: string) => b.meals.find((m) => m.name === name)!;
+  const short = (id: string) => entries.get(id)!.name.split(",").slice(0, 3).join(",");
+  const swaps = (item: PlanItem) => item.alternatives.map((a) => a.name ?? a.items.map((i) => short(i.foodId)).join(" + "));
+  const foods = (items: readonly PlanItem[]) => items.map((i) => short(i.foodId));
+
+  test("chama-se só 2027 e tem as quatro refeições do texto, no começo de cada faixa de horário, todos os dias", () => {
+    assert.equal(b.diet.name, "2027");
+    assert.ok(isDietRecord(b.diet));
+    assert.deepEqual(b.meals.map((m) => [m.name, m.time]), [["Café da manhã", "06:30"], ["Almoço", "11:30"], ["Pós-treino", "15:30"], ["Jantar", "19:30"]]);
+    for (const m of b.meals) assert.ok(isPlanMealRecord(m) && m.weekdays.length === 7, m.name);
+  });
+
+  test("a opção principal de cada refeição é a do texto", () => {
+    assert.deepEqual(b.meals.map((m) => foods(m.items)), [
+      ["Pão, trigo, francês", "Ovo, de galinha, inteiro", "Leite, vaca, integral", "Banana, nanica, crua"],
+      ["Arroz, tipo 1, cozido", "Feijão, carioca, cozido", "Frango, peito, sem pele"],
+      ["Pão, trigo, francês", "Frango, peito, sem pele", "Leite, vaca, integral", "Banana, nanica, crua"],
+      ["Arroz, tipo 1, cozido", "Feijão, carioca, cozido", "Carne, bovina, patinho"],
+    ]);
+  });
+
+  test("todas as alternativas do texto viram opções da refeição inteira", () => {
+    assert.deepEqual(b.meals.map((m) => m.options.map((o) => o.name)), [
+      ["Pão com frango desfiado e leite", "Aveia com banana e leite + ovos", "Pão com queijo e ovos", "Tapioca com queijo e ovos"],
+      ["Arroz, feijão e carne bovina", "Arroz, feijão e carne moída", "Aipim com carne bovina", "Purê de batata com frango", "Arroz, feijão e omelete", "Macarrão com carne moída"],
+      ["Pão com ovos e leite", "Sanduíche de carne moída", "Vitamina de banana, aveia e leite + ovos", "Pão com queijo e ovos + morangos"],
+      ["Macarrão com carne moída", "Batata com frango", "Aipim com carne", "Arroz, feijão e omelete", "Arroz com frango desfiado e queijo"],
+    ]);
+    const option = (meal: string, name: string) => foods(named(meal).options.find((o) => o.name === name)!.items);
+    assert.deepEqual(option("Café da manhã", "Aveia com banana e leite + ovos"), ["Aveia, flocos, crua", "Banana, nanica, crua", "Leite, vaca, integral", "Ovo, de galinha, inteiro"]);
+    assert.deepEqual(option("Almoço", "Purê de batata com frango"), ["Batata, inglesa, cozida", "Frango, peito, sem pele"]);
+    assert.deepEqual(option("Pós-treino", "Pão com queijo e ovos + morangos"), ["Pão, trigo, francês", "Queijo, minas, frescal", "Ovo, de galinha, inteiro", "Morango, cru"]);
+    assert.deepEqual(option("Jantar", "Arroz com frango desfiado e queijo"), ["Arroz, tipo 1, cozido", "Frango, peito, sem pele", "Queijo, minas, frescal"]);
+  });
+
+  test("o banco de substituições vira troca de alimento", () => {
+    const [arroz, feijao, frango] = named("Almoço").items as [PlanItem, PlanItem, PlanItem];
+    assert.deepEqual(swaps(arroz), ["Batata, inglesa, cozida", "Macarrão, trigo refinado, cozido", "Mandioca, cozida"]);
+    assert.deepEqual(swaps(feijao), []);
+    assert.deepEqual(swaps(frango), ["Carne, bovina, patinho", "Carne, bovina, acém", "Ovo, de galinha, inteiro", "Merluza, filé, assado"]);
+    assert.deepEqual(swaps(named("Jantar").items[2]!), ["Frango, peito, sem pele", "Carne, bovina, acém", "Ovo, de galinha, inteiro", "Merluza, filé, assado"]);
+    assert.deepEqual(swaps(named("Pós-treino").items[3]!), ["Morango, cru"]);
+  });
+
+  test("o texto não traz quantidade nenhuma: tudo fica a conferir, e suplemento não entra", () => {
+    for (const m of b.meals) for (const i of [...m.items, ...m.options.flatMap((o) => o.items)]) assert.equal(i.review, true, `${m.name}: ${food(i)}`);
+    assert.doesNotMatch(JSON.stringify(plan), /creatina|beef|dark lab|whey/i);
+  });
+});
